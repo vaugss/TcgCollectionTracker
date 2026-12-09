@@ -27,7 +27,7 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
     override val id = GameId.MTG
     override val displayName = "Magic: The Gathering"
     override val attributeSchema = listOf(
-        AttributeDef(MtgAttributes.MANA_COST, "attr_mana_cost"),
+        AttributeDef(MtgAttributes.MANA_COST, "attr_mana_cost", renderAsSymbols = true),
         AttributeDef(MtgAttributes.CARD_TYPES, "attr_type_line"),
         AttributeDef(MtgAttributes.SUPERTYPES, "attr_supertype"),
         AttributeDef(MtgAttributes.ORACLE_TEXT, "attr_oracle_text"),
@@ -41,6 +41,8 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
     override val recognizerHints: CardRecognizerHints = MtgRecognizerHints
 
     /** Cards saved before the type line was split only have type_line; derive the parts from it. */
+    override fun symbolImageUrl(token: String): String? = MtgSymbols.imageUrl(token)
+
     override fun displayAttributes(card: Card): Map<String, AttrValue> {
         if (MtgAttributes.CARD_TYPES in card.attributes) return card.attributes
         val typeLine = (card.attributes[MtgAttributes.TYPE_LINE] as? AttrValue.Text)?.value

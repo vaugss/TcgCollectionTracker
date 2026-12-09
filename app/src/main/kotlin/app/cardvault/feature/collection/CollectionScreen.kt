@@ -27,6 +27,7 @@ import app.cardvault.feature.attributeLabel
 import app.cardvault.feature.finishLabel
 import app.cardvault.ui.components.CardRow
 import app.cardvault.ui.components.FlipCard
+import app.cardvault.ui.components.SymbolTextView
 import app.cardvault.ui.components.format
 import app.cardvault.ui.theme.VaultColors
 
@@ -97,6 +98,9 @@ fun CollectionScreen(
                     quantity = e.owned.quantity,
                     priceText = e.price?.price?.format(),
                     onClick = { selectedId = e.owned.id },
+                    nameDecoration = vm.headlineSymbols(e)?.let { cost ->
+                        { SymbolTextView(cost, symbolUrl = { vm.symbolUrl(e, it) }, symbolSize = 15.dp) }
+                    },
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             }
@@ -195,7 +199,20 @@ private fun CardDetailSheet(
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
             vm.details(entry).forEach { (def, value) ->
                 val label = attributeLabel(def.labelKey)?.let { stringResource(it) } ?: def.key
-                DetailLine(label, value.display())
+                if (def.renderAsSymbols) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SymbolTextView(
+                            value.display(),
+                            symbolUrl = { vm.symbolUrl(entry, it) },
+                            modifier = Modifier.weight(1f),
+                            symbolSize = 20.dp,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                } else {
+                    DetailLine(label, value.display())
+                }
             }
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.prices_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

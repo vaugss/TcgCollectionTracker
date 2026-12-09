@@ -128,4 +128,28 @@ class ScryfallTest {
         assertEquals(AttrValue.Text("Legendary"), shown[MtgAttributes.SUPERTYPES])
         assertEquals(AttrValue.Text("Teferi"), shown[MtgAttributes.SUBTYPES])
     }
+
+    @Test fun `splits a mana cost into symbols`() {
+        assertEquals(
+            listOf(SymbolText.Part.Symbol("1"), SymbolText.Part.Symbol("W"), SymbolText.Part.Symbol("U")),
+            SymbolText.parse("{1}{W}{U}"),
+        )
+        assertEquals(
+            listOf(SymbolText.Part.Symbol("2"), SymbolText.Part.Text(" // "), SymbolText.Part.Symbol("W/P")),
+            SymbolText.parse("{2} // {W/P}"),
+        )
+        assertEquals(emptyList(), SymbolText.parse(""))
+    }
+
+    @Test fun `maps mana symbols to Scryfall images`() {
+        val base = "https://svgs.scryfall.io/card-symbols/"
+        assertEquals("${base}W.svg", MtgSymbols.imageUrl("W"))
+        assertEquals("${base}10.svg", MtgSymbols.imageUrl("10"))
+        assertEquals("${base}WU.svg", MtgSymbols.imageUrl("W/U"))
+        assertEquals("${base}2W.svg", MtgSymbols.imageUrl("2/W"))
+        assertEquals("${base}WP.svg", MtgSymbols.imageUrl("W/P"))
+        assertEquals("${base}HALF.svg", MtgSymbols.imageUrl("½"))
+        assertEquals("${base}INFINITY.svg", MtgSymbols.imageUrl("∞"))
+        assertNull(MtgSymbols.imageUrl("not a symbol"))
+    }
 }

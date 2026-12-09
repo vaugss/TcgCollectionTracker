@@ -16,6 +16,12 @@ interface CardGame {
 
     /** Attributes to show for [card]; a game can derive values that older saved cards lack. */
     fun displayAttributes(card: Card): Map<String, AttrValue> = card.attributes
+
+    /**
+     * Image for a symbol written as {token} in card text (a mana symbol, for example),
+     * or null to show the token as text.
+     */
+    fun symbolImageUrl(token: String): String? = null
 }
 
 data class AttributeDef(
@@ -23,6 +29,8 @@ data class AttributeDef(
     /** Key into the app's string resources; the app falls back to [key] when missing. */
     val labelKey: String,
     val exportColumn: String = key,
+    /** The value holds {symbols} that should be drawn with [CardGame.symbolImageUrl]. */
+    val renderAsSymbols: Boolean = false,
 )
 
 /** Tells the scanner where to look on this game's cards. Used from Phase 2. */

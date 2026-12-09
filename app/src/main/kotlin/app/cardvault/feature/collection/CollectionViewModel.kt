@@ -54,6 +54,17 @@ class CollectionViewModel @Inject constructor(
     val availableBrokers: List<PriceBroker>
         get() = state.value.collection?.let { c -> brokers.filter { c.game in it.supportedGames } }.orEmpty()
 
+    /** Image for a {symbol} in [entry]'s card text, or null to show it as text. */
+    fun symbolUrl(entry: CollectionEntry, token: String): String? =
+        entry.card.game.takeIf(games::isSupported)?.let { games[it].symbolImageUrl(token) }
+
+    /** The card's first symbol field (Magic: the mana cost), shown next to the name in the list. */
+    fun headlineSymbols(entry: CollectionEntry): String? {
+        val game = entry.card.game.takeIf(games::isSupported)?.let { games[it] } ?: return null
+        val def = game.attributeSchema.firstOrNull { it.renderAsSymbols } ?: return null
+        return (game.displayAttributes(entry.card)[def.key] as? AttrValue.Text)?.value
+    }
+
     /** Game-specific fields of [entry] to show, in the game's display order. */
     fun details(entry: CollectionEntry): List<Pair<AttributeDef, AttrValue>> {
         val game = entry.card.game.takeIf(games::isSupported)?.let { games[it] } ?: return emptyList()

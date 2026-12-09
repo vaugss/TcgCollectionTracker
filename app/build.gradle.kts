@@ -64,6 +64,7 @@ dependencies {
 
     implementation(libs.ktor.client.okhttp)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.svg)
 
     testImplementation(libs.junit)
 }

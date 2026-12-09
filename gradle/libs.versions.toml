@@ -54,6 +54,7 @@ hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hil
 
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }
 
 junit = { module = "junit:junit", version.ref = "junit" }
 # Hilt 2.61 bundles a kotlin-metadata-jvm that only reads Kotlin metadata up to 2.4.
