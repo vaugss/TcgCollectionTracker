@@ -1,5 +1,6 @@
 [versions]
-agp = "9.5.3"
+# Android Studio Panda 2 (2025.3.2) syncs AGP up to 9.1.0; raise only after upgrading Studio.
+agp = "9.1.0"
 kotlin = "2.5.0"
 ksp = "2.3.15"
 hilt = "2.61"
