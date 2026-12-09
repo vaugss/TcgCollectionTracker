@@ -177,7 +177,10 @@ class ScanViewModel @Inject constructor(
             pockets.map { p ->
                 async {
                     val result = gate.withPermit {
-                        runCatching { withContext(Dispatchers.Default) { r!!.recognize(BitmapScanImage(p.image)) } }
+                        // The card sits somewhere in its pocket: find it and straighten it first.
+                        val card = withContext(Dispatchers.Default) { ScanBitmaps.straighten(p.image, null) }
+                        if (card !== p.image) updatePocket(p.index) { it.copy(image = card) }
+                        runCatching { withContext(Dispatchers.Default) { r!!.recognize(BitmapScanImage(card)) } }
                             .onFailure { Log.w(TAG, "pocket ${p.index} failed", it) }.getOrNull()
                     }
                     if (BuildConfig.DEBUG) result?.let { Log.d(TAG, "pocket ${p.index}:"); log(it) }

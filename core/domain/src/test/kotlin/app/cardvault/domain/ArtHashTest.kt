@@ -30,6 +30,7 @@ private class PixelImage(override val width: Int, override val height: Int, val 
         }
         return GrayImage(w, h, out)
     }
+    override fun warp(quad: Quad, w: Int, h: Int): ScanImage = error("not used")
 }
 
 /** A smooth random "painting": a few random blobs and waves, so it has real structure. */

@@ -55,6 +55,12 @@ object ScanGeometry {
         return IntBox(x(box.left), y(box.top), x(box.right), y(box.bottom))
     }
 
+    /** [box] grown by [by] × its size on every side. */
+    fun expand(box: Box, by: Float): Box {
+        val dx = box.width * by; val dy = box.height * by
+        return Box(box.left - dx, box.top - dy, box.right + dx, box.bottom + dy)
+    }
+
     /** Splits a page of [width] × [height] pixels into the pockets of [grid], row by row. */
     fun pockets(width: Int, height: Int, grid: BinderGrid): List<IntBox> = buildList {
         for (r in 0 until grid.rows) for (c in 0 until grid.cols) {
@@ -73,4 +79,5 @@ object ScanGeometry {
 data class IntBox(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     val width get() = right - left
     val height get() = bottom - top
+    fun offset(dx: Int, dy: Int) = IntBox(left + dx, top + dy, right + dx, bottom + dy)
 }

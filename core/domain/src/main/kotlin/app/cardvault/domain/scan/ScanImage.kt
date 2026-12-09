@@ -14,6 +14,11 @@ interface ScanImage {
     fun upscaled(minWidth: Int): ScanImage = this
     /** The image scaled to [w] × [h] as luminance values (0 = black, 1 = white), row by row. */
     fun gray(w: Int, h: Int): GrayImage
+    /**
+     * The four-cornered area [quad] (fractions of this image) mapped onto an upright [w] × [h]
+     * image: straightens a card photographed at an angle.
+     */
+    fun warp(quad: Quad, w: Int, h: Int): ScanImage
 }
 
 class GrayImage(val width: Int, val height: Int, val pixels: FloatArray) {

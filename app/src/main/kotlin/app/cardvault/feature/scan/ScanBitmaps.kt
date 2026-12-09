@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import androidx.camera.core.ImageProxy
+import app.cardvault.domain.scan.straightened
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -36,6 +37,20 @@ object ScanBitmaps {
         val w = box.width.coerceAtLeast(1)
         val h = box.height.coerceAtLeast(1)
         return Bitmap.createBitmap(src, box.left.coerceIn(0, src.width - w), box.top.coerceIn(0, src.height - h), w, h)
+    }
+
+    /**
+     * The card in [shot], found and straightened; when no card outline is found, the [inner] part
+     * of the shot (the guide), or the whole shot.
+     */
+    fun straighten(shot: Bitmap, inner: IntBox?): Bitmap {
+        val image = BitmapScanImage(shot)
+        val card = image.straightened(ScanGeometry.CARD_ASPECT, MAX_SIDE)
+        return when {
+            card !== image -> (card as BitmapScanImage).bitmap
+            inner != null -> crop(shot, inner)
+            else -> shot
+        }
     }
 
     fun limit(src: Bitmap, maxSide: Int = MAX_SIDE): Bitmap {

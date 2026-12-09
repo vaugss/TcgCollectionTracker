@@ -219,11 +219,25 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
     fun deliver(full: Bitmap, fromCamera: Boolean) {
         scope.launch {
             val result = withContext(Dispatchers.Default) {
-                val cropped = if (fromCamera && viewSize != IntSize.Zero) {
-                    val guide = ScanGeometry.guideBox(viewSize.width.toFloat(), viewSize.height.toFloat(), aspect)
-                    ScanBitmaps.crop(full, ScanGeometry.viewToImage(guide, viewSize.width.toFloat(), viewSize.height.toFloat(), full.width, full.height))
-                } else full
-                ScanBitmaps.limit(cropped, if (state.mode == ScanMode.BINDER) 2400 else ScanBitmaps.MAX_SIDE)
+                val vw = viewSize.width.toFloat(); val vh = viewSize.height.toFloat()
+                val single = state.mode == ScanMode.SINGLE
+                if (fromCamera && viewSize != IntSize.Zero) {
+                    val guide = ScanGeometry.guideBox(vw, vh, aspect)
+                    val inner = ScanGeometry.viewToImage(guide, vw, vh, full.width, full.height)
+                    if (single) {
+                        // A little more than the guide, so the card's edges are in the photo even
+                        // when it is held slightly off; then the card is found and straightened.
+                        val outer = ScanGeometry.viewToImage(ScanGeometry.expand(guide, GUIDE_MARGIN), vw, vh, full.width, full.height)
+                        val shot = ScanBitmaps.crop(full, outer)
+                        ScanBitmaps.limit(ScanBitmaps.straighten(shot, inner.offset(-outer.left, -outer.top)))
+                    } else {
+                        ScanBitmaps.limit(ScanBitmaps.crop(full, inner), 2400)
+                    }
+                } else if (single) {
+                    ScanBitmaps.limit(ScanBitmaps.straighten(full, null))
+                } else {
+                    ScanBitmaps.limit(full, 2400)
+                }
             }
             busy = false
             vm.onCaptured(result)
@@ -360,3 +374,6 @@ private fun GuideOverlay(aspect: Float, grid: BinderGrid?) {
         }
     }
 }
+
+/** How much wider than the guide (each side, as a share of the guide) a single-card shot is taken. */
+private const val GUIDE_MARGIN = 0.08f

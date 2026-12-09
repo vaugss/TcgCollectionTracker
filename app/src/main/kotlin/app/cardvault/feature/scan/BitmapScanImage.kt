@@ -1,9 +1,13 @@
 package app.cardvault.feature.scan
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.Color
 import app.cardvault.domain.game.CardRecognizerHints.Region
 import app.cardvault.domain.scan.GrayImage
+import app.cardvault.domain.scan.Quad
 import app.cardvault.domain.scan.ScanImage
 import kotlin.math.roundToInt
 
@@ -24,6 +28,15 @@ class BitmapScanImage(val bitmap: Bitmap) : ScanImage {
         if (width >= minWidth) return this
         val f = minWidth.toFloat() / width
         return BitmapScanImage(Bitmap.createScaledBitmap(bitmap, minWidth, (height * f).roundToInt(), true))
+    }
+
+    override fun warp(quad: Quad, w: Int, h: Int): ScanImage {
+        val src = quad.corners.flatMap { listOf(it.x * width, it.y * height) }.toFloatArray()
+        val dst = floatArrayOf(0f, 0f, w.toFloat(), 0f, w.toFloat(), h.toFloat(), 0f, h.toFloat())
+        val m = Matrix().apply { setPolyToPoly(src, 0, dst, 0, 4) }
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(bitmap, m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        return BitmapScanImage(out)
     }
 
     override fun gray(w: Int, h: Int): GrayImage {
