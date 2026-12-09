@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The logo's background: launcher icon and system splash. -->
+    <color name="ic_launcher_background">#FF0B002A</color>
+</resources>
