@@ -1,0 +1,66 @@
+package app.cardvault.di
+
+import android.content.Context
+import app.cardvault.BuildConfig
+import app.cardvault.data.FileImageStore
+import app.cardvault.data.RoomCollectionRepository
+import app.cardvault.data.db.CardVaultDatabase
+import app.cardvault.domain.collection.CollectionRepository
+import app.cardvault.domain.game.CardGameRegistry
+import app.cardvault.domain.pricing.PriceBroker
+import app.cardvault.domain.storage.ImageStore
+import app.cardvault.domain.usecase.AddCardToCollection
+import app.cardvault.domain.usecase.RefreshPrices
+import app.cardvault.game.mtg.MtgGame
+import app.cardvault.game.mtg.ScryfallCardDataSource
+import app.cardvault.game.mtg.ScryfallClient
+import app.cardvault.game.mtg.ScryfallPriceBroker
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import javax.inject.Singleton
+
+/**
+ * The one place that picks implementations. Adding a game or a price broker means adding it here;
+ * screens and use cases only see the interfaces.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+    @Provides @Singleton
+    fun httpClient(): HttpClient = HttpClient(OkHttp)
+
+    @Provides @Singleton
+    fun scryfall(http: HttpClient): ScryfallClient =
+        ScryfallClient(http, userAgent = "CardVault/${BuildConfig.VERSION_NAME} (Android)")
+
+    @Provides @Singleton
+    fun games(scryfall: ScryfallClient): CardGameRegistry =
+        CardGameRegistry(listOf(MtgGame(ScryfallCardDataSource(scryfall))))
+
+    @Provides @Singleton
+    fun priceBrokers(scryfall: ScryfallClient): List<@JvmSuppressWildcards PriceBroker> = listOf(
+        ScryfallPriceBroker(scryfall, ScryfallPriceBroker.Market.TCGPLAYER_USD),
+        ScryfallPriceBroker(scryfall, ScryfallPriceBroker.Market.CARDMARKET_EUR),
+    )
+
+    @Provides @Singleton
+    fun database(@ApplicationContext context: Context): CardVaultDatabase = CardVaultDatabase.build(context)
+
+    @Provides @Singleton
+    fun collections(db: CardVaultDatabase): CollectionRepository = RoomCollectionRepository(db.collectionDao())
+
+    @Provides @Singleton
+    fun images(@ApplicationContext context: Context): ImageStore = FileImageStore(context)
+
+    @Provides
+    fun addCard(repo: CollectionRepository) = AddCardToCollection(repo)
+
+    @Provides
+    fun refreshPrices(repo: CollectionRepository, brokers: List<@JvmSuppressWildcards PriceBroker>) =
+        RefreshPrices(repo, brokers)
+}

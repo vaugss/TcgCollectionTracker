@@ -1,0 +1,112 @@
+package app.cardvault.data
+
+import app.cardvault.data.db.CollectionDao
+import app.cardvault.data.db.CollectionEntity
+import app.cardvault.data.db.OwnedCardEntity
+import app.cardvault.domain.collection.CollectionRepository
+import app.cardvault.domain.model.*
+import java.time.Clock
+import java.time.Instant
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+
+class RoomCollectionRepository(
+    private val dao: CollectionDao,
+    private val clock: Clock = Clock.systemUTC(),
+) : CollectionRepository {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override fun observeCollections(): Flow<List<CardCollection>> =
+        dao.observeCollections().map { list -> list.map { it.toDomain() } }
+
+    override fun observeEntries(collectionId: String): Flow<List<CollectionEntry>> =
+        dao.observeOwned(collectionId).map { list -> list.map { it.toEntry() } }
+
+    override suspend fun collection(id: String) = dao.collection(id)?.toDomain()
+
+    override suspend fun entries(collectionId: String) = dao.owned(collectionId).map { it.toEntry() }
+
+    override suspend fun createCollection(name: String, game: GameId): CardCollection {
+        val entity = CollectionEntity(UUID.randomUUID().toString(), name.trim(), game.name, Instant.now(clock).toEpochMilli())
+        dao.insertCollection(entity)
+        return entity.toDomain()
+    }
+
+    override suspend fun renameCollection(id: String, name: String) = dao.renameCollection(id, name.trim())
+    override suspend fun deleteCollection(id: String) = dao.deleteCollection(id)
+
+    override suspend fun findStack(key: StackKey): OwnedCard? =
+        dao.findStack(key.collectionId, key.printingId, key.language.name, key.condition.name, key.finish.name)?.toOwned()
+
+    override suspend fun addCard(owned: OwnedCard, card: Card) {
+        val snapshot = card.toSnapshot()
+        dao.insertOwned(
+            OwnedCardEntity(
+                id = owned.id,
+                collectionId = owned.collectionId,
+                printingId = owned.printingId,
+                language = owned.language.name,
+                condition = owned.condition.name,
+                finish = owned.finish.name,
+                quantity = owned.quantity,
+                frontImagePath = owned.frontImagePath,
+                backImagePath = owned.backImagePath,
+                addedAt = owned.addedAt.toEpochMilli(),
+                cardJson = json.encodeToString(CardSnapshot.serializer(), snapshot),
+                cardName = snapshot.name,
+            )
+        )
+    }
+
+    override suspend fun updateCard(owned: OwnedCard) {
+        val current = dao.ownedById(owned.id) ?: return
+        dao.updateOwned(
+            current.copy(
+                language = owned.language.name,
+                condition = owned.condition.name,
+                finish = owned.finish.name,
+                quantity = owned.quantity,
+                frontImagePath = owned.frontImagePath,
+                backImagePath = owned.backImagePath,
+            )
+        )
+    }
+
+    override suspend fun removeCard(ownedId: String) = dao.deleteOwned(ownedId)
+
+    override suspend fun savePrice(ownedId: String, quote: PriceQuote) = dao.savePrice(
+        ownedId, quote.price.amountMinor, quote.price.currency, quote.brokerId,
+        quote.conditionSpecific, quote.fetchedAt.toEpochMilli(), quote.url,
+    )
+
+    private fun CollectionEntity.toDomain() =
+        CardCollection(id, name, GameId.valueOf(game), Instant.ofEpochMilli(createdAt))
+
+    private fun OwnedCardEntity.toOwned() = OwnedCard(
+        id = id,
+        collectionId = collectionId,
+        printingId = printingId,
+        language = Lang.valueOf(language),
+        condition = Condition.valueOf(condition),
+        finish = Finish.valueOf(finish),
+        quantity = quantity,
+        frontImagePath = frontImagePath,
+        backImagePath = backImagePath,
+        addedAt = Instant.ofEpochMilli(addedAt),
+    )
+
+    private fun OwnedCardEntity.toEntry(): CollectionEntry {
+        val price = if (priceMinor != null && priceCurrency != null && priceBroker != null) {
+            PriceQuote(
+                brokerId = priceBroker,
+                price = Money(priceMinor, priceCurrency),
+                conditionSpecific = priceConditionSpecific ?: false,
+                fetchedAt = Instant.ofEpochMilli(priceFetchedAt ?: 0),
+                url = priceUrl,
+            )
+        } else null
+        return CollectionEntry(toOwned(), json.decodeFromString(CardSnapshot.serializer(), cardJson), price)
+    }
+}

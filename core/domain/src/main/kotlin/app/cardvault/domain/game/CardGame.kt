@@ -1,0 +1,42 @@
+package app.cardvault.domain.game
+
+import app.cardvault.domain.card.CardDataSource
+import app.cardvault.domain.model.GameId
+
+/** Everything game-specific, plugged in per game module (Magic, Pokémon, Flesh and Blood, Lorcana...). */
+interface CardGame {
+    val id: GameId
+    val displayName: String
+    /** Game-specific card fields, in display order. Drives the card detail screen and exports. */
+    val attributeSchema: List<AttributeDef>
+    val cardDataSource: CardDataSource
+    val recognizerHints: CardRecognizerHints
+}
+
+data class AttributeDef(
+    val key: String,
+    /** Key into the app's string resources; the app falls back to [key] when missing. */
+    val labelKey: String,
+    val exportColumn: String = key,
+)
+
+/** Tells the scanner where to look on this game's cards. Used from Phase 2. */
+interface CardRecognizerHints {
+    /** Regions as fractions of the card (0..1), measured on a portrait card. */
+    val nameRegion: Region
+    val infoLineRegion: Region
+    /** Parses the info line text (set code, collector number, language) if the game prints one. */
+    fun parseInfoLine(text: String): InfoLine?
+
+    data class Region(val left: Float, val top: Float, val right: Float, val bottom: Float)
+    data class InfoLine(val setCode: String?, val collectorNumber: String?, val langCode: String?)
+}
+
+/** Lookup of the registered games. */
+class CardGameRegistry(games: Iterable<CardGame>) {
+    private val byId = games.associateBy { it.id }
+    val available: List<CardGame> get() = byId.values.sortedBy { it.id.ordinal }
+    operator fun get(id: GameId): CardGame =
+        byId[id] ?: throw IllegalArgumentException("No card game registered for $id")
+    fun isSupported(id: GameId) = id in byId
+}

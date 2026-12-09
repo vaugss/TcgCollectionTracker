@@ -1,0 +1,188 @@
+package app.cardvault.feature.collection
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.cardvault.R
+import app.cardvault.domain.model.CollectionEntry
+import app.cardvault.domain.model.display
+import app.cardvault.feature.attributeLabel
+import app.cardvault.feature.finishLabel
+import app.cardvault.ui.components.CardRow
+import app.cardvault.ui.components.FlipCard
+import app.cardvault.ui.components.format
+import app.cardvault.ui.theme.VaultColors
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CollectionScreen(
+    onBack: () -> Unit,
+    onAddCard: () -> Unit,
+    vm: CollectionViewModel = hiltViewModel(),
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    var selected by remember { mutableStateOf<CollectionEntry?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val updatedText = state.lastRefreshCount?.let { stringResource(R.string.prices_updated, it) }
+
+    LaunchedEffect(updatedText) {
+        if (updatedText != null) { snackbar.showSnackbar(updatedText); vm.consumeRefreshMessage() }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(state.collection?.name.orEmpty()) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                },
+                actions = {
+                    val broker = vm.availableBrokers.firstOrNull()
+                    if (state.refreshing) {
+                        CircularProgressIndicator(Modifier.size(24.dp).padding(end = 4.dp), strokeWidth = 2.dp)
+                    } else if (broker != null) {
+                        IconButton(onClick = { vm.refresh(broker.id) }) {
+                            Icon(Icons.Default.Refresh, stringResource(R.string.refresh_prices))
+                        }
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onAddCard,
+                icon = { Icon(Icons.Default.Add, null) },
+                text = { Text(stringResource(R.string.add_card)) },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        val entries = state.entries
+        if (entries == null) {
+            Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
+            return@Scaffold
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp, top = padding.calculateTopPadding())) {
+            item { SummaryHeader(state) }
+            items(entries, key = { it.owned.id }) { e ->
+                CardRow(
+                    imageModel = vm.thumbnail(e),
+                    name = e.card.printedName ?: e.card.name,
+                    setCode = e.card.setCode,
+                    setName = e.card.setName,
+                    collectorNumber = e.card.collectorNumber,
+                    condition = e.owned.condition,
+                    finish = e.owned.finish,
+                    languageCode = e.owned.language.code,
+                    quantity = e.owned.quantity,
+                    priceText = e.price?.price?.format(),
+                    onClick = { selected = e },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            }
+        }
+    }
+
+    selected?.let { entry ->
+        CardDetailSheet(entry, vm, onDismiss = { selected = null }, onRemove = { vm.remove(entry); selected = null })
+    }
+}
+
+@Composable
+private fun SummaryHeader(state: CollectionViewModel.UiState) {
+    val summary = state.summary ?: return
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.total_value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                summary.totals.joinToString("  ·  ") { it.format() }.ifEmpty { "—" },
+                style = MaterialTheme.typography.titleLarge,
+                color = VaultColors.Positive,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.cards_count, summary.cardCount), style = MaterialTheme.typography.bodySmall)
+            if (summary.unpricedCount > 0) {
+                Text(
+                    stringResource(R.string.unpriced_count, summary.unpricedCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = VaultColors.Warning,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CardDetailSheet(
+    entry: CollectionEntry,
+    vm: CollectionViewModel,
+    onDismiss: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            FlipCard(
+                front = vm.front(entry),
+                back = vm.back(entry),
+                contentDescription = entry.card.name,
+                noBackLabel = stringResource(R.string.card_back_missing),
+                modifier = Modifier.fillMaxWidth(0.7f),
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(entry.card.printedName ?: entry.card.name, style = MaterialTheme.typography.titleLarge)
+            if (entry.card.printedName != null) {
+                Text(entry.card.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(12.dp))
+
+            DetailLine(stringResource(R.string.edition), "${entry.card.setName} (${entry.card.setCode}) #${entry.card.collectorNumber}")
+            DetailLine(stringResource(R.string.condition), entry.owned.condition.code)
+            DetailLine(stringResource(R.string.language), entry.owned.language.code.uppercase())
+            DetailLine(stringResource(R.string.finish), stringResource(finishLabel(entry.owned.finish)))
+            DetailLine(stringResource(R.string.quantity), entry.owned.quantity.toString())
+            entry.price?.let { DetailLine(it.brokerId, it.price.format()) }
+
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
+            vm.attributeSchema().forEach { def ->
+                val value = entry.card.attributes[def.key] ?: return@forEach
+                val label = attributeLabel(def.labelKey)?.let { stringResource(it) } ?: def.key
+                DetailLine(label, value.display())
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.prices_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(16.dp))
+            OutlinedButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
+        }
+    }
+}
+
+@Composable
+private fun DetailLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(label, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Normal)
+    }
+}

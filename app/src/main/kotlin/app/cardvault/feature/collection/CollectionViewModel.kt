@@ -1,0 +1,85 @@
+package app.cardvault.feature.collection
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.cardvault.Routes
+import app.cardvault.domain.collection.CollectionRepository
+import app.cardvault.domain.game.AttributeDef
+import app.cardvault.domain.game.CardGameRegistry
+import app.cardvault.domain.model.CardCollection
+import app.cardvault.domain.model.CollectionEntry
+import app.cardvault.domain.pricing.PriceBroker
+import app.cardvault.domain.storage.ImageStore
+import app.cardvault.domain.usecase.CollectionValue
+import app.cardvault.domain.usecase.RefreshPrices
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
+import javax.inject.Inject
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class CollectionViewModel @Inject constructor(
+    savedState: SavedStateHandle,
+    private val repository: CollectionRepository,
+    private val games: CardGameRegistry,
+    private val brokers: List<@JvmSuppressWildcards PriceBroker>,
+    private val refreshPrices: RefreshPrices,
+    private val images: ImageStore,
+) : ViewModel() {
+    private val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
+
+    data class UiState(
+        val collection: CardCollection? = null,
+        val entries: List<CollectionEntry>? = null,
+        val summary: CollectionValue.Summary? = null,
+        val refreshing: Boolean = false,
+        val lastRefreshCount: Int? = null,
+    )
+
+    private val collection = flow { emit(repository.collection(collectionId)) }
+    private val refreshState = MutableStateFlow(false to (null as Int?))
+
+    val state: StateFlow<UiState> = combine(
+        collection, repository.observeEntries(collectionId), refreshState,
+    ) { c, entries, (refreshing, count) ->
+        UiState(c, entries, CollectionValue.of(entries), refreshing, count)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
+
+    /** Brokers for this collection's game; the first one is the default. */
+    val availableBrokers: List<PriceBroker>
+        get() = state.value.collection?.let { c -> brokers.filter { c.game in it.supportedGames } }.orEmpty()
+
+    fun attributeSchema(): List<AttributeDef> =
+        state.value.collection?.game?.takeIf(games::isSupported)?.let { games[it].attributeSchema }.orEmpty()
+
+    /** Image for lists: the user's own scan when there is one, else the database image. */
+    fun thumbnail(entry: CollectionEntry): Any? =
+        entry.owned.frontImagePath?.let { File(images.absolutePath(it)) } ?: entry.card.images.small
+
+    fun front(entry: CollectionEntry): Any? =
+        entry.owned.frontImagePath?.let { File(images.absolutePath(it)) } ?: entry.card.images.normal
+
+    fun back(entry: CollectionEntry): Any? =
+        entry.owned.backImagePath?.let { File(images.absolutePath(it)) } ?: entry.card.images.backNormal
+
+    fun refresh(brokerId: String) {
+        if (refreshState.value.first) return
+        viewModelScope.launch {
+            refreshState.value = true to null
+            val result = runCatching { refreshPrices(collectionId, brokerId) }.getOrNull()
+            refreshState.value = false to (result?.priced ?: 0)
+        }
+    }
+
+    fun consumeRefreshMessage() { refreshState.value = refreshState.value.first to null }
+
+    fun remove(entry: CollectionEntry) {
+        viewModelScope.launch {
+            repository.removeCard(entry.owned.id)
+            entry.owned.frontImagePath?.let { images.delete(it) }
+            entry.owned.backImagePath?.let { images.delete(it) }
+        }
+    }
+}
