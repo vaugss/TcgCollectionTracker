@@ -21,7 +21,7 @@ class CardVaultApp : Application(), SingletonImageLoader.Factory {
             .addNetworkInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()
-                        .header("User-Agent", "CardVault/${BuildConfig.VERSION_NAME} (Android)")
+                        .header("User-Agent", "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)")
                         .header("Accept", "image/*")
                         .build(),
                 )

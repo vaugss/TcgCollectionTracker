@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">CardVault</string>
+    <string name="app_name" translatable="false">TCG Collection Tracker</string>
     <string name="collections_title">Collections</string>
     <string name="collections_empty">No collections yet. Create one to start tracking your cards.</string>
     <string name="new_collection">New collection</string>
@@ -63,7 +63,7 @@
     <string name="retake">Retake</string>
     <string name="scan_from_gallery">Pick an image (debug)</string>
     <string name="camera_rationale_title">Scan cards with the camera</string>
-    <string name="camera_rationale_text">CardVault uses the camera to read your cards. Photos stay on your phone.</string>
+    <string name="camera_rationale_text">TCG Collection Tracker uses the camera to read your cards. Photos stay on your phone.</string>
     <string name="allow_camera">Allow camera</string>
     <string name="open_settings">Open settings</string>
     <string name="scan_reading">Reading the card…</string>

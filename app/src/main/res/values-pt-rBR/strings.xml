@@ -62,7 +62,7 @@
     <string name="retake">Tirar de novo</string>
     <string name="scan_from_gallery">Escolher imagem (debug)</string>
     <string name="camera_rationale_title">Escaneie cartas com a câmera</string>
-    <string name="camera_rationale_text">O CardVault usa a câmera para ler suas cartas. As fotos ficam no seu celular.</string>
+    <string name="camera_rationale_text">O TCG Collection Tracker usa a câmera para ler suas cartas. As fotos ficam no seu celular.</string>
     <string name="allow_camera">Permitir câmera</string>
     <string name="open_settings">Abrir configurações</string>
     <string name="scan_reading">Lendo a carta…</string>

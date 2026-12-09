@@ -62,7 +62,7 @@
     <string name="retake">Neu aufnehmen</string>
     <string name="scan_from_gallery">Bild wählen (Debug)</string>
     <string name="camera_rationale_title">Karten mit der Kamera scannen</string>
-    <string name="camera_rationale_text">CardVault liest deine Karten mit der Kamera. Die Fotos bleiben auf deinem Handy.</string>
+    <string name="camera_rationale_text">TCG Collection Tracker liest deine Karten mit der Kamera. Die Fotos bleiben auf deinem Handy.</string>
     <string name="allow_camera">Kamera erlauben</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="scan_reading">Karte wird gelesen…</string>

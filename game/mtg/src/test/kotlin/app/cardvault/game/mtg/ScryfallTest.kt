@@ -18,12 +18,12 @@ class ScryfallTest {
         val seen = mutableListOf<String>()
         val engine = MockEngine { req ->
             seen += req.url.encodedPath + (req.url.encodedQuery.takeIf { it.isNotEmpty() }?.let { "?$it" } ?: "")
-            assertEquals("CardVaultTest/1.0", req.headers[HttpHeaders.UserAgent])
+            assertEquals("TcgCollectionTrackerTest/1.0", req.headers[HttpHeaders.UserAgent])
             assertEquals("application/json", req.headers[HttpHeaders.Accept])
             val (status, body) = handler(req.url.encodedPath)
             respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
         }
-        return ScryfallClient(HttpClient(engine), "CardVaultTest/1.0", minIntervalMillis = 0) to seen
+        return ScryfallClient(HttpClient(engine), "TcgCollectionTrackerTest/1.0", minIntervalMillis = 0) to seen
     }
 
     @Test fun `maps a single-faced card`() {

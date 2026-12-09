@@ -23,7 +23,7 @@ class CachedArtImageSource(context: Context, private val http: HttpClient) : Art
     override suspend fun load(url: String): ScanImage? = withContext(Dispatchers.IO) {
         val file = File(dir, sha1(url) + ".jpg")
         if (!file.exists()) {
-            val response = http.get(url) { header(HttpHeaders.UserAgent, "CardVault/${BuildConfig.VERSION_NAME} (Android)") }
+            val response = http.get(url) { header(HttpHeaders.UserAgent, "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)") }
             if (!response.status.isSuccess()) return@withContext null
             val tmp = File(dir, file.name + ".part")
             tmp.writeBytes(response.readRawBytes())

@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CardVault"
+rootProject.name = "TcgCollectionTracker"
 
 include(":app")
 include(":core:domain")

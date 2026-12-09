@@ -42,7 +42,7 @@ object AppModule {
 
     @Provides @Singleton
     fun scryfall(http: HttpClient): ScryfallClient =
-        ScryfallClient(http, userAgent = "CardVault/${BuildConfig.VERSION_NAME} (Android)")
+        ScryfallClient(http, userAgent = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)")
 
     @Provides @Singleton
     fun games(scryfall: ScryfallClient): CardGameRegistry =

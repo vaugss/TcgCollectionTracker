@@ -1,7 +1,7 @@
-# CardVault
+# TCG Collection Tracker
 
 Android app for tracking trading card collections, starting with Magic: The Gathering.
-Kotlin, Jetpack Compose, MVVM. Working name; rename before release.
+Kotlin, Jetpack Compose, MVVM.
 
 ## Modules
 

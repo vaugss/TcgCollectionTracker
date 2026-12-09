@@ -62,7 +62,7 @@
     <string name="retake">Rifai</string>
     <string name="scan_from_gallery">Scegli immagine (debug)</string>
     <string name="camera_rationale_title">Scansiona le carte con la fotocamera</string>
-    <string name="camera_rationale_text">CardVault usa la fotocamera per leggere le tue carte. Le foto restano sul telefono.</string>
+    <string name="camera_rationale_text">TCG Collection Tracker usa la fotocamera per leggere le tue carte. Le foto restano sul telefono.</string>
     <string name="allow_camera">Consenti fotocamera</string>
     <string name="open_settings">Apri impostazioni</string>
     <string name="scan_reading">Lettura della carta…</string>
