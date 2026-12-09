@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +73,7 @@ import kotlinx.coroutines.withContext
 fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     when (val stage = state.stage) {
         is Stage.Camera -> CameraPermissionGate(onBack) { CameraStage(state, stage.side, vm, onBack) }
         is Stage.Recognizing -> RecognizingScreen(stage.front, onBack)
@@ -91,7 +93,7 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
                     onSearch = { vm.startChange(ScanViewModel.SINGLE) },
                     onConfirm = { options ->
                         vm.addSingle(options) { added ->
-                            Toast.makeText(context, context.getString(R.string.scan_added_one, added.printedName ?: added.name), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.scan_added_one, added.printedName ?: added.name), Toast.LENGTH_SHORT).show()
                         }
                     },
                     onDismiss = { vm.selectSingle(null) },
@@ -119,7 +121,7 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
                 onToggleDrop = vm::toggleDrop,
                 onAddAll = {
                     vm.addAll { n ->
-                        Toast.makeText(context, context.getString(R.string.scan_added, n), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.scan_added, n), Toast.LENGTH_SHORT).show()
                         onBack()
                     }
                 },
