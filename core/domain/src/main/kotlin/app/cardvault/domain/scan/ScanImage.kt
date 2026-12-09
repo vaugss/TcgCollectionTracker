@@ -10,6 +10,8 @@ interface ScanImage {
     val width: Int
     val height: Int
     fun crop(region: Region): ScanImage
+    /** This image enlarged to at least [minWidth] pixels wide (small print reads better larger). */
+    fun upscaled(minWidth: Int): ScanImage = this
     /** The image scaled to [w] × [h] as luminance values (0 = black, 1 = white), row by row. */
     fun gray(w: Int, h: Int): GrayImage
 }

@@ -38,6 +38,8 @@ interface CardRecognizerHints {
     /** Regions as fractions of the card (0..1), measured on a portrait card. */
     val nameRegion: Region
     val infoLineRegion: Region
+    /** The illustration, compared with each printing's art to tell editions apart; null to skip. */
+    val artRegion: Region? get() = null
     /** Parses the info line text (set code, collector number, language) if the game prints one. */
     fun parseInfoLine(text: String): InfoLine?
 

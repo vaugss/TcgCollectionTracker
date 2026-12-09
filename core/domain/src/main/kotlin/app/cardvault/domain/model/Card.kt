@@ -29,6 +29,8 @@ data class CardImages(
     val normal: String? = null,
     val large: String? = null,
     val artCrop: String? = null,
+    /** Same for every printing that uses the same illustration (reprints with the same art). */
+    val artId: String? = null,
     /** Back face image for double-faced cards; null when the back is the game's generic back. */
     val backNormal: String? = null,
 )

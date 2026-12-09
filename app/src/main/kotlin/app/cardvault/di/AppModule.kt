@@ -8,7 +8,10 @@ import app.cardvault.data.db.CardVaultDatabase
 import app.cardvault.domain.collection.CollectionRepository
 import app.cardvault.domain.game.CardGameRegistry
 import app.cardvault.domain.pricing.PriceBroker
+import app.cardvault.domain.scan.ArtMatcher
 import app.cardvault.domain.scan.CardTextReader
+import app.cardvault.domain.scan.HashArtMatcher
+import app.cardvault.feature.scan.CachedArtImageSource
 import app.cardvault.feature.scan.MlKitCardTextReader
 import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.AddCardToCollection
@@ -65,6 +68,10 @@ object AppModule {
 
     @Provides @Singleton
     fun textReader(): CardTextReader = MlKitCardTextReader()
+
+    @Provides @Singleton
+    fun artMatcher(@ApplicationContext context: Context, http: HttpClient): ArtMatcher =
+        HashArtMatcher(CachedArtImageSource(context, http))
 
     @Provides
     fun editCard(repo: CollectionRepository) = EditOwnedCard(repo)

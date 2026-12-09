@@ -90,6 +90,20 @@ class CardRecognizerTest {
         assertTrue("byPrinting CMM 410 en" in source.calls)
     }
 
+    @Test fun `rules text near the bottom is not taken for the set and language`() {
+        // Real OCR of Kaito Shizuki (NEO 226): the last rules line sits just above the info line.
+        val info = MtgRecognizerHints.parseInfoLine("put it onto the battlefield, then shuffle 226/302 M NEO •EN >YONGIAE CHOI")!!
+        assertEquals("NEO", info.setCode)
+        assertEquals("226", info.collectorNumber)
+        assertEquals("en", info.langCode)
+    }
+
+    @Test fun `letter O read for zero in the collector number`() {
+        // Real OCR of Aeronaut Cavalry (BRO 1) and Frostbridge Guard (WOE 14).
+        assertEquals("1", MtgRecognizerHints.parseInfoLine("-Harbin, vanguard at O01/287 C BRO• EN >LORENZO MASTROIANNI")!!.collectorNumber)
+        assertEquals("14", MtgRecognizerHints.parseInfoLine("C O014 WOE•EN PAUL ScoTT CANAYAN")!!.collectorNumber)
+    }
+
     @Test fun `almost no text is an empty pocket`() = runTest {
         val r = recognize(line("x", 0.5f))
         assertTrue(r.looksEmpty)

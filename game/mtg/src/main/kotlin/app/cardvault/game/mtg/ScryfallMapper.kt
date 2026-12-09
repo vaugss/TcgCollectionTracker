@@ -43,6 +43,7 @@ internal object ScryfallMapper {
                 normal = front?.normal,
                 large = front?.large,
                 artCrop = front?.artCrop,
+                artId = c.illustrationId ?: faces.firstOrNull()?.illustrationId,
                 backNormal = back?.normal,
             ),
             finishes = c.finishes.mapNotNull(::finish).toSet().ifEmpty { setOf(Finish.NONFOIL) },

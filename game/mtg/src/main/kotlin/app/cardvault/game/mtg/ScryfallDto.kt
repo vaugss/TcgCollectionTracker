@@ -25,6 +25,7 @@ internal data class ScryfallCard(
     @SerialName("released_at") val releasedAt: String? = null,
     val finishes: List<String> = emptyList(),
     @SerialName("image_uris") val imageUris: ScryfallImages? = null,
+    @SerialName("illustration_id") val illustrationId: String? = null,
     @SerialName("card_faces") val cardFaces: List<ScryfallFace>? = null,
     val prices: ScryfallPrices = ScryfallPrices(),
     @SerialName("scryfall_uri") val scryfallUri: String? = null,
@@ -38,6 +39,7 @@ internal data class ScryfallFace(
     @SerialName("type_line") val typeLine: String? = null,
     @SerialName("oracle_text") val oracleText: String? = null,
     @SerialName("image_uris") val imageUris: ScryfallImages? = null,
+    @SerialName("illustration_id") val illustrationId: String? = null,
 )
 
 @Serializable

@@ -26,6 +26,8 @@ data class RecognitionResult(
     val needsReview: Boolean,
     /** Nothing that looks like a card (an empty binder pocket, for example). */
     val looksEmpty: Boolean = false,
+    /** Every line of text read, for diagnostics. */
+    val text: List<String> = emptyList(),
 ) {
     val best: ScanCandidate? get() = candidates.firstOrNull()
 }
@@ -44,7 +46,23 @@ class CardRecognizer(
 ) {
     suspend fun recognize(image: ScanImage): RecognitionResult {
         val lines = reader.read(image)
-        val read = readText(lines)
+        var read = readText(lines)
+        var infoText: String? = null
+        if (read.letters >= MIN_LETTERS) {
+            // The info line is the smallest print on the card: read it again, enlarged, and
+            // prefer what that finds.
+            val crop = image.crop(hints.infoLineRegion.expand(0.02f)).upscaled(INFO_LINE_WIDTH)
+            val text = runCatching { reader.read(crop) }.getOrDefault(emptyList()).sortedBy { it.box.top }.joinToString(" ") { it.text }
+            infoText = text
+            hints.parseInfoLine(text)?.let { close ->
+                val far = read.info
+                read = read.copy(info = InfoLine(
+                    setCode = close.setCode ?: far?.setCode,
+                    collectorNumber = close.collectorNumber ?: far?.collectorNumber,
+                    langCode = close.langCode ?: far?.langCode,
+                ))
+            }
+        }
         if (read.letters < MIN_LETTERS) return RecognitionResult(null, null, emptyList(), needsReview = true, looksEmpty = true)
 
         val found = LinkedHashMap<String, Card>()
@@ -66,7 +84,7 @@ class CardRecognizer(
             .map { ScanCandidate(it, score(it, read)) }
             .sortedByDescending { it.textScore }
             .take(maxCandidates)
-        val result = RecognitionResult(read.name, info, ranked, needsReview = needsReview(ranked))
+        val result = RecognitionResult(read.name, info, ranked, needsReview = needsReview(ranked), text = lines.map { it.text } + listOfNotNull(infoText?.let { "[info line] $it" }))
         return artMatcher?.rerank(image, hints, result) ?: result
     }
 
@@ -77,7 +95,7 @@ class CardRecognizer(
         val nameRegion = hints.nameRegion.expand(0.04f)
         val nameLine = lines.filter { nameRegion.contains(it) }.firstNameLike()
             ?: lines.sortedBy { it.box.top }.firstNameLike()
-        val infoRegion = hints.infoLineRegion.expand(0.04f)
+        val infoRegion = hints.infoLineRegion.expand(0.02f)
         val infoText = lines.filter { infoRegion.contains(it) }.sortedBy { it.box.top }.joinToString(" ") { it.text }
         val info = hints.parseInfoLine(infoText)
             ?: hints.parseInfoLine(lines.filter { it.centerY > 0.85f }.joinToString(" ") { it.text })
@@ -114,6 +132,7 @@ class CardRecognizer(
 
     companion object {
         private const val MIN_LETTERS = 4
+        private const val INFO_LINE_WIDTH = 1200
         private const val NO_NAME_SIMILARITY = 0.6
         const val CONFIDENT = 0.7
 

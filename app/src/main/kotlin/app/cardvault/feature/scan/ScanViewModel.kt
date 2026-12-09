@@ -1,12 +1,15 @@
 package app.cardvault.feature.scan
 
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.cardvault.BuildConfig
 import app.cardvault.Routes
 import app.cardvault.domain.collection.CollectionRepository
 import app.cardvault.domain.game.CardGameRegistry
+import app.cardvault.domain.scan.ArtMatcher
 import app.cardvault.domain.scan.CardRecognizer
 import app.cardvault.domain.scan.CardTextReader
 import app.cardvault.domain.scan.RecognitionResult
@@ -31,6 +34,7 @@ class ScanViewModel @Inject constructor(
     private val repository: CollectionRepository,
     private val games: CardGameRegistry,
     private val reader: CardTextReader,
+    private val artMatcher: ArtMatcher,
 ) : ViewModel() {
     val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
 
@@ -51,13 +55,15 @@ class ScanViewModel @Inject constructor(
         val front: Bitmap? = null,
     )
 
+    private companion object { const val TAG = "Scan" }
+
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
     private var job: Job? = null
 
     private suspend fun recognizer(): CardRecognizer? {
         val game = repository.collection(collectionId)?.game?.takeIf(games::isSupported)?.let { games[it] } ?: return null
-        return CardRecognizer(game.recognizerHints, game.cardDataSource, reader)
+        return CardRecognizer(game.recognizerHints, game.cardDataSource, reader, artMatcher)
     }
 
     fun setMode(mode: ScanMode) = _state.update { UiState(mode = mode, grid = it.grid) }
@@ -83,8 +89,18 @@ class ScanViewModel @Inject constructor(
             val result = runCatching {
                 val r = recognizer() ?: return@runCatching null
                 withContext(Dispatchers.Default) { r.recognize(BitmapScanImage(front)) }
-            }.getOrNull()
+            }.onFailure { Log.w(TAG, "recognition failed", it) }.getOrNull()
+            if (BuildConfig.DEBUG) result?.let(::log)
             _state.update { it.copy(stage = Stage.SingleResult(front, back, result)) }
+        }
+    }
+
+    private fun log(r: RecognitionResult) {
+        Log.d(TAG, "read name=${r.readName} info=${r.readInfo} review=${r.needsReview}")
+        r.text.forEach { Log.d(TAG, "  text: $it") }
+        Log.d(TAG, "art distances: " + r.candidates.mapNotNull { it.artDistance }.sorted().joinToString())
+        r.candidates.take(8).forEach { c ->
+            Log.d(TAG, "  ${c.card.setCode} #${c.card.collectorNumber} ${c.card.lang.code} text=%.2f art=${c.artDistance} conf=%.2f".format(c.textScore, c.confidence))
         }
     }
 

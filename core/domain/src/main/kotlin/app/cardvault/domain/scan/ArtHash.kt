@@ -1,0 +1,124 @@
+package app.cardvault.domain.scan
+
+import app.cardvault.domain.game.CardRecognizerHints
+import kotlin.math.PI
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlin.math.cos
+
+/**
+ * 64-bit perceptual fingerprints of an image: a difference hash (dHash, gradients of a 9×8
+ * thumbnail) and a DCT hash (pHash, low frequencies of a 32×32 thumbnail). Both ignore
+ * brightness, contrast and size changes, so a phone photo of a card's art lands close to the
+ * catalog's art image, while a different illustration lands far away.
+ */
+data class ArtHash(val d: Long, val p: Long) {
+    /** 0 (same picture) .. 64 (opposite): the mean of the two hashes' bit differences. */
+    fun distance(other: ArtHash): Int =
+        (java.lang.Long.bitCount(d xor other.d) + java.lang.Long.bitCount(p xor other.p) + 1) / 2
+
+    companion object {
+        fun of(image: ScanImage): ArtHash = ArtHash(dHash(image.gray(9, 8)), pHash(image.gray(32, 32)))
+
+        fun dHash(g: GrayImage): Long {
+            require(g.width == 9 && g.height == 8)
+            var bits = 0L
+            for (y in 0 until 8) for (x in 0 until 8) {
+                bits = (bits shl 1) or (if (g[x, y] < g[x + 1, y]) 1L else 0L)
+            }
+            return bits
+        }
+
+        private val cosTable = Array(8) { u -> DoubleArray(32) { x -> cos((2 * x + 1) * u * PI / 64) } }
+
+        fun pHash(g: GrayImage): Long {
+            require(g.width == 32 && g.height == 32)
+            // 2-D DCT-II, keeping only the 8×8 lowest frequencies.
+            val rows = Array(32) { y -> DoubleArray(8) { u -> (0 until 32).sumOf { x -> g[x, y] * cosTable[u][x] } } }
+            val coeffs = DoubleArray(64)
+            for (v in 0 until 8) for (u in 0 until 8) {
+                coeffs[v * 8 + u] = (0 until 32).sumOf { y -> rows[y][u] * cosTable[v][y] }
+            }
+            // The DC term is just mean brightness: leave it out of the median.
+            val median = coeffs.drop(1).sorted().let { (it[31] + it[32]) / 2 }
+            var bits = 0L
+            for (i in 0 until 64) bits = (bits shl 1) or (if (i > 0 && coeffs[i] > median) 1L else 0L)
+            return bits
+        }
+    }
+}
+
+/** Loads a printing's art image (downloaded once, then from a cache). */
+fun interface ArtImageSource {
+    suspend fun load(url: String): ScanImage?
+}
+
+/**
+ * [ArtMatcher] that hashes the art region of the scan and of the candidates' art images, and
+ * blends how close the art is into each candidate's confidence. Printings that share an
+ * illustration are downloaded and compared once.
+ */
+class HashArtMatcher(
+    private val images: ArtImageSource,
+    /** How many different illustrations (best candidates by text first) get compared. */
+    private val maxArts: Int = 24,
+    private val parallel: Int = 4,
+) : ArtMatcher {
+    override suspend fun rerank(image: ScanImage, hints: CardRecognizerHints, result: RecognitionResult): RecognitionResult {
+        val region = hints.artRegion ?: return result
+        if (result.candidates.isEmpty()) return result
+        // Some frames (planeswalkers, sagas) end the art box higher: also try a shorter crop.
+        val shorter = region.copy(bottom = region.top + (region.bottom - region.top) * 0.85f)
+        val scans = listOf(region, shorter).map { ArtHash.of(image.crop(it)) }
+        val arts = result.candidates
+            .mapNotNull { c -> c.card.images.artCrop?.let { url -> artKey(c) to url } }
+            .distinctBy { it.first }
+            .take(maxArts)
+        val gate = Semaphore(parallel)
+        val distances: Map<String, Int> = coroutineScope {
+            arts.map { (key, url) ->
+                async {
+                    gate.withPermit { runCatching { images.load(url)?.let(::variants) }.getOrNull() }
+                        ?.let { hashes -> key to scans.minOf { scan -> hashes.minOf(scan::distance) } }
+                }
+            }.awaitAll().filterNotNull().toMap()
+        }
+        val ranked = result.candidates.map { c ->
+            val d = distances[artKey(c)]
+            // Candidates that were not compared get an in-between art score.
+            c.copy(artDistance = d, confidence = blend(c.textScore, d ?: NEUTRAL_DISTANCE))
+        }.sortedByDescending { it.confidence }
+        val best = ranked.first()
+        val artUnsure = best.artDistance == null || best.artDistance > MAX_DISTANCE
+        return result.copy(candidates = ranked, needsReview = CardRecognizer.needsReview(ranked) || artUnsure)
+    }
+
+    /**
+     * The card frame shows only part of the illustration, and which part depends on the frame
+     * (planeswalkers and sagas show more, some showcase frames less): hash a few likely crops of
+     * the printing's art and keep the closest.
+     */
+    private fun variants(art: ScanImage): List<ArtHash> = ART_CROPS.map { ArtHash.of(art.crop(it)) }
+
+    private fun artKey(c: ScanCandidate) = c.card.images.artId ?: c.card.images.artCrop ?: c.card.printingId
+
+    companion object {
+        /** Above this many differing bits (of 64) the art is probably not the same picture. */
+        const val MAX_DISTANCE = 18
+        private const val NEUTRAL_DISTANCE = 16
+        private const val TEXT_WEIGHT = 0.6
+        private const val ART_WEIGHT = 0.4
+        private val ART_CROPS = listOf(
+            CardRecognizerHints.Region(0f, 0f, 1f, 1f),
+            CardRecognizerHints.Region(0f, 0f, 1f, 0.8f),
+            CardRecognizerHints.Region(0f, 0f, 1f, 0.62f),
+            CardRecognizerHints.Region(0.06f, 0.06f, 0.94f, 0.94f),
+        )
+
+        fun artScore(distance: Int) = (1.0 - distance / 32.0).coerceIn(0.0, 1.0)
+        fun blend(text: Double, distance: Int) = TEXT_WEIGHT * text + ART_WEIGHT * artScore(distance)
+    }
+}

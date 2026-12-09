@@ -20,6 +20,12 @@ class BitmapScanImage(val bitmap: Bitmap) : ScanImage {
         return BitmapScanImage(Bitmap.createBitmap(bitmap, l, t, r - l, b - t))
     }
 
+    override fun upscaled(minWidth: Int): ScanImage {
+        if (width >= minWidth) return this
+        val f = minWidth.toFloat() / width
+        return BitmapScanImage(Bitmap.createScaledBitmap(bitmap, minWidth, (height * f).roundToInt(), true))
+    }
+
     override fun gray(w: Int, h: Int): GrayImage {
         val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
         val px = IntArray(w * h)

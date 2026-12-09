@@ -65,14 +65,25 @@ internal fun typeAttributes(t: MtgTypeLine?): Map<String, AttrValue> = buildMap 
 object MtgRecognizerHints : CardRecognizerHints {
     override val nameRegion = CardRecognizerHints.Region(0.06f, 0.04f, 0.80f, 0.10f)
     override val infoLineRegion = CardRecognizerHints.Region(0.04f, 0.90f, 0.55f, 0.98f)
+    override val artRegion = CardRecognizerHints.Region(0.08f, 0.11f, 0.92f, 0.55f)
 
     private val number = Regex("""\b0*(\d{1,4}[a-z★]?)(?:/\d{1,4})?\b""")
-    private val setAndLang = Regex("""\b([A-Z0-9]{3,5})\s*[•·.\-*]?\s*(EN|PT|ES|DE|FR|IT|JA|KO|RU|ZHS|ZHT)\b""")
+    private const val LANGS = "EN|PT|ES|DE|FR|IT|JA|KO|RU|ZHS|ZHT"
+    /** "NEO • EN": the bullet makes it unmistakable. */
+    private val setBulletLang = Regex("""\b([A-Z0-9]{3,5})\s*[•·*]\s*($LANGS)\b""")
+    /** OCR sometimes drops the bullet; then take the last match (the info line is the lowest text). */
+    private val setAndLang = Regex("""\b([A-Z0-9]{3,5})\s*[.\-]?\s*($LANGS)\b""")
+    /** "0226/302": the collector number followed by the set's card count. */
+    private val numberOfTotal = Regex("""\b0*(\d{1,4}[a-z★]?)\s*/\s*\d{1,4}\b""")
 
-    override fun parseInfoLine(text: String): CardRecognizerHints.InfoLine? {
+    /** A token that is a number apart from letter O's that OCR read for zeros ("O01/287"). */
+    private val numberLike = Regex("""^[O0-9]*[0-9][O0-9]*(/[O0-9]+)?$""")
+
+    override fun parseInfoLine(raw: String): CardRecognizerHints.InfoLine? {
+        val text = raw.split(' ').joinToString(" ") { if (numberLike.matches(it)) it.replace('O', '0') else it }
         val upper = text.uppercase()
-        val sl = setAndLang.find(upper)
-        val num = number.find(text)?.groupValues?.get(1)
+        val sl = setBulletLang.find(upper) ?: setAndLang.findAll(upper).lastOrNull()
+        val num = (numberOfTotal.find(text) ?: number.find(text))?.groupValues?.get(1)
         if (sl == null && num == null) return null
         return CardRecognizerHints.InfoLine(
             setCode = sl?.groupValues?.get(1),
