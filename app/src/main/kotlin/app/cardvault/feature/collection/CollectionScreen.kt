@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cardvault.R
 import app.cardvault.domain.model.CollectionEntry
 import app.cardvault.domain.model.display
+import app.cardvault.feature.QuantityStepper
 import app.cardvault.feature.attributeLabel
 import app.cardvault.feature.finishLabel
 import app.cardvault.ui.components.CardRow
@@ -38,7 +39,9 @@ fun CollectionScreen(
     vm: CollectionViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var selected by remember { mutableStateOf<CollectionEntry?>(null) }
+    // Track the open card by id so the sheet shows live values (e.g. after a quantity change).
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    val selected = selectedId?.let { id -> state.entries?.firstOrNull { it.owned.id == id } }
     val snackbar = remember { SnackbarHostState() }
     val updatedText = state.lastRefreshCount?.let { stringResource(R.string.prices_updated, it) }
 
@@ -93,7 +96,7 @@ fun CollectionScreen(
                     languageCode = e.owned.language.code,
                     quantity = e.owned.quantity,
                     priceText = e.price?.price?.format(),
-                    onClick = { selected = e },
+                    onClick = { selectedId = e.owned.id },
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             }
@@ -103,9 +106,9 @@ fun CollectionScreen(
     selected?.let { entry ->
         CardDetailSheet(
             entry, vm,
-            onDismiss = { selected = null },
-            onEdit = { selected = null; onEditCard(entry.owned.id) },
-            onRemove = { vm.remove(entry); selected = null },
+            onDismiss = { selectedId = null },
+            onEdit = { selectedId = null; onEditCard(entry.owned.id) },
+            onRemove = { vm.remove(entry); selectedId = null },
         )
     }
 }
@@ -170,7 +173,23 @@ private fun CardDetailSheet(
             DetailLine(stringResource(R.string.condition), entry.owned.condition.code)
             DetailLine(stringResource(R.string.language), entry.owned.language.code.uppercase())
             DetailLine(stringResource(R.string.finish), stringResource(finishLabel(entry.owned.finish)))
-            DetailLine(stringResource(R.string.quantity), entry.owned.quantity.toString())
+            var confirmRemove by remember { mutableStateOf(false) }
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.quantity), Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // min = 0 so "−" stays enabled at 1: dropping to zero asks to remove the card.
+                QuantityStepper(entry.owned.quantity, min = 0, onChange = { q ->
+                    if (q < 1) confirmRemove = true else vm.setQuantity(entry, q)
+                })
+            }
+            if (confirmRemove) {
+                AlertDialog(
+                    onDismissRequest = { confirmRemove = false },
+                    title = { Text(stringResource(R.string.remove_confirm_title)) },
+                    text = { Text(stringResource(R.string.remove_confirm_text, entry.card.printedName ?: entry.card.name)) },
+                    confirmButton = { TextButton(onClick = { confirmRemove = false; onRemove() }) { Text(stringResource(R.string.remove)) } },
+                    dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.cancel)) } },
+                )
+            }
             entry.price?.let { DetailLine(it.brokerId, it.price.format()) }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)

@@ -51,4 +51,6 @@
     <string name="printing">Impression</string>
     <string name="wrong_card">Mauvaise carte ? Cherchez la bonne</string>
     <string name="save_error">Impossible d\'enregistrer les modifications</string>
+    <string name="remove_confirm_title">Retirer la carte ?</string>
+    <string name="remove_confirm_text">%1$s sera retirée de la collection.</string>
 </resources>

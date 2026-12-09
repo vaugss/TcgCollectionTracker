@@ -72,7 +72,7 @@ fun AddCardScreen(onDone: () -> Unit, vm: AddCardViewModel = hiltViewModel()) {
                                 condition = Condition.NEAR_MINT,
                                 finish = card.finishes.firstOrNull() ?: Finish.NONFOIL,
                                 languageCode = card.lang.code,
-                                quantity = 1,
+                                quantity = null,
                                 priceText = null,
                                 onClick = { picked = card },
                             )

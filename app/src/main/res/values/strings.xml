@@ -52,4 +52,6 @@
     <string name="printing">Printing</string>
     <string name="wrong_card">Wrong card? Search for the right one</string>
     <string name="save_error">Could not save the changes</string>
+    <string name="remove_confirm_title">Remove card?</string>
+    <string name="remove_confirm_text">This removes %1$s from the collection.</string>
 </resources>

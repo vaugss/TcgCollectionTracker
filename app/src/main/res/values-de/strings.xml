@@ -51,4 +51,6 @@
     <string name="printing">Druck</string>
     <string name="wrong_card">Falsche Karte? Nach der richtigen suchen</string>
     <string name="save_error">Änderungen konnten nicht gespeichert werden</string>
+    <string name="remove_confirm_title">Karte entfernen?</string>
+    <string name="remove_confirm_text">%1$s wird aus der Sammlung entfernt.</string>
 </resources>

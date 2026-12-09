@@ -105,7 +105,7 @@ fun EditCardScreen(onDone: () -> Unit, vm: EditCardViewModel = hiltViewModel()) 
                         condition = Condition.NEAR_MINT,
                         finish = result.finishes.minByOrNull { it.ordinal } ?: Finish.NONFOIL,
                         languageCode = result.lang.code,
-                        quantity = 1,
+                        quantity = null,
                         priceText = null,
                         onClick = { vm.pick(result) },
                     )

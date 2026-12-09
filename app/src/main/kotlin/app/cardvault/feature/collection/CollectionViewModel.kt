@@ -13,6 +13,7 @@ import app.cardvault.domain.model.CollectionEntry
 import app.cardvault.domain.pricing.PriceBroker
 import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.CollectionValue
+import app.cardvault.domain.usecase.EditOwnedCard
 import app.cardvault.domain.usecase.RefreshPrices
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
@@ -28,6 +29,7 @@ class CollectionViewModel @Inject constructor(
     private val brokers: List<@JvmSuppressWildcards PriceBroker>,
     private val refreshPrices: RefreshPrices,
     private val images: ImageStore,
+    private val editCard: EditOwnedCard,
 ) : ViewModel() {
     private val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
 
@@ -79,6 +81,15 @@ class CollectionViewModel @Inject constructor(
     }
 
     fun consumeRefreshMessage() { refreshState.value = refreshState.value.first to null }
+
+    /** Quick quantity change from the detail sheet; going to zero is a removal and goes through [remove]. */
+    fun setQuantity(entry: CollectionEntry, quantity: Int) {
+        if (quantity < 1) return
+        val o = entry.owned
+        viewModelScope.launch {
+            runCatching { editCard(EditOwnedCard.Request(o.id, o.language, o.condition, o.finish, quantity)) }
+        }
+    }
 
     fun remove(entry: CollectionEntry) {
         viewModelScope.launch {

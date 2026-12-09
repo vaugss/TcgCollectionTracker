@@ -51,4 +51,6 @@
     <string name="printing">Impressão</string>
     <string name="wrong_card">Carta errada? Busque a correta</string>
     <string name="save_error">Não foi possível salvar as alterações</string>
+    <string name="remove_confirm_title">Remover carta?</string>
+    <string name="remove_confirm_text">Isso remove %1$s da coleção.</string>
 </resources>
