@@ -69,4 +69,13 @@
     <string name="scan_read_label">Leído del escaneo</string>
     <string name="scan_no_match">No se encontró la carta. Repite la foto o busca por nombre.</string>
     <string name="scan_needs_review">Revisa esta carta</string>
+    <string name="scan_review_page">Revisar página</string>
+    <string name="scan_add_all">Añadir %1$d a la colección</string>
+    <string name="scan_added">%1$d cartas añadidas</string>
+    <string name="scan_empty_pocket">Funda vacía</string>
+    <string name="scan_unreadable">No se pudo leer esta carta</string>
+    <string name="change">Cambiar</string>
+    <string name="scan_drop">Descartar</string>
+    <string name="scan_keep">Mantener</string>
+    <string name="scan_pick_match">¿Qué carta es esta?</string>
 </resources>

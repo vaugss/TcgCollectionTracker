@@ -88,5 +88,12 @@ class ArtHashTest {
         val reranked = HashArtMatcher({ url -> art[url] }).rerank(scan, hints, result)
         assertEquals("b", reranked.best?.card?.printingId)
         assertEquals(0, reranked.best?.artDistance)
+
+        // Name, set and number all read: a poor art crop does not send it to review.
+        val exact = RecognitionResult("X", null, listOf(ScanCandidate(card("a"), 1.0)), needsReview = false)
+        assertFalse(HashArtMatcher({ url -> art[url] }).rerank(scan, hints, exact).needsReview)
+        // Name only, and the art does not match: review.
+        val nameOnly = RecognitionResult("X", null, listOf(ScanCandidate(card("a"), 0.45)), needsReview = true)
+        assertTrue(HashArtMatcher({ url -> art[url] }).rerank(scan, hints, nameOnly).needsReview)
     }
 }

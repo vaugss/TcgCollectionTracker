@@ -92,8 +92,16 @@ class HashArtMatcher(
             c.copy(artDistance = d, confidence = blend(c.textScore, d ?: NEUTRAL_DISTANCE))
         }.sortedByDescending { it.confidence }
         val best = ranked.first()
-        val artUnsure = best.artDistance == null || best.artDistance > MAX_DISTANCE
-        return result.copy(candidates = ranked, needsReview = CardRecognizer.needsReview(ranked) || artUnsure)
+        // Name, set and number all read: that settles it, even when the photo's art crop is off
+        // (a card sitting loose in a binder pocket, say). Otherwise the art has to agree.
+        val second = ranked.getOrNull(1)
+        val needsReview = if (best.textScore >= CardRecognizer.EXACT_TEXT) {
+            // Only a real tie (the same set and number in two languages, with no language read).
+            second != null && second.textScore >= best.textScore - 0.001
+        } else {
+            CardRecognizer.needsReview(ranked) || best.artDistance == null || best.artDistance > MAX_DISTANCE
+        }
+        return result.copy(candidates = ranked, needsReview = needsReview)
     }
 
     /**

@@ -1,11 +1,7 @@
 package app.cardvault.feature.editcard
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,10 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +22,7 @@ import app.cardvault.domain.model.Card
 import app.cardvault.domain.model.Condition
 import app.cardvault.domain.model.Finish
 import app.cardvault.feature.CopyOptionsEditor
+import app.cardvault.feature.PrintingCarousel
 import app.cardvault.feature.SectionLabel
 import app.cardvault.feature.editcard.EditCardViewModel.Lookup
 import app.cardvault.ui.components.CardRow
@@ -143,39 +138,6 @@ private fun Printings(lookup: Lookup, selectedId: String, onPick: (Card) -> Unit
             Text(stringResource(R.string.search_error), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
-        is Lookup.Found -> LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(lookup.cards, key = { it.printingId }) { p ->
-                val selected = p.printingId == selectedId
-                Column(
-                    Modifier.width(76.dp).clip(RoundedCornerShape(6.dp)).clickable { onPick(p) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    AsyncImage(
-                        model = p.images.small,
-                        contentDescription = "${p.setName} #${p.collectorNumber}",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(63f / 88f)
-                            .clip(RoundedCornerShape(5.dp))
-                            .border(
-                                BorderStroke(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent),
-                                RoundedCornerShape(5.dp),
-                            ),
-                    )
-                    Text(
-                        "${p.setCode} #${p.collectorNumber}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-            }
-        }
+        is Lookup.Found -> PrintingCarousel(lookup.cards, selectedId, onPick)
     }
 }

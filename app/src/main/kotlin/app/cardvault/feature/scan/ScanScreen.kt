@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,11 +68,41 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     when (val stage = state.stage) {
         is Stage.Camera -> CameraPermissionGate(onBack) { CameraStage(state, stage.side, vm, onBack) }
         is Stage.Recognizing -> RecognizingScreen(stage.front, onBack)
         is Stage.SingleResult -> ScanResultScreen(stage.front, stage.result, onPick = {}, onRetake = vm::retake, onBack = onBack)
-        is Stage.PageCaptured -> CapturedPreview(listOf(stage.page), onRetake = vm::retake, onBack = onBack)
+        is Stage.Binder -> {
+            BinderReviewScreen(
+                stage,
+                onChange = vm::startChange,
+                onToggleDrop = vm::toggleDrop,
+                onAddAll = {
+                    vm.addAll { n ->
+                        Toast.makeText(context, context.getString(R.string.scan_added, n), Toast.LENGTH_SHORT).show()
+                        onBack()
+                    }
+                },
+                onRetake = vm::retake,
+                onBack = onBack,
+            )
+            val pocket = state.changing?.let { i -> stage.pockets.firstOrNull { it.index == i } }
+            if (pocket != null) {
+                val query by vm.query.collectAsStateWithLifecycle()
+                val results by vm.searchResults.collectAsStateWithLifecycle()
+                ChangeMatchSheet(
+                    photo = pocket.image,
+                    candidates = pocket.candidates,
+                    selectedId = pocket.chosen?.printingId,
+                    query = query,
+                    onQuery = { vm.query.value = it },
+                    searchResults = results,
+                    onPick = { vm.choose(pocket.index, it) },
+                    onDismiss = vm::cancelChange,
+                )
+            }
+        }
     }
 }
 
@@ -284,34 +315,6 @@ private fun GuideOverlay(aspect: Float, grid: BinderGrid?) {
                 val y = g.top + g.height * r / grid.rows
                 drawLine(line, Offset(g.left, y), Offset(g.right, y), 1.5.dp.toPx())
             }
-        }
-    }
-}
-
-/** Shows what was captured. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CapturedPreview(images: List<Bitmap>, onRetake: () -> Unit, onBack: () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.scan)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-            )
-        },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                images.forEach { bmp ->
-                    Image(
-                        bmp.asImageBitmap(), null,
-                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp)),
-                        contentScale = ContentScale.Fit,
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = onRetake) { Text(stringResource(R.string.retake)) }
         }
     }
 }

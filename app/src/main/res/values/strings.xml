@@ -70,4 +70,13 @@
     <string name="scan_read_label">Read from the scan</string>
     <string name="scan_no_match">No matching card found. Retake the photo or search by name.</string>
     <string name="scan_needs_review">Check this match</string>
+    <string name="scan_review_page">Review page</string>
+    <string name="scan_add_all">Add %1$d to collection</string>
+    <string name="scan_added">Added %1$d cards</string>
+    <string name="scan_empty_pocket">Empty pocket</string>
+    <string name="scan_unreadable">Couldn’t read this card</string>
+    <string name="change">Change</string>
+    <string name="scan_drop">Leave out</string>
+    <string name="scan_keep">Keep</string>
+    <string name="scan_pick_match">Which card is this?</string>
 </resources>

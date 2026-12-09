@@ -135,6 +135,8 @@ class CardRecognizer(
         private const val INFO_LINE_WIDTH = 1200
         private const val NO_NAME_SIMILARITY = 0.6
         const val CONFIDENT = 0.7
+        /** Text score of a printing whose name, set code and collector number all matched. */
+        const val EXACT_TEXT = 0.95
 
         fun needsReview(ranked: List<ScanCandidate>): Boolean {
             val best = ranked.firstOrNull() ?: return true
