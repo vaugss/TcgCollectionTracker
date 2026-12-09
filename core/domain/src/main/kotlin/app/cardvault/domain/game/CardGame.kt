@@ -1,6 +1,8 @@
 package app.cardvault.domain.game
 
 import app.cardvault.domain.card.CardDataSource
+import app.cardvault.domain.model.AttrValue
+import app.cardvault.domain.model.Card
 import app.cardvault.domain.model.GameId
 
 /** Everything game-specific, plugged in per game module (Magic, Pokémon, Flesh and Blood, Lorcana...). */
@@ -11,6 +13,9 @@ interface CardGame {
     val attributeSchema: List<AttributeDef>
     val cardDataSource: CardDataSource
     val recognizerHints: CardRecognizerHints
+
+    /** Attributes to show for [card]; a game can derive values that older saved cards lack. */
+    fun displayAttributes(card: Card): Map<String, AttrValue> = card.attributes
 }
 
 data class AttributeDef(

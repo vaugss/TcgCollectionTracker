@@ -7,6 +7,7 @@ import app.cardvault.Routes
 import app.cardvault.domain.collection.CollectionRepository
 import app.cardvault.domain.game.AttributeDef
 import app.cardvault.domain.game.CardGameRegistry
+import app.cardvault.domain.model.AttrValue
 import app.cardvault.domain.model.CardCollection
 import app.cardvault.domain.model.CollectionEntry
 import app.cardvault.domain.pricing.PriceBroker
@@ -51,8 +52,12 @@ class CollectionViewModel @Inject constructor(
     val availableBrokers: List<PriceBroker>
         get() = state.value.collection?.let { c -> brokers.filter { c.game in it.supportedGames } }.orEmpty()
 
-    fun attributeSchema(): List<AttributeDef> =
-        state.value.collection?.game?.takeIf(games::isSupported)?.let { games[it].attributeSchema }.orEmpty()
+    /** Game-specific fields of [entry] to show, in the game's display order. */
+    fun details(entry: CollectionEntry): List<Pair<AttributeDef, AttrValue>> {
+        val game = entry.card.game.takeIf(games::isSupported)?.let { games[it] } ?: return emptyList()
+        val values = game.displayAttributes(entry.card)
+        return game.attributeSchema.mapNotNull { def -> values[def.key]?.let { def to it } }
+    }
 
     /** Image for lists: the user's own scan when there is one, else the database image. */
     fun thumbnail(entry: CollectionEntry): Any? =

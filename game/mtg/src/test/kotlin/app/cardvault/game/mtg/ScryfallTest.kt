@@ -94,4 +94,38 @@ class ScryfallTest {
 
         assertNull(MtgRecognizerHints.parseInfoLine("Illus. Somebody"))
     }
+
+    @Test fun `splits a planeswalker type line`() {
+        val t = MtgTypeLine.parse("Legendary Planeswalker — Teferi")!!
+        assertEquals(listOf("Legendary"), t.supertypes)
+        assertEquals(listOf("Planeswalker"), t.cardTypes)
+        assertEquals(listOf("Teferi"), t.subtypes)
+    }
+
+    @Test fun `uses the front face of a double-faced type line`() {
+        val t = MtgTypeLine.parse("Legendary Creature — Human Wizard // Creature — Human Insect")!!
+        assertEquals(listOf("Legendary"), t.supertypes)
+        assertEquals(listOf("Creature"), t.cardTypes)
+        assertEquals(listOf("Human", "Wizard"), t.subtypes)
+    }
+
+    @Test fun `keeps several card types and no supertype`() {
+        val t = MtgTypeLine.parse("Artifact Creature — Golem")!!
+        assertEquals(emptyList(), t.supertypes)
+        assertEquals(listOf("Artifact", "Creature"), t.cardTypes)
+        assertEquals(listOf("Golem"), t.subtypes)
+        assertEquals(MtgTypeLine(emptyList(), listOf("Instant"), emptyList()), MtgTypeLine.parse("Instant"))
+        assertNull(MtgTypeLine.parse(null))
+    }
+
+    @Test fun `derives type attributes for cards saved with only a type line`() {
+        val old = CardSnapshot(
+            game = GameId.MTG, printingId = "x", name = "Teferi, Time Raveler", setCode = "WAR", setName = "War",
+            collectorNumber = "221", attributes = mapOf(MtgAttributes.TYPE_LINE to AttrValue.Text("Legendary Planeswalker — Teferi")),
+        )
+        val shown = MtgGame(ScryfallCardDataSource(client { HttpStatusCode.NotFound to "" }.first)).displayAttributes(old)
+        assertEquals(AttrValue.Text("Planeswalker"), shown[MtgAttributes.CARD_TYPES])
+        assertEquals(AttrValue.Text("Legendary"), shown[MtgAttributes.SUPERTYPES])
+        assertEquals(AttrValue.Text("Teferi"), shown[MtgAttributes.SUBTYPES])
+    }
 }

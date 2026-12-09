@@ -43,4 +43,6 @@
     <string name="attr_released">Uscita</string>
     <string name="edition">Edizione</string>
     <string name="other_printings">Altre stampe</string>
+    <string name="attr_supertype">Supertipo</string>
+    <string name="attr_subtype">Sottotipo</string>
 </resources>

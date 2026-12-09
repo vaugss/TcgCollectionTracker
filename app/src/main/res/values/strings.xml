@@ -44,4 +44,6 @@
     <string name="attr_released">Released</string>
     <string name="edition">Edition</string>
     <string name="other_printings">Other printings</string>
+    <string name="attr_supertype">Supertype</string>
+    <string name="attr_subtype">Subtype</string>
 </resources>

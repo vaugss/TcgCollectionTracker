@@ -4,11 +4,16 @@ import app.cardvault.domain.card.CardDataSource
 import app.cardvault.domain.game.AttributeDef
 import app.cardvault.domain.game.CardGame
 import app.cardvault.domain.game.CardRecognizerHints
+import app.cardvault.domain.model.AttrValue
+import app.cardvault.domain.model.Card
 import app.cardvault.domain.model.GameId
 
 object MtgAttributes {
     const val MANA_COST = "mana_cost"
     const val TYPE_LINE = "type_line"
+    const val CARD_TYPES = "card_types"
+    const val SUPERTYPES = "supertypes"
+    const val SUBTYPES = "subtypes"
     const val ORACLE_TEXT = "oracle_text"
     const val POWER = "power"
     const val TOUGHNESS = "toughness"
@@ -23,7 +28,9 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
     override val displayName = "Magic: The Gathering"
     override val attributeSchema = listOf(
         AttributeDef(MtgAttributes.MANA_COST, "attr_mana_cost"),
-        AttributeDef(MtgAttributes.TYPE_LINE, "attr_type_line"),
+        AttributeDef(MtgAttributes.CARD_TYPES, "attr_type_line"),
+        AttributeDef(MtgAttributes.SUPERTYPES, "attr_supertype"),
+        AttributeDef(MtgAttributes.SUBTYPES, "attr_subtype"),
         AttributeDef(MtgAttributes.ORACLE_TEXT, "attr_oracle_text"),
         AttributeDef(MtgAttributes.POWER, "attr_power"),
         AttributeDef(MtgAttributes.TOUGHNESS, "attr_toughness"),
@@ -33,6 +40,21 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(MtgAttributes.RELEASED, "attr_released"),
     )
     override val recognizerHints: CardRecognizerHints = MtgRecognizerHints
+
+    /** Cards saved before the type line was split only have type_line; derive the parts from it. */
+    override fun displayAttributes(card: Card): Map<String, AttrValue> {
+        if (MtgAttributes.CARD_TYPES in card.attributes) return card.attributes
+        val typeLine = (card.attributes[MtgAttributes.TYPE_LINE] as? AttrValue.Text)?.value
+        return card.attributes + typeAttributes(MtgTypeLine.parse(typeLine))
+    }
+}
+
+/** Type line parts as attributes, each joined the way the card prints them ("Artifact Creature"). */
+internal fun typeAttributes(t: MtgTypeLine?): Map<String, AttrValue> = buildMap {
+    if (t == null) return@buildMap
+    if (t.cardTypes.isNotEmpty()) put(MtgAttributes.CARD_TYPES, AttrValue.Text(t.cardTypes.joinToString(" ")))
+    if (t.supertypes.isNotEmpty()) put(MtgAttributes.SUPERTYPES, AttrValue.Text(t.supertypes.joinToString(" ")))
+    if (t.subtypes.isNotEmpty()) put(MtgAttributes.SUBTYPES, AttrValue.Text(t.subtypes.joinToString(" ")))
 }
 
 /**

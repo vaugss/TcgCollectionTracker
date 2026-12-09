@@ -18,6 +18,7 @@ internal object ScryfallMapper {
             fun text(key: String, v: String?) { if (!v.isNullOrBlank()) put(key, AttrValue.Text(v)) }
             text(MtgAttributes.MANA_COST, c.manaCost ?: faces.mapNotNull { it.manaCost?.takeIf(String::isNotBlank) }.joinToString(" // ").ifBlank { null })
             text(MtgAttributes.TYPE_LINE, c.typeLine)
+            putAll(typeAttributes(MtgTypeLine.parse(c.typeLine ?: faces.firstOrNull()?.typeLine)))
             text(MtgAttributes.ORACLE_TEXT, c.oracleText ?: faces.mapNotNull { it.oracleText }.joinToString("\n//\n").ifBlank { null })
             text(MtgAttributes.POWER, c.power)
             text(MtgAttributes.TOUGHNESS, c.toughness)

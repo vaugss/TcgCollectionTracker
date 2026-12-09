@@ -43,4 +43,6 @@
     <string name="attr_released">Erschienen</string>
     <string name="edition">Edition</string>
     <string name="other_printings">Andere Drucke</string>
+    <string name="attr_supertype">Obertyp</string>
+    <string name="attr_subtype">Untertyp</string>
 </resources>

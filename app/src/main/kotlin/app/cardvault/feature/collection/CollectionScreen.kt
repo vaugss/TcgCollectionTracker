@@ -166,8 +166,7 @@ private fun CardDetailSheet(
             entry.price?.let { DetailLine(it.brokerId, it.price.format()) }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
-            vm.attributeSchema().forEach { def ->
-                val value = entry.card.attributes[def.key] ?: return@forEach
+            vm.details(entry).forEach { (def, value) ->
                 val label = attributeLabel(def.labelKey)?.let { stringResource(it) } ?: def.key
                 DetailLine(label, value.display())
             }
