@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">CardVault</string>
+    <string name="collections_title">Collections</string>
+    <string name="collections_empty">No collections yet. Create one to start tracking your cards.</string>
+    <string name="new_collection">New collection</string>
+    <string name="collection_name">Collection name</string>
+    <string name="game">Game</string>
+    <string name="create">Create</string>
+    <string name="cancel">Cancel</string>
+    <string name="coming_soon">coming soon</string>
+    <string name="add_card">Add card</string>
+    <string name="search_hint">Search cards by name</string>
+    <string name="search_empty">No cards found</string>
+    <string name="search_error">Could not reach the card database</string>
+    <string name="retry">Retry</string>
+    <string name="confirm_add_title">Add to collection</string>
+    <string name="language">Language</string>
+    <string name="condition">Condition</string>
+    <string name="finish">Finish</string>
+    <string name="quantity">Quantity</string>
+    <string name="add">Add</string>
+    <string name="total_value">Total value</string>
+    <string name="unpriced_count">%1$d cards without a price</string>
+    <string name="cards_count">%1$d cards</string>
+    <string name="refresh_prices">Refresh prices</string>
+    <string name="prices_updated">Updated %1$d prices</string>
+    <string name="remove">Remove</string>
+    <string name="card_back_missing">No back photo stored</string>
+    <string name="prices_note">Daily near-mint prices from Scryfall</string>
+    <string name="delete_collection">Delete collection</string>
+    <string name="back">Back</string>
+    <string name="finish_nonfoil">Non-foil</string>
+    <string name="finish_foil">Foil</string>
+    <string name="finish_etched">Etched</string>
+    <string name="attr_mana_cost">Mana cost</string>
+    <string name="attr_type_line">Type</string>
+    <string name="attr_oracle_text">Rules text</string>
+    <string name="attr_power">Power</string>
+    <string name="attr_toughness">Toughness</string>
+    <string name="attr_loyalty">Loyalty</string>
+    <string name="attr_colors">Colors</string>
+    <string name="attr_artist">Artist</string>
+    <string name="attr_released">Released</string>
+    <string name="edition">Edition</string>
+    <string name="other_printings">Other printings</string>
+</resources>

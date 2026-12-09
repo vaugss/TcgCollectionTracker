@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collections_title">Collezioni</string>
+    <string name="collections_empty">Nessuna collezione. Creane una per iniziare a registrare le tue carte.</string>
+    <string name="new_collection">Nuova collezione</string>
+    <string name="collection_name">Nome della collezione</string>
+    <string name="game">Gioco</string>
+    <string name="create">Crea</string>
+    <string name="cancel">Annulla</string>
+    <string name="coming_soon">in arrivo</string>
+    <string name="add_card">Aggiungi carta</string>
+    <string name="search_hint">Cerca carte per nome</string>
+    <string name="search_empty">Nessuna carta trovata</string>
+    <string name="search_error">Impossibile raggiungere il database delle carte</string>
+    <string name="retry">Riprova</string>
+    <string name="confirm_add_title">Aggiungi alla collezione</string>
+    <string name="language">Lingua</string>
+    <string name="condition">Condizione</string>
+    <string name="finish">Finitura</string>
+    <string name="quantity">Quantità</string>
+    <string name="add">Aggiungi</string>
+    <string name="total_value">Valore totale</string>
+    <string name="unpriced_count">%1$d carte senza prezzo</string>
+    <string name="cards_count">%1$d carte</string>
+    <string name="refresh_prices">Aggiorna prezzi</string>
+    <string name="prices_updated">%1$d prezzi aggiornati</string>
+    <string name="remove">Rimuovi</string>
+    <string name="card_back_missing">Nessuna foto del retro salvata</string>
+    <string name="prices_note">Prezzi giornalieri near-mint da Scryfall</string>
+    <string name="delete_collection">Elimina collezione</string>
+    <string name="back">Indietro</string>
+    <string name="finish_nonfoil">Non foil</string>
+    <string name="finish_foil">Foil</string>
+    <string name="finish_etched">Etched</string>
+    <string name="attr_mana_cost">Costo di mana</string>
+    <string name="attr_type_line">Tipo</string>
+    <string name="attr_oracle_text">Testo delle regole</string>
+    <string name="attr_power">Forza</string>
+    <string name="attr_toughness">Costituzione</string>
+    <string name="attr_loyalty">Fedeltà</string>
+    <string name="attr_colors">Colori</string>
+    <string name="attr_artist">Artista</string>
+    <string name="attr_released">Uscita</string>
+    <string name="edition">Edizione</string>
+    <string name="other_printings">Altre stampe</string>
+</resources>
