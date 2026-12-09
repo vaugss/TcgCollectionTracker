@@ -7,7 +7,12 @@ plugins {
 
 android {
     namespace = "app.cardvault"
-    compileSdk = 37
+    // Compose 1.13 and Coil 3.7 require the 37.1+ minor SDK.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "app.cardvault"

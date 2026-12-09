@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "app.cardvault.ui"
-    compileSdk = 37
+    // Compose 1.13 and Coil 3.7 require the 37.1+ minor SDK.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     defaultConfig { minSdk = 26 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
