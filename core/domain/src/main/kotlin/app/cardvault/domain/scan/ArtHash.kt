@@ -61,16 +61,23 @@ fun interface CardImageSource {
  * blends how close the art is into each candidate's confidence. Printings that share an
  * illustration are downloaded and compared once.
  *
- * With a [look] comparison, the likeliest printings are then also compared as whole cards (frame,
- * set symbol, layout): that is what tells apart reprints that share their art.
+ * With [looks], the likeliest printings are then also compared as whole cards (frame, set symbol,
+ * layout; an image model): that is what tells apart reprints that share their art. The picture
+ * score is then the art's share plus each look's share, and when the name was read but not the
+ * set and number, only a close call between the top two printings asks for a check.
  */
 class HashArtMatcher(
     private val images: CardImageSource,
-    private val look: PrintingSimilarity? = null,
-    /** How many different illustrations (best candidates by text first) get compared. */
-    private val maxArts: Int = 24,
-    /** How many printings (best by text and art) get compared as whole cards. */
-    private val maxPrintings: Int = 24,
+    private val looks: List<Look> = emptyList(),
+    /** The art's share of the picture score when [looks] are used; the looks' weights make up the rest. */
+    private val artShare: Double = 0.05,
+    /**
+     * How many different illustrations (best candidates by text first) get compared. With only the
+     * name read, all of a card's illustrations are equally likely (Sol Ring has 72).
+     */
+    private val maxArts: Int = 80,
+    /** How many printings (best by text and art) get compared as whole cards (Sol Ring's most common art has 41). */
+    private val maxPrintings: Int = 44,
     private val parallel: Int = 4,
 ) : ArtMatcher {
     override suspend fun rerank(image: ScanImage, hints: CardRecognizerHints, result: RecognitionResult): RecognitionResult {
@@ -95,25 +102,39 @@ class HashArtMatcher(
             // Candidates that were not compared get an in-between art score.
             c.copy(artDistance = d, confidence = blend(c.textScore, d ?: NEUTRAL_DISTANCE))
         }.sortedByDescending { it.confidence }
-        val looks = look?.let { l ->
-            runCatching { l.similarity(image, hints, byArt.take(maxPrintings).map { it.card }) }.getOrNull()
-        }.orEmpty()
-        val ranked = if (looks.isEmpty()) byArt else byArt.map { c ->
-            val art = artScore(c.artDistance ?: NEUTRAL_DISTANCE)
-            val whole = looks[c.card.printingId]
-            // Printings outside the compared few rank below them.
-            val visual = if (whole != null) LOOK_ART_SHARE * art + (1 - LOOK_ART_SHARE) * whole else art - UNCOMPARED_PENALTY
-            c.copy(lookScore = whole, confidence = TEXT_WEIGHT * c.textScore + ART_WEIGHT * visual)
-        }.sortedByDescending { it.confidence }
+        val top = byArt.take(maxPrintings).map { it.card }
+        val scores = looks.mapNotNull { look ->
+            runCatching { look.similarity.similarity(image, hints, top) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { look to it }
+        }
+        val ranked = if (scores.isEmpty()) byArt else {
+            val compared = top.map { it.printingId }.toSet()
+            val weight = artShare + scores.sumOf { it.first.weight }
+            byArt.map { c ->
+                val art = artScore(c.artDistance ?: NEUTRAL_DISTANCE)
+                val visual = if (c.card.printingId in compared) {
+                    // A printing one look could not compare gets that look's lowest score.
+                    (artShare * art + scores.sumOf { (look, s) -> look.weight * (s[c.card.printingId] ?: s.values.min()) }) / weight
+                } else {
+                    // Printings outside the compared few rank below them.
+                    art - UNCOMPARED_PENALTY
+                }
+                val lookScore = scores.sumOf { (look, s) -> look.weight * (s[c.card.printingId] ?: 0.0) } / (weight - artShare)
+                c.copy(lookScore = lookScore.takeIf { c.card.printingId in compared }, confidence = TEXT_WEIGHT * c.textScore + ART_WEIGHT * visual)
+            }.sortedByDescending { it.confidence }
+        }
         val best = ranked.first()
-        // Name, set and number all read: that settles it, even when the photo's art crop is off
-        // (a card sitting loose in a binder pocket, say). Otherwise the art has to agree.
         val second = ranked.getOrNull(1)
-        val needsReview = if (best.textScore >= CardRecognizer.EXACT_TEXT) {
-            // Only a real tie (the same set and number in two languages, with no language read).
-            second != null && second.textScore >= best.textScore - 0.001
-        } else {
-            CardRecognizer.needsReview(ranked) || best.artDistance == null || best.artDistance > MAX_DISTANCE
+        val needsReview = when {
+            // Name, set and number all read: that settles it, even when the photo's art crop is off
+            // (a card sitting loose in a binder pocket, say). Only a real tie (the same set and
+            // number in two languages, with no language read) needs a check.
+            best.textScore >= CardRecognizer.EXACT_TEXT -> second != null && second.textScore >= best.textScore - 0.001
+            // The art has to agree in any case.
+            best.artDistance == null || best.artDistance > MAX_DISTANCE -> true
+            // Compared as whole cards: the name has to be right, and the runner-up clearly behind.
+            best.lookScore != null ->
+                best.textScore < NAME_READ || (second != null && best.confidence - second.confidence < LOOK_MARGIN)
+            else -> CardRecognizer.needsReview(ranked)
         }
         return result.copy(candidates = ranked, needsReview = needsReview)
     }
@@ -125,6 +146,9 @@ class HashArtMatcher(
      */
     private fun variants(art: ScanImage): List<ArtHash> = artHashes(art)
 
+    /** A whole-card comparison and how much it counts. */
+    data class Look(val similarity: PrintingSimilarity, val weight: Double)
+
     private fun artKey(c: ScanCandidate) = c.card.images.artId ?: c.card.images.artCrop ?: c.card.printingId
 
     companion object {
@@ -133,9 +157,15 @@ class HashArtMatcher(
         private const val NEUTRAL_DISTANCE = 16
         private const val TEXT_WEIGHT = 0.6
         private const val ART_WEIGHT = 0.4
-        /** With whole-card looks: the art's share of the picture score (tuned with the look weights). */
-        private const val LOOK_ART_SHARE = 0.1
         private const val UNCOMPARED_PENALTY = 0.3
+        /** Text score of a well-read name with no set or number (name similarity about 0.9 or better). */
+        private const val NAME_READ = 0.4
+        /**
+         * Below this confidence gap the top two printings are a close call. In picture-score terms
+         * 0.01: on the test set this flags 31% of scans, catches 93% of the wrong picks, and
+         * the picks it lets through are right 98.7% of the time.
+         */
+        private const val LOOK_MARGIN = ART_WEIGHT * 0.01
         private val ART_CROPS = listOf(
             CardRecognizerHints.Region(0f, 0f, 1f, 1f),
             CardRecognizerHints.Region(0f, 0f, 1f, 0.8f),

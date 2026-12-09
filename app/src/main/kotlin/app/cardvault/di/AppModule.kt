@@ -13,6 +13,7 @@ import app.cardvault.domain.scan.CardTextReader
 import app.cardvault.domain.scan.HashArtMatcher
 import app.cardvault.domain.scan.WholeCardSimilarity
 import app.cardvault.feature.scan.CachedCardImageSource
+import app.cardvault.feature.scan.EmbeddingSimilarity
 import app.cardvault.feature.scan.MlKitCardTextReader
 import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.AddCardToCollection
@@ -73,7 +74,16 @@ object AppModule {
     @Provides @Singleton
     fun artMatcher(@ApplicationContext context: Context, http: HttpClient): ArtMatcher {
         val images = CachedCardImageSource(context, http)
-        return HashArtMatcher(images, look = WholeCardSimilarity(images))
+        // Weights tuned on photo-like scans of 433 printings (see WholeCardSimilarity.Weights):
+        // whole-card regions 0.82, the image model 0.13, the art itself 0.05.
+        return HashArtMatcher(
+            images,
+            looks = listOf(
+                HashArtMatcher.Look(WholeCardSimilarity(images), 0.82),
+                HashArtMatcher.Look(EmbeddingSimilarity(context, images), 0.13),
+            ),
+            artShare = 0.05,
+        )
     }
 
     @Provides

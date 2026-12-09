@@ -115,7 +115,7 @@ class WholeCardSimilarity(
      * area and the frame's lines settle close calls. Border colour and the info line area were
      * measured too and added nothing beyond the layout (the info line is read as text anyway).
      */
-    data class Weights(val layout: Double = 0.72, val shape: Double = 0.11, val symbol: Double = 0.17)
+    data class Weights(val layout: Double = 0.756, val shape: Double = 0.122, val symbol: Double = 0.122)
 
     private val cache = object : LinkedHashMap<String, CardSignature>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CardSignature>?) = size > cacheSize

@@ -84,9 +84,19 @@ class PrintingSimilarityTest {
                 printings.associate { it.printingId to if (it.printingId == "b") 0.9 else 0.5 }
         }
         val result = RecognitionResult("X", null, listOf(ScanCandidate(reprint("a"), 0.45), ScanCandidate(reprint("b"), 0.45)), needsReview = true)
-        val reranked = HashArtMatcher({ art }, look).rerank(scan, hints, result)
+        val reranked = HashArtMatcher({ art }, listOf(HashArtMatcher.Look(look, 0.95))).rerank(scan, hints, result)
         assertEquals("b", reranked.best?.card?.printingId)
-        assertEquals(0.9, reranked.best?.lookScore)
+        assertEquals(0.9, reranked.best?.lookScore!!, 1e-9)
+        // A clear winner with a well-read name needs no check.
+        assertFalse(reranked.needsReview)
+        // A close call does.
+        val close = object : PrintingSimilarity {
+            override suspend fun similarity(scan: ScanImage, hints: CardRecognizerHints, printings: List<Card>) =
+                printings.associate { it.printingId to if (it.printingId == "b") 0.705 else 0.7 }
+        }
+        val closeCall = HashArtMatcher({ art }, listOf(HashArtMatcher.Look(close, 0.95))).rerank(scan, hints, result)
+        assertEquals("b", closeCall.best?.card?.printingId)
+        assertTrue(closeCall.needsReview)
         // Without a look comparison the two are a tie.
         val tie = HashArtMatcher({ art }).rerank(scan, hints, result)
         assertEquals(tie.candidates[0].confidence, tie.candidates[1].confidence)

@@ -44,7 +44,8 @@ class CardRecognizer(
     private val source: CardDataSource,
     private val reader: CardTextReader,
     private val artMatcher: ArtMatcher? = null,
-    private val maxCandidates: Int = 60,
+    /** Enough for every printing of the most reprinted cards (Sol Ring has 135 in English). */
+    private val maxCandidates: Int = 200,
 ) {
     suspend fun recognize(image: ScanImage): RecognitionResult {
         val lines = reader.read(image)
