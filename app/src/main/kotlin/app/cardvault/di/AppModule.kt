@@ -11,7 +11,8 @@ import app.cardvault.domain.pricing.PriceBroker
 import app.cardvault.domain.scan.ArtMatcher
 import app.cardvault.domain.scan.CardTextReader
 import app.cardvault.domain.scan.HashArtMatcher
-import app.cardvault.feature.scan.CachedArtImageSource
+import app.cardvault.domain.scan.WholeCardSimilarity
+import app.cardvault.feature.scan.CachedCardImageSource
 import app.cardvault.feature.scan.MlKitCardTextReader
 import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.AddCardToCollection
@@ -70,8 +71,10 @@ object AppModule {
     fun textReader(): CardTextReader = MlKitCardTextReader()
 
     @Provides @Singleton
-    fun artMatcher(@ApplicationContext context: Context, http: HttpClient): ArtMatcher =
-        HashArtMatcher(CachedArtImageSource(context, http))
+    fun artMatcher(@ApplicationContext context: Context, http: HttpClient): ArtMatcher {
+        val images = CachedCardImageSource(context, http)
+        return HashArtMatcher(images, look = WholeCardSimilarity(images))
+    }
 
     @Provides
     fun editCard(repo: CollectionRepository) = EditOwnedCard(repo)

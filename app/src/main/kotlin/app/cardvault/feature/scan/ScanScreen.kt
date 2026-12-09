@@ -376,4 +376,4 @@ private fun GuideOverlay(aspect: Float, grid: BinderGrid?) {
 }
 
 /** How much wider than the guide (each side, as a share of the guide) a single-card shot is taken. */
-private const val GUIDE_MARGIN = 0.08f
+private const val GUIDE_MARGIN = 0.12f

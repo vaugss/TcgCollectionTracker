@@ -66,6 +66,8 @@ object MtgRecognizerHints : CardRecognizerHints {
     override val nameRegion = CardRecognizerHints.Region(0.06f, 0.04f, 0.80f, 0.10f)
     override val infoLineRegion = CardRecognizerHints.Region(0.04f, 0.90f, 0.55f, 0.98f)
     override val artRegion = CardRecognizerHints.Region(0.08f, 0.11f, 0.92f, 0.55f)
+    /** Right end of the type line; wide enough for the old (1993–2003) and modern frames. */
+    override val setSymbolRegion = CardRecognizerHints.Region(0.78f, 0.535f, 0.95f, 0.625f)
 
     private val number = Regex("""\b0*(\d{1,4}[a-z★]?)(?:/\d{1,4})?\b""")
     private const val LANGS = "EN|PT|ES|DE|FR|IT|JA|KO|RU|ZHS|ZHT"

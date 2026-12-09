@@ -13,6 +13,8 @@ data class ScanCandidate(
     val textScore: Double,
     /** Hamming distance between the scan's art and this printing's art (0..64), if compared. */
     val artDistance: Int? = null,
+    /** How alike the whole card looks to this printing (0..1), if compared. */
+    val lookScore: Double? = null,
     val confidence: Double = textScore,
 )
 

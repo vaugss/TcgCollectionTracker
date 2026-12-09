@@ -51,8 +51,8 @@ data class ArtHash(val d: Long, val p: Long) {
     }
 }
 
-/** Loads a printing's art image (downloaded once, then from a cache). */
-fun interface ArtImageSource {
+/** Loads a printing's image (its art or the whole card) by URL: downloaded once, then from a cache. */
+fun interface CardImageSource {
     suspend fun load(url: String): ScanImage?
 }
 
@@ -60,19 +60,23 @@ fun interface ArtImageSource {
  * [ArtMatcher] that hashes the art region of the scan and of the candidates' art images, and
  * blends how close the art is into each candidate's confidence. Printings that share an
  * illustration are downloaded and compared once.
+ *
+ * With a [look] comparison, the likeliest printings are then also compared as whole cards (frame,
+ * set symbol, layout): that is what tells apart reprints that share their art.
  */
 class HashArtMatcher(
-    private val images: ArtImageSource,
+    private val images: CardImageSource,
+    private val look: PrintingSimilarity? = null,
     /** How many different illustrations (best candidates by text first) get compared. */
     private val maxArts: Int = 24,
+    /** How many printings (best by text and art) get compared as whole cards. */
+    private val maxPrintings: Int = 24,
     private val parallel: Int = 4,
 ) : ArtMatcher {
     override suspend fun rerank(image: ScanImage, hints: CardRecognizerHints, result: RecognitionResult): RecognitionResult {
         val region = hints.artRegion ?: return result
         if (result.candidates.isEmpty()) return result
-        // Some frames (planeswalkers, sagas) end the art box higher: also try a shorter crop.
-        val shorter = region.copy(bottom = region.top + (region.bottom - region.top) * 0.85f)
-        val scans = listOf(region, shorter).map { ArtHash.of(image.crop(it)) }
+        val scans = scanHashes(image, region)
         val arts = result.candidates
             .mapNotNull { c -> c.card.images.artCrop?.let { url -> artKey(c) to url } }
             .distinctBy { it.first }
@@ -82,14 +86,24 @@ class HashArtMatcher(
             arts.map { (key, url) ->
                 async {
                     gate.withPermit { runCatching { images.load(url)?.let(::variants) }.getOrNull() }
-                        ?.let { hashes -> key to scans.minOf { scan -> hashes.minOf(scan::distance) } }
+                        ?.let { hashes -> key to distance(scans, hashes) }
                 }
             }.awaitAll().filterNotNull().toMap()
         }
-        val ranked = result.candidates.map { c ->
+        val byArt = result.candidates.map { c ->
             val d = distances[artKey(c)]
             // Candidates that were not compared get an in-between art score.
             c.copy(artDistance = d, confidence = blend(c.textScore, d ?: NEUTRAL_DISTANCE))
+        }.sortedByDescending { it.confidence }
+        val looks = look?.let { l ->
+            runCatching { l.similarity(image, hints, byArt.take(maxPrintings).map { it.card }) }.getOrNull()
+        }.orEmpty()
+        val ranked = if (looks.isEmpty()) byArt else byArt.map { c ->
+            val art = artScore(c.artDistance ?: NEUTRAL_DISTANCE)
+            val whole = looks[c.card.printingId]
+            // Printings outside the compared few rank below them.
+            val visual = if (whole != null) LOOK_ART_SHARE * art + (1 - LOOK_ART_SHARE) * whole else art - UNCOMPARED_PENALTY
+            c.copy(lookScore = whole, confidence = TEXT_WEIGHT * c.textScore + ART_WEIGHT * visual)
         }.sortedByDescending { it.confidence }
         val best = ranked.first()
         // Name, set and number all read: that settles it, even when the photo's art crop is off
@@ -109,7 +123,7 @@ class HashArtMatcher(
      * (planeswalkers and sagas show more, some showcase frames less): hash a few likely crops of
      * the printing's art and keep the closest.
      */
-    private fun variants(art: ScanImage): List<ArtHash> = ART_CROPS.map { ArtHash.of(art.crop(it)) }
+    private fun variants(art: ScanImage): List<ArtHash> = artHashes(art)
 
     private fun artKey(c: ScanCandidate) = c.card.images.artId ?: c.card.images.artCrop ?: c.card.printingId
 
@@ -119,12 +133,27 @@ class HashArtMatcher(
         private const val NEUTRAL_DISTANCE = 16
         private const val TEXT_WEIGHT = 0.6
         private const val ART_WEIGHT = 0.4
+        /** With whole-card looks: the art's share of the picture score (tuned with the look weights). */
+        private const val LOOK_ART_SHARE = 0.1
+        private const val UNCOMPARED_PENALTY = 0.3
         private val ART_CROPS = listOf(
             CardRecognizerHints.Region(0f, 0f, 1f, 1f),
             CardRecognizerHints.Region(0f, 0f, 1f, 0.8f),
             CardRecognizerHints.Region(0f, 0f, 1f, 0.62f),
             CardRecognizerHints.Region(0.06f, 0.06f, 0.94f, 0.94f),
         )
+
+        /** Hashes of the scan's art: the art box, and a shorter crop for frames whose art ends higher (planeswalkers, sagas). */
+        fun scanHashes(image: ScanImage, region: CardRecognizerHints.Region): List<ArtHash> {
+            val shorter = region.copy(bottom = region.top + (region.bottom - region.top) * 0.85f)
+            return listOf(region, shorter).map { ArtHash.of(image.crop(it)) }
+        }
+
+        /** Hashes of a few likely crops of a printing's art image. */
+        fun artHashes(art: ScanImage): List<ArtHash> = ART_CROPS.map { ArtHash.of(art.crop(it)) }
+
+        /** The closest pair: how far the scan's art is from the printing's art. */
+        fun distance(scan: List<ArtHash>, art: List<ArtHash>): Int = scan.minOf { s -> art.minOf(s::distance) }
 
         fun artScore(distance: Int) = (1.0 - distance / 32.0).coerceIn(0.0, 1.0)
         fun blend(text: Double, distance: Int) = TEXT_WEIGHT * text + ART_WEIGHT * artScore(distance)

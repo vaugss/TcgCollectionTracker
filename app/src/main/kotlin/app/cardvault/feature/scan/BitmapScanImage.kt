@@ -8,6 +8,7 @@ import android.graphics.Color
 import app.cardvault.domain.game.CardRecognizerHints.Region
 import app.cardvault.domain.scan.GrayImage
 import app.cardvault.domain.scan.Quad
+import app.cardvault.domain.scan.RgbImage
 import app.cardvault.domain.scan.ScanImage
 import kotlin.math.roundToInt
 
@@ -39,8 +40,30 @@ class BitmapScanImage(val bitmap: Bitmap) : ScanImage {
         return BitmapScanImage(out)
     }
 
+    override fun rgb(w: Int, h: Int): RgbImage {
+        val small = scaled(w, h)
+        val px = IntArray(w * h)
+        small.getPixels(px, 0, w, 0, 0, w, h)
+        return RgbImage(
+            w, h,
+            FloatArray(px.size) { Color.red(px[it]) / 255f },
+            FloatArray(px.size) { Color.green(px[it]) / 255f },
+            FloatArray(px.size) { Color.blue(px[it]) / 255f },
+        )
+    }
+
+    /**
+     * Scaled to [w] × [h] by halving first: one bilinear step from a large photo to a thumbnail
+     * only looks at a few pixels per output pixel (aliasing); halving averages them all.
+     */
+    private fun scaled(w: Int, h: Int): Bitmap {
+        var b = bitmap
+        while (b.width >= w * 4 && b.height >= h * 4) b = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)
+        return Bitmap.createScaledBitmap(b, w, h, true)
+    }
+
     override fun gray(w: Int, h: Int): GrayImage {
-        val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
+        val small = scaled(w, h)
         val px = IntArray(w * h)
         small.getPixels(px, 0, w, 0, 0, w, h)
         return GrayImage(w, h, FloatArray(px.size) { i ->

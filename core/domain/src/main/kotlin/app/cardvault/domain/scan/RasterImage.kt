@@ -41,6 +41,22 @@ class RasterImage(override val width: Int, override val height: Int, val argb: I
         return GrayImage(w, h, out)
     }
 
+    override fun rgb(w: Int, h: Int): RgbImage {
+        val r = FloatArray(w * h); val g = FloatArray(w * h); val b = FloatArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            val x0 = x * width / w; val x1 = maxOf(x0 + 1, (x + 1) * width / w)
+            val y0 = y * height / h; val y1 = maxOf(y0 + 1, (y + 1) * height / h)
+            var sr = 0; var sg = 0; var sb = 0
+            for (yy in y0 until y1) for (xx in x0 until x1) {
+                val p = argb[yy * width + xx]
+                sr += (p shr 16) and 0xFF; sg += (p shr 8) and 0xFF; sb += p and 0xFF
+            }
+            val n = 255f * (x1 - x0) * (y1 - y0)
+            r[y * w + x] = sr / n; g[y * w + x] = sg / n; b[y * w + x] = sb / n
+        }
+        return RgbImage(w, h, r, g, b)
+    }
+
     override fun warp(quad: Quad, w: Int, h: Int): ScanImage {
         val src = quad.corners.map { Pair(it.x.toDouble() * width, it.y.toDouble() * height) }
         val dst = listOf(Pair(0.0, 0.0), Pair(w.toDouble(), 0.0), Pair(w.toDouble(), h.toDouble()), Pair(0.0, h.toDouble()))

@@ -14,6 +14,8 @@ interface ScanImage {
     fun upscaled(minWidth: Int): ScanImage = this
     /** The image scaled to [w] × [h] as luminance values (0 = black, 1 = white), row by row. */
     fun gray(w: Int, h: Int): GrayImage
+    /** The image scaled to [w] × [h] in colour (each channel 0..1), row by row. */
+    fun rgb(w: Int, h: Int): RgbImage
     /**
      * The four-cornered area [quad] (fractions of this image) mapped onto an upright [w] × [h]
      * image: straightens a card photographed at an angle.
@@ -24,6 +26,10 @@ interface ScanImage {
 class GrayImage(val width: Int, val height: Int, val pixels: FloatArray) {
     init { require(pixels.size == width * height) { "expected ${width * height} pixels, got ${pixels.size}" } }
     operator fun get(x: Int, y: Int): Float = pixels[y * width + x]
+}
+
+class RgbImage(val width: Int, val height: Int, val r: FloatArray, val g: FloatArray, val b: FloatArray) {
+    init { require(r.size == width * height && g.size == r.size && b.size == r.size) }
 }
 
 /** One line of text found on a card, with where it is (fractions of the image). */

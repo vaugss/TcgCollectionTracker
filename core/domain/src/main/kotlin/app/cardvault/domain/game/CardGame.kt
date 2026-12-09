@@ -40,6 +40,11 @@ interface CardRecognizerHints {
     val infoLineRegion: Region
     /** The illustration, compared with each printing's art to tell editions apart; null to skip. */
     val artRegion: Region? get() = null
+    /**
+     * Where the set (expansion) symbol is printed, roughly: reprints with the same art often
+     * differ only there. Null if the game prints none.
+     */
+    val setSymbolRegion: Region? get() = null
     /** Parses the info line text (set code, collector number, language) if the game prints one. */
     fun parseInfoLine(text: String): InfoLine?
 

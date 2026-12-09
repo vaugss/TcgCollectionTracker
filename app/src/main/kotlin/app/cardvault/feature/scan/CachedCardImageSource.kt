@@ -3,7 +3,7 @@ package app.cardvault.feature.scan
 import android.content.Context
 import android.graphics.BitmapFactory
 import app.cardvault.BuildConfig
-import app.cardvault.domain.scan.ArtImageSource
+import app.cardvault.domain.scan.CardImageSource
 import app.cardvault.domain.scan.ScanImage
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -16,8 +16,8 @@ import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Downloads printings' art images once and keeps them in the app's cache folder. */
-class CachedArtImageSource(context: Context, private val http: HttpClient) : ArtImageSource {
+/** Downloads printings' images (art and whole card) once and keeps them in the app's cache folder. */
+class CachedCardImageSource(context: Context, private val http: HttpClient) : CardImageSource {
     private val dir = File(context.cacheDir, "art").apply { mkdirs() }
 
     override suspend fun load(url: String): ScanImage? = withContext(Dispatchers.IO) {

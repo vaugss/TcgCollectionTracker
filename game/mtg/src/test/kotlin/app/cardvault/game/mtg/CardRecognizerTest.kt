@@ -47,6 +47,7 @@ class CardRecognizerTest {
         override fun crop(region: Region) = this
         override fun gray(w: Int, h: Int) = GrayImage(w, h, FloatArray(w * h))
         override fun warp(quad: Quad, w: Int, h: Int) = this
+        override fun rgb(w: Int, h: Int) = RgbImage(w, h, FloatArray(w * h), FloatArray(w * h), FloatArray(w * h))
     }
 
     private fun line(text: String, top: Float, left: Float = 0.08f, right: Float = 0.7f) =
