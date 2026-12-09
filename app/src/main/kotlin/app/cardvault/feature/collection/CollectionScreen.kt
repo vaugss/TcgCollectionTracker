@@ -7,7 +7,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -36,6 +37,7 @@ import app.cardvault.ui.theme.VaultColors
 fun CollectionScreen(
     onBack: () -> Unit,
     onAddCard: () -> Unit,
+    onScan: () -> Unit,
     onEditCard: (ownedId: String) -> Unit,
     vm: CollectionViewModel = hiltViewModel(),
 ) {
@@ -70,11 +72,16 @@ fun CollectionScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAddCard,
-                icon = { Icon(Icons.Default.Add, null) },
-                text = { Text(stringResource(R.string.add_card)) },
-            )
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallFloatingActionButton(onClick = onAddCard) {
+                    Icon(Icons.Default.Search, stringResource(R.string.add_card))
+                }
+                ExtendedFloatingActionButton(
+                    onClick = onScan,
+                    icon = { Icon(Icons.Default.CameraAlt, null) },
+                    text = { Text(stringResource(R.string.scan)) },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->

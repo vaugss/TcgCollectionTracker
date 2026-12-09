@@ -10,6 +10,7 @@ import app.cardvault.feature.addcard.AddCardScreen
 import app.cardvault.feature.collection.CollectionScreen
 import app.cardvault.feature.collections.CollectionsScreen
 import app.cardvault.feature.editcard.EditCardScreen
+import app.cardvault.feature.scan.ScanScreen
 
 object Routes {
     const val COLLECTIONS = "collections"
@@ -20,6 +21,8 @@ object Routes {
     const val ARG_OWNED_ID = "ownedId"
     fun collection(id: String) = "collection/$id"
     fun addCard(id: String) = "collection/$id/add"
+    const val SCAN = "collection/{collectionId}/scan"
+    fun scan(id: String) = "collection/$id/scan"
     fun editCard(collectionId: String, ownedId: String) = "collection/$collectionId/card/$ownedId/edit"
 }
 
@@ -36,11 +39,15 @@ fun CardVaultNavHost() {
             CollectionScreen(
                 onBack = { nav.popBackStack() },
                 onAddCard = { nav.navigate(Routes.addCard(id)) },
+                onScan = { nav.navigate(Routes.scan(id)) },
                 onEditCard = { ownedId -> nav.navigate(Routes.editCard(id, ownedId)) },
             )
         }
         composable(Routes.ADD_CARD, arguments = idArg) {
             AddCardScreen(onDone = { nav.popBackStack() })
+        }
+        composable(Routes.SCAN, arguments = idArg) {
+            ScanScreen(onBack = { nav.popBackStack() })
         }
         composable(
             Routes.EDIT_CARD,

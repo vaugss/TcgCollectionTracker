@@ -53,4 +53,17 @@
     <string name="save_error">Could not save the changes</string>
     <string name="remove_confirm_title">Remove card?</string>
     <string name="remove_confirm_text">This removes %1$s from the collection.</string>
+    <string name="scan">Scan</string>
+    <string name="scan_single">Single</string>
+    <string name="scan_binder">Binder</string>
+    <string name="scan_hint_front">Fit the front of the card in the frame</string>
+    <string name="scan_hint_back">Now the back of the card (optional)</string>
+    <string name="scan_hint_binder">Fit the binder page in the frame</string>
+    <string name="skip">Skip</string>
+    <string name="retake">Retake</string>
+    <string name="scan_from_gallery">Pick an image (debug)</string>
+    <string name="camera_rationale_title">Scan cards with the camera</string>
+    <string name="camera_rationale_text">CardVault uses the camera to read your cards. Photos stay on your phone.</string>
+    <string name="allow_camera">Allow camera</string>
+    <string name="open_settings">Open settings</string>
 </resources>

@@ -52,4 +52,17 @@
     <string name="save_error">Não foi possível salvar as alterações</string>
     <string name="remove_confirm_title">Remover carta?</string>
     <string name="remove_confirm_text">Isso remove %1$s da coleção.</string>
+    <string name="scan">Escanear</string>
+    <string name="scan_single">Carta</string>
+    <string name="scan_binder">Fichário</string>
+    <string name="scan_hint_front">Enquadre a frente da carta</string>
+    <string name="scan_hint_back">Agora o verso da carta (opcional)</string>
+    <string name="scan_hint_binder">Enquadre a página do fichário</string>
+    <string name="skip">Pular</string>
+    <string name="retake">Tirar de novo</string>
+    <string name="scan_from_gallery">Escolher imagem (debug)</string>
+    <string name="camera_rationale_title">Escaneie cartas com a câmera</string>
+    <string name="camera_rationale_text">O CardVault usa a câmera para ler suas cartas. As fotos ficam no seu celular.</string>
+    <string name="allow_camera">Permitir câmera</string>
+    <string name="open_settings">Abrir configurações</string>
 </resources>

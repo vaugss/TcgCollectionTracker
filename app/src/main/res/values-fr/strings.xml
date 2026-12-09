@@ -52,4 +52,17 @@
     <string name="save_error">Impossible d\'enregistrer les modifications</string>
     <string name="remove_confirm_title">Retirer la carte ?</string>
     <string name="remove_confirm_text">%1$s sera retirée de la collection.</string>
+    <string name="scan">Scanner</string>
+    <string name="scan_single">Carte</string>
+    <string name="scan_binder">Classeur</string>
+    <string name="scan_hint_front">Cadrez le recto de la carte</string>
+    <string name="scan_hint_back">Maintenant le verso (facultatif)</string>
+    <string name="scan_hint_binder">Cadrez la page du classeur</string>
+    <string name="skip">Passer</string>
+    <string name="retake">Reprendre</string>
+    <string name="scan_from_gallery">Choisir une image (debug)</string>
+    <string name="camera_rationale_title">Scannez vos cartes avec l\'appareil photo</string>
+    <string name="camera_rationale_text">CardVault utilise l\'appareil photo pour lire vos cartes. Les photos restent sur votre téléphone.</string>
+    <string name="allow_camera">Autoriser l\'appareil photo</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
 </resources>
