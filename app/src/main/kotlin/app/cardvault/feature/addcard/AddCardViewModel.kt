@@ -44,7 +44,7 @@ class AddCardViewModel @Inject constructor(
 
     val results: StateFlow<Results> = combine(query.debounce(350).map { it.trim() }.distinctUntilChanged(), retry) { q, _ -> q }
         .flatMapLatest { q ->
-            if (q.length < 2) flowOf(Results.Idle) else flow {
+            if (q.length < 2) flowOf<Results>(Results.Idle) else flow<Results> {
                 emit(Results.Loading)
                 val game = repository.collection(collectionId)?.game
                 val source = game?.takeIf(games::isSupported)?.let { games[it].cardDataSource }
