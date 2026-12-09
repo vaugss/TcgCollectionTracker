@@ -58,6 +58,9 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Newer metadata reader for Hilt's processors, which run in both KSP and hiltJavaCompile.
+    ksp(libs.kotlin.metadata.jvm)
+    annotationProcessor(libs.kotlin.metadata.jvm)
 
     implementation(libs.ktor.client.okhttp)
     implementation(libs.coil.network.okhttp)
