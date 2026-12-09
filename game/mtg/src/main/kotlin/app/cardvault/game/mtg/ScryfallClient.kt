@@ -40,9 +40,10 @@ class ScryfallClient(
     private val gate = Mutex()
     private var lastRequestAt = 0L
 
+    /** Searches paper printings only: this is a physical collection, so MTGO and Arena-only printings are left out. */
     internal suspend fun search(query: String, page: Int): ScryfallList? = call {
         http.get("cards/search") {
-            parameter("q", query)
+            parameter("q", paperOnly(query))
             parameter("unique", "prints")
             parameter("order", "released")
             parameter("page", page)
@@ -50,6 +51,11 @@ class ScryfallClient(
     }
 
     internal suspend fun card(id: String): ScryfallCard? = call { http.get("cards/$id") }
+
+    /** Scryfall's forgiving name lookup; null when the name is ambiguous or unknown. */
+    internal suspend fun named(fuzzy: String): ScryfallCard? = call<ScryfallCard> {
+        http.get("cards/named") { parameter("fuzzy", fuzzy) }
+    }
 
     internal suspend fun cardBySetNumber(set: String, number: String, lang: String?): ScryfallCard? = call {
         val path = buildString {
@@ -85,6 +91,8 @@ class ScryfallClient(
     }
 
     companion object {
+        /** [query] limited to printings that exist on paper. */
+        internal fun paperOnly(query: String) = "($query) game:paper"
         const val BASE_URL = "https://api.scryfall.com/"
         internal val JSON = Json { ignoreUnknownKeys = true; explicitNulls = false }
     }

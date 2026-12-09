@@ -22,7 +22,8 @@ import app.cardvault.domain.model.Card
 import app.cardvault.domain.model.Condition
 import app.cardvault.domain.model.Finish
 import app.cardvault.domain.model.Lang
-import app.cardvault.feature.finishLabel
+import app.cardvault.feature.CopyOptions
+import app.cardvault.feature.CopyOptionsEditor
 import app.cardvault.ui.components.CardRow
 import app.cardvault.ui.components.FlipCard
 
@@ -71,7 +72,7 @@ fun AddCardScreen(onDone: () -> Unit, vm: AddCardViewModel = hiltViewModel()) {
                                 condition = Condition.NEAR_MINT,
                                 finish = card.finishes.firstOrNull() ?: Finish.NONFOIL,
                                 languageCode = card.lang.code,
-                                quantity = 1,
+                                quantity = null,
                                 priceText = null,
                                 onClick = { picked = card },
                             )
@@ -98,10 +99,9 @@ fun ConfirmAddDialog(
     onDismiss: () -> Unit,
     onConfirm: (Lang, Condition, Finish, Int) -> Unit,
 ) {
-    var lang by remember { mutableStateOf(card.lang) }
-    var condition by remember { mutableStateOf(Condition.NEAR_MINT) }
-    var finish by remember { mutableStateOf(card.finishes.firstOrNull() ?: Finish.NONFOIL) }
-    var quantity by remember { mutableIntStateOf(1) }
+    var options by remember {
+        mutableStateOf(CopyOptions(card.lang, Condition.NEAR_MINT, card.finishes.minByOrNull { it.ordinal } ?: Finish.NONFOIL, 1))
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -119,41 +119,14 @@ fun ConfirmAddDialog(
                 Text(card.printedName ?: card.name, style = MaterialTheme.typography.titleMedium)
                 Text("${card.setName} (${card.setCode}) #${card.collectorNumber}", style = MaterialTheme.typography.bodySmall)
 
-                Label(R.string.language)
-                ChipRow(Lang.entries.filter { it != Lang.OTHER }, lang, { it.code.uppercase() }) { lang = it }
-                Label(R.string.condition)
-                ChipRow(Condition.entries, condition, { it.code }) { condition = it }
-                Label(R.string.finish)
-                val finishNames = Finish.entries.associateWith { stringResource(finishLabel(it)) }
-                ChipRow(card.finishes.sortedBy { it.ordinal }, finish, { finishNames.getValue(it) }) { finish = it }
-                Label(R.string.quantity)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { if (quantity > 1) quantity-- }) { Text("−") }
-                    Text("$quantity", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
-                    OutlinedButton(onClick = { quantity++ }) { Text("+") }
-                }
+                CopyOptionsEditor(options, card.finishes) { options = it }
             }
         },
-        confirmButton = { Button(onClick = { onConfirm(lang, condition, finish, quantity) }) { Text(stringResource(R.string.add)) } },
+        confirmButton = {
+            Button(onClick = { onConfirm(options.language, options.condition, options.finish, options.quantity) }) {
+                Text(stringResource(R.string.add))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
-}
-
-@Composable
-private fun Label(res: Int) {
-    Text(
-        stringResource(res),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun <T> ChipRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.forEach { o ->
-            FilterChip(selected = o == selected, onClick = { onSelect(o) }, label = { Text(label(o)) })
-        }
-    }
 }

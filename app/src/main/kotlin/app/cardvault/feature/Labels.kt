@@ -8,6 +8,7 @@ import app.cardvault.domain.model.Finish
 fun attributeLabel(labelKey: String): Int? = when (labelKey) {
     "attr_mana_cost" -> R.string.attr_mana_cost
     "attr_type_line" -> R.string.attr_type_line
+    "attr_supertype" -> R.string.attr_supertype
     "attr_oracle_text" -> R.string.attr_oracle_text
     "attr_power" -> R.string.attr_power
     "attr_toughness" -> R.string.attr_toughness

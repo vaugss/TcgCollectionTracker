@@ -7,11 +7,13 @@ import app.cardvault.Routes
 import app.cardvault.domain.collection.CollectionRepository
 import app.cardvault.domain.game.AttributeDef
 import app.cardvault.domain.game.CardGameRegistry
+import app.cardvault.domain.model.AttrValue
 import app.cardvault.domain.model.CardCollection
 import app.cardvault.domain.model.CollectionEntry
 import app.cardvault.domain.pricing.PriceBroker
 import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.CollectionValue
+import app.cardvault.domain.usecase.EditOwnedCard
 import app.cardvault.domain.usecase.RefreshPrices
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
@@ -27,6 +29,7 @@ class CollectionViewModel @Inject constructor(
     private val brokers: List<@JvmSuppressWildcards PriceBroker>,
     private val refreshPrices: RefreshPrices,
     private val images: ImageStore,
+    private val editCard: EditOwnedCard,
 ) : ViewModel() {
     private val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
 
@@ -51,8 +54,23 @@ class CollectionViewModel @Inject constructor(
     val availableBrokers: List<PriceBroker>
         get() = state.value.collection?.let { c -> brokers.filter { c.game in it.supportedGames } }.orEmpty()
 
-    fun attributeSchema(): List<AttributeDef> =
-        state.value.collection?.game?.takeIf(games::isSupported)?.let { games[it].attributeSchema }.orEmpty()
+    /** Image for a {symbol} in [entry]'s card text, or null to show it as text. */
+    fun symbolUrl(entry: CollectionEntry, token: String): String? =
+        entry.card.game.takeIf(games::isSupported)?.let { games[it].symbolImageUrl(token) }
+
+    /** The card's first symbol field (Magic: the mana cost), shown next to the name in the list. */
+    fun headlineSymbols(entry: CollectionEntry): String? {
+        val game = entry.card.game.takeIf(games::isSupported)?.let { games[it] } ?: return null
+        val def = game.attributeSchema.firstOrNull { it.renderAsSymbols } ?: return null
+        return (game.displayAttributes(entry.card)[def.key] as? AttrValue.Text)?.value
+    }
+
+    /** Game-specific fields of [entry] to show, in the game's display order. */
+    fun details(entry: CollectionEntry): List<Pair<AttributeDef, AttrValue>> {
+        val game = entry.card.game.takeIf(games::isSupported)?.let { games[it] } ?: return emptyList()
+        val values = game.displayAttributes(entry.card)
+        return game.attributeSchema.mapNotNull { def -> values[def.key]?.let { def to it } }
+    }
 
     /** Image for lists: the user's own scan when there is one, else the database image. */
     fun thumbnail(entry: CollectionEntry): Any? =
@@ -74,6 +92,15 @@ class CollectionViewModel @Inject constructor(
     }
 
     fun consumeRefreshMessage() { refreshState.value = refreshState.value.first to null }
+
+    /** Quick quantity change from the detail sheet; going to zero is a removal and goes through [remove]. */
+    fun setQuantity(entry: CollectionEntry, quantity: Int) {
+        if (quantity < 1) return
+        val o = entry.owned
+        viewModelScope.launch {
+            runCatching { editCard(EditOwnedCard.Request(o.id, o.language, o.condition, o.finish, quantity)) }
+        }
+    }
 
     fun remove(entry: CollectionEntry) {
         viewModelScope.launch {

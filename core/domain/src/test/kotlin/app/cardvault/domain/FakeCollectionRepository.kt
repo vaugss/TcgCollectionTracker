@@ -38,6 +38,12 @@ class FakeCollectionRepository : CollectionRepository {
     override suspend fun updateCard(owned: OwnedCard) {
         this.owned.value = this.owned.value.map { if (it.id == owned.id) owned else it }
     }
+    override suspend fun entry(ownedId: String) = owned.value.firstOrNull { it.id == ownedId }?.let(::entry)
+    override suspend fun replacePrinting(ownedId: String, card: Card) {
+        cards[card.printingId] = card
+        owned.value = owned.value.map { if (it.id == ownedId) it.copy(printingId = card.printingId) else it }
+        prices.remove(ownedId)
+    }
     override suspend fun removeCard(ownedId: String) {
         owned.value = owned.value.filterNot { it.id == ownedId }
     }

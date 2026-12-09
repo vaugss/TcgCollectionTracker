@@ -32,10 +32,13 @@ fun CardRow(
     condition: Condition,
     finish: Finish,
     languageCode: String,
-    quantity: Int,
+    /** Copies owned; null for search results, where there is no quantity yet. */
+    quantity: Int?,
     priceText: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown after the name, e.g. the mana cost. */
+    nameDecoration: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier
@@ -56,10 +59,20 @@ fun CardRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (quantity > 1) {
+                if (quantity != null) {
                     Text("${quantity}x ", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
-                Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    name,
+                    Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (nameDecoration != null) {
+                    Spacer(Modifier.width(8.dp))
+                    nameDecoration()
+                }
             }
             Text(
                 "$setCode · $setName · #$collectorNumber",
