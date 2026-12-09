@@ -61,6 +61,29 @@ class ScryfallTest {
         assertFalse(page.hasMore)
     }
 
+    @Test fun `searches only paper printings`() = runTest {
+        val (c, seen) = client { HttpStatusCode.OK to """{"object":"list","total_cards":0,"has_more":false,"data":[]}""" }
+        ScryfallCardDataSource(c).printingsOf("Lightning Bolt")
+        val q = java.net.URLDecoder.decode(seen.single().substringAfter("q=").substringBefore('&'), "UTF-8")
+        assertEquals("(!\"Lightning Bolt\") game:paper", q)
+    }
+
+    @Test fun `leaves out digital-only printings`() = runTest {
+        val sol = ScryfallClient.JSON.decodeFromString<ScryfallCard>(fixture("sol_ring.json"))
+        val paper = sol.copy(id = "paper", games = listOf("paper", "mtgo"))
+        val mtgo = sol.copy(id = "mtgo", set = "prm", games = listOf("mtgo"), digital = true)
+        val arena = sol.copy(id = "arena", games = listOf("arena"), digital = true)
+        val list = """{"object":"list","total_cards":3,"has_more":false,"data":[${listOf(mtgo, paper, arena).joinToString(",") { ScryfallClient.JSON.encodeToString(ScryfallCard.serializer(), it) }}]}"""
+        val (c, _) = client { path -> HttpStatusCode.OK to if (path.startsWith("/cards/search")) list else ScryfallClient.JSON.encodeToString(ScryfallCard.serializer(), if ("paper" in path) paper else mtgo) }
+        val source = ScryfallCardDataSource(c)
+        assertEquals(listOf("paper"), source.search("Sol Ring").cards.map { it.printingId })
+        assertNull(source.byId("mtgo"))
+        assertNull(source.byPrinting("prm", "1", null))
+        assertEquals("paper", source.byId("paper")?.printingId)
+        // A fuzzy name lookup that lands on a digital printing falls back to a paper one.
+        assertEquals("paper", source.fuzzyNamed("sol rng")?.printingId)
+    }
+
     @Test fun `rate limit surfaces as a card source error`() = runTest {
         val (c, _) = client { HttpStatusCode.TooManyRequests to "{}" }
         assertFailsWith<CardSourceException> { ScryfallCardDataSource(c).byId("x") }

@@ -30,7 +30,14 @@ internal data class ScryfallCard(
     val prices: ScryfallPrices = ScryfallPrices(),
     @SerialName("scryfall_uri") val scryfallUri: String? = null,
     @SerialName("purchase_uris") val purchaseUris: Map<String, String>? = null,
-)
+    /** Where the printing exists: "paper", "mtgo", "arena". */
+    val games: List<String>? = null,
+    /** Printed only for MTGO or Arena. */
+    val digital: Boolean = false,
+) {
+    /** A printing that exists as a physical card (an unknown [games] counts as paper). */
+    val isPaper: Boolean get() = !digital && (games == null || "paper" in games)
+}
 
 @Serializable
 internal data class ScryfallFace(
