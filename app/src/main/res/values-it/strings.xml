@@ -65,4 +65,8 @@
     <string name="camera_rationale_text">CardVault usa la fotocamera per leggere le tue carte. Le foto restano sul telefono.</string>
     <string name="allow_camera">Consenti fotocamera</string>
     <string name="open_settings">Apri impostazioni</string>
+    <string name="scan_reading">Lettura della carta…</string>
+    <string name="scan_read_label">Letto dalla scansione</string>
+    <string name="scan_no_match">Nessuna carta trovata. Rifai la foto o cerca per nome.</string>
+    <string name="scan_needs_review">Da controllare</string>
 </resources>

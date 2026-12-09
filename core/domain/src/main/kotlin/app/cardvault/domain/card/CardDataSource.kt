@@ -14,6 +14,8 @@ interface CardDataSource {
     suspend fun byId(printingId: String): Card?
     /** Every printing of a card name, for picking the right edition. */
     suspend fun printingsOf(name: String): List<Card>
+    /** The card whose name best matches [name], which may be misspelled (e.g. read by OCR). */
+    suspend fun fuzzyNamed(name: String): Card? = search(name).cards.firstOrNull()
 }
 
 data class CardPage(val cards: List<Card>, val total: Int, val hasMore: Boolean)

@@ -22,6 +22,11 @@ class ScryfallCardDataSource(private val client: ScryfallClient) : CardDataSourc
 
     override suspend fun byId(printingId: String): Card? = client.card(printingId)?.let(ScryfallMapper::toCard)
 
+    override suspend fun fuzzyNamed(name: String): Card? {
+        if (name.isBlank()) return null
+        return client.named(name.trim())?.let(ScryfallMapper::toCard) ?: search(name).cards.firstOrNull()
+    }
+
     override suspend fun printingsOf(name: String): List<Card> {
         val escaped = name.replace("\"", "")
         return search("!\"$escaped\"").cards

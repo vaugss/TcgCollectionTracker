@@ -65,4 +65,8 @@
     <string name="camera_rationale_text">CardVault liest deine Karten mit der Kamera. Die Fotos bleiben auf deinem Handy.</string>
     <string name="allow_camera">Kamera erlauben</string>
     <string name="open_settings">Einstellungen öffnen</string>
+    <string name="scan_reading">Karte wird gelesen…</string>
+    <string name="scan_read_label">Aus dem Scan gelesen</string>
+    <string name="scan_no_match">Keine passende Karte gefunden. Foto wiederholen oder nach Namen suchen.</string>
+    <string name="scan_needs_review">Bitte prüfen</string>
 </resources>

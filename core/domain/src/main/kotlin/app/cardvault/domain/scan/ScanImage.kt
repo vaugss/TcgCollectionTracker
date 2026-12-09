@@ -1,0 +1,31 @@
+package app.cardvault.domain.scan
+
+import app.cardvault.domain.game.CardRecognizerHints.Region
+
+/**
+ * A photo of a card (or of a binder pocket), upright. The Android side wraps a Bitmap; tests use
+ * plain pixel arrays. Regions are fractions of the image (0..1).
+ */
+interface ScanImage {
+    val width: Int
+    val height: Int
+    fun crop(region: Region): ScanImage
+    /** The image scaled to [w] × [h] as luminance values (0 = black, 1 = white), row by row. */
+    fun gray(w: Int, h: Int): GrayImage
+}
+
+class GrayImage(val width: Int, val height: Int, val pixels: FloatArray) {
+    init { require(pixels.size == width * height) { "expected ${width * height} pixels, got ${pixels.size}" } }
+    operator fun get(x: Int, y: Int): Float = pixels[y * width + x]
+}
+
+/** One line of text found on a card, with where it is (fractions of the image). */
+data class TextLine(val text: String, val box: Region) {
+    val centerX get() = (box.left + box.right) / 2f
+    val centerY get() = (box.top + box.bottom) / 2f
+}
+
+/** Reads printed text from a scan (ML Kit on Android). */
+interface CardTextReader {
+    suspend fun read(image: ScanImage): List<TextLine>
+}

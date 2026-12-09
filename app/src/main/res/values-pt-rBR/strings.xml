@@ -65,4 +65,8 @@
     <string name="camera_rationale_text">O CardVault usa a câmera para ler suas cartas. As fotos ficam no seu celular.</string>
     <string name="allow_camera">Permitir câmera</string>
     <string name="open_settings">Abrir configurações</string>
+    <string name="scan_reading">Lendo a carta…</string>
+    <string name="scan_read_label">Lido no escaneamento</string>
+    <string name="scan_no_match">Nenhuma carta encontrada. Tire outra foto ou busque pelo nome.</string>
+    <string name="scan_needs_review">Confira esta carta</string>
 </resources>

@@ -51,6 +51,11 @@ class ScryfallClient(
 
     internal suspend fun card(id: String): ScryfallCard? = call { http.get("cards/$id") }
 
+    /** Scryfall's forgiving name lookup; null when the name is ambiguous or unknown. */
+    internal suspend fun named(fuzzy: String): ScryfallCard? = call<ScryfallCard> {
+        http.get("cards/named") { parameter("fuzzy", fuzzy) }
+    }
+
     internal suspend fun cardBySetNumber(set: String, number: String, lang: String?): ScryfallCard? = call {
         val path = buildString {
             append("cards/").append(set.lowercase()).append('/').append(number)

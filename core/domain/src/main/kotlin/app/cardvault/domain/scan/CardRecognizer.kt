@@ -1,0 +1,131 @@
+package app.cardvault.domain.scan
+
+import app.cardvault.domain.card.CardDataSource
+import app.cardvault.domain.game.CardRecognizerHints
+import app.cardvault.domain.game.CardRecognizerHints.InfoLine
+import app.cardvault.domain.game.CardRecognizerHints.Region
+import app.cardvault.domain.model.Card
+import app.cardvault.domain.model.Lang
+
+/** A printing the scan may show, with how sure the recognizer is (0..1). */
+data class ScanCandidate(
+    val card: Card,
+    val textScore: Double,
+    /** Hamming distance between the scan's art and this printing's art (0..64), if compared. */
+    val artDistance: Int? = null,
+    val confidence: Double = textScore,
+)
+
+data class RecognitionResult(
+    /** The card name as read from the scan, if any. */
+    val readName: String?,
+    val readInfo: InfoLine?,
+    /** Best first. */
+    val candidates: List<ScanCandidate>,
+    /** The best match is uncertain: the user should check it. */
+    val needsReview: Boolean,
+    /** Nothing that looks like a card (an empty binder pocket, for example). */
+    val looksEmpty: Boolean = false,
+) {
+    val best: ScanCandidate? get() = candidates.firstOrNull()
+}
+
+/**
+ * Turns a card scan into ranked candidate printings: reads the name and the info line (set code,
+ * collector number, language) where the game prints them, looks those up in the game's card
+ * database, and scores each printing against what was read. [ArtMatcher] can then re-rank by art.
+ */
+class CardRecognizer(
+    private val hints: CardRecognizerHints,
+    private val source: CardDataSource,
+    private val reader: CardTextReader,
+    private val artMatcher: ArtMatcher? = null,
+    private val maxCandidates: Int = 60,
+) {
+    suspend fun recognize(image: ScanImage): RecognitionResult {
+        val lines = reader.read(image)
+        val read = readText(lines)
+        if (read.letters < MIN_LETTERS) return RecognitionResult(null, null, emptyList(), needsReview = true, looksEmpty = true)
+
+        val found = LinkedHashMap<String, Card>()
+        val info = read.info
+        if (info?.setCode != null && info.collectorNumber != null) {
+            val lang = info.langCode?.let(Lang::fromCode)?.takeIf { it != Lang.OTHER }
+            val exact = runCatching { source.byPrinting(info.setCode, info.collectorNumber, lang) }.getOrNull()
+                ?: if (lang != null) runCatching { source.byPrinting(info.setCode, info.collectorNumber, null) }.getOrNull() else null
+            exact?.let { found[it.printingId] = it }
+        }
+        val nameHit = read.name?.let { runCatching { source.fuzzyNamed(it) }.getOrNull() }
+        val name = nameHit?.name ?: found.values.firstOrNull()?.name
+        if (name != null) {
+            runCatching { source.printingsOf(name) }.getOrDefault(emptyList()).forEach { found.putIfAbsent(it.printingId, it) }
+        }
+        nameHit?.let { found.putIfAbsent(it.printingId, it) }
+
+        val ranked = found.values
+            .map { ScanCandidate(it, score(it, read)) }
+            .sortedByDescending { it.textScore }
+            .take(maxCandidates)
+        val result = RecognitionResult(read.name, info, ranked, needsReview = needsReview(ranked))
+        return artMatcher?.rerank(image, hints, result) ?: result
+    }
+
+    internal data class Read(val name: String?, val info: InfoLine?, val letters: Int)
+
+    internal fun readText(lines: List<TextLine>): Read {
+        val letters = lines.sumOf { l -> l.text.count(Char::isLetter) }
+        val nameRegion = hints.nameRegion.expand(0.04f)
+        val nameLine = lines.filter { nameRegion.contains(it) }.firstNameLike()
+            ?: lines.sortedBy { it.box.top }.firstNameLike()
+        val infoRegion = hints.infoLineRegion.expand(0.04f)
+        val infoText = lines.filter { infoRegion.contains(it) }.sortedBy { it.box.top }.joinToString(" ") { it.text }
+        val info = hints.parseInfoLine(infoText)
+            ?: hints.parseInfoLine(lines.filter { it.centerY > 0.85f }.joinToString(" ") { it.text })
+        return Read(nameLine?.let(::cleanName), info, letters)
+    }
+
+    private fun List<TextLine>.firstNameLike(): TextLine? =
+        sortedBy { it.box.top }.firstOrNull { cleanName(it).count(Char::isLetter) >= 3 }
+
+    /** Keeps what can be part of a card name; drops mana symbols and other OCR noise at the ends. */
+    private fun cleanName(line: TextLine): String =
+        line.text.replace(Regex("""[^\p{L}\p{N} ',\-]"""), " ")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+            // A mana cost read as text ("1WU", "2 G") after the name.
+            .replace(Regex("""(\s+[0-9WUBRGCX]{1,6})+$"""), "")
+            .trimEnd { it.isDigit() || it == ' ' }
+
+    internal fun score(card: Card, read: Read): Double {
+        val info = read.info
+        val nameSim = read.name?.let { n ->
+            maxOf(
+                TextSimilarity.similarity(n, card.name.substringBefore(" // ")),
+                card.printedName?.let { TextSimilarity.similarity(n, it.substringBefore(" // ")) } ?: 0.0,
+            )
+        } ?: NO_NAME_SIMILARITY
+        val setMatch = info?.setCode?.equals(card.setCode, ignoreCase = true) == true
+        val numberMatch = info?.collectorNumber?.let { number(it) == number(card.collectorNumber) } == true
+        val langMatch = info?.langCode != null && info.langCode == card.lang.code
+        return 0.45 * nameSim + (if (setMatch) 0.25 else 0.0) + (if (numberMatch) 0.25 else 0.0) + (if (langMatch) 0.05 else 0.0)
+    }
+
+    private fun number(s: String) = s.trimStart('0').lowercase()
+
+    companion object {
+        private const val MIN_LETTERS = 4
+        private const val NO_NAME_SIMILARITY = 0.6
+        const val CONFIDENT = 0.7
+
+        fun needsReview(ranked: List<ScanCandidate>): Boolean {
+            val best = ranked.firstOrNull() ?: return true
+            val second = ranked.getOrNull(1)
+            return best.confidence < CONFIDENT || (second != null && best.confidence - second.confidence < 0.05)
+        }
+    }
+}
+
+internal fun Region.expand(by: Float) =
+    Region((left - by).coerceAtLeast(0f), (top - by).coerceAtLeast(0f), (right + by).coerceAtMost(1f), (bottom + by).coerceAtMost(1f))
+
+internal fun Region.contains(line: TextLine) = line.centerX in left..right && line.centerY in top..bottom

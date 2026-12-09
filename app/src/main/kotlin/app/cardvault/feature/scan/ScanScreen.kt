@@ -69,7 +69,8 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     when (val stage = state.stage) {
         is Stage.Camera -> CameraPermissionGate(onBack) { CameraStage(state, stage.side, vm, onBack) }
-        is Stage.SingleCaptured -> CapturedPreview(listOfNotNull(stage.front, stage.back), onRetake = vm::retake, onBack = onBack)
+        is Stage.Recognizing -> RecognizingScreen(stage.front, onBack)
+        is Stage.SingleResult -> ScanResultScreen(stage.front, stage.result, onPick = {}, onRetake = vm::retake, onBack = onBack)
         is Stage.PageCaptured -> CapturedPreview(listOf(stage.page), onRetake = vm::retake, onBack = onBack)
     }
 }
