@@ -46,4 +46,10 @@
     <string name="other_printings">Other printings</string>
     <string name="attr_supertype">Supertype</string>
     <string name="attr_subtype">Subtype</string>
+    <string name="edit">Edit</string>
+    <string name="edit_card">Edit card</string>
+    <string name="save">Save</string>
+    <string name="printing">Printing</string>
+    <string name="wrong_card">Wrong card? Search for the right one</string>
+    <string name="save_error">Could not save the changes</string>
 </resources>

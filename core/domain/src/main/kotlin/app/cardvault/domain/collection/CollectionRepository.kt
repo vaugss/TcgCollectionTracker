@@ -15,6 +15,7 @@ interface CollectionRepository {
     fun observeEntries(collectionId: String): Flow<List<CollectionEntry>>
     suspend fun collection(id: String): CardCollection?
     suspend fun entries(collectionId: String): List<CollectionEntry>
+    suspend fun entry(ownedId: String): CollectionEntry?
 
     suspend fun createCollection(name: String, game: GameId): CardCollection
     suspend fun renameCollection(id: String, name: String)
@@ -23,6 +24,8 @@ interface CollectionRepository {
     suspend fun findStack(key: StackKey): OwnedCard?
     suspend fun addCard(owned: OwnedCard, card: Card)
     suspend fun updateCard(owned: OwnedCard)
+    /** Points a stack at another printing (the wrong card was picked); its cached price is dropped. */
+    suspend fun replacePrinting(ownedId: String, card: Card)
     suspend fun removeCard(ownedId: String)
     suspend fun savePrice(ownedId: String, quote: PriceQuote)
 }

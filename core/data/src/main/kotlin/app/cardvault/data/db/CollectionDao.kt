@@ -45,6 +45,14 @@ interface CollectionDao {
     @Update
     suspend fun updateOwned(entity: OwnedCardEntity)
 
+    @Query(
+        """UPDATE owned_cards SET printing_id = :printingId, card_json = :cardJson, card_name = :cardName,
+           price_minor = NULL, price_currency = NULL, price_broker = NULL, price_condition_specific = NULL,
+           price_fetched_at = NULL, price_url = NULL
+           WHERE id = :id"""
+    )
+    suspend fun replacePrinting(id: String, printingId: String, cardJson: String, cardName: String)
+
     @Query("DELETE FROM owned_cards WHERE id = :id")
     suspend fun deleteOwned(id: String)
 

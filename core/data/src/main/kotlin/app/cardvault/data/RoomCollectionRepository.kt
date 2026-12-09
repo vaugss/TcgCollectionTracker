@@ -28,6 +28,8 @@ class RoomCollectionRepository(
 
     override suspend fun entries(collectionId: String) = dao.owned(collectionId).map { it.toEntry() }
 
+    override suspend fun entry(ownedId: String) = dao.ownedById(ownedId)?.toEntry()
+
     override suspend fun createCollection(name: String, game: GameId): CardCollection {
         val entity = CollectionEntity(UUID.randomUUID().toString(), name.trim(), game.name, Instant.now(clock).toEpochMilli())
         dao.insertCollection(entity)
@@ -72,6 +74,11 @@ class RoomCollectionRepository(
                 backImagePath = owned.backImagePath,
             )
         )
+    }
+
+    override suspend fun replacePrinting(ownedId: String, card: Card) {
+        val snapshot = card.toSnapshot()
+        dao.replacePrinting(ownedId, snapshot.printingId, json.encodeToString(CardSnapshot.serializer(), snapshot), snapshot.name)
     }
 
     override suspend fun removeCard(ownedId: String) = dao.deleteOwned(ownedId)

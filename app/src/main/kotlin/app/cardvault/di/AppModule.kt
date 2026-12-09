@@ -10,6 +10,7 @@ import app.cardvault.domain.game.CardGameRegistry
 import app.cardvault.domain.pricing.PriceBroker
 import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.AddCardToCollection
+import app.cardvault.domain.usecase.EditOwnedCard
 import app.cardvault.domain.usecase.RefreshPrices
 import app.cardvault.game.mtg.MtgGame
 import app.cardvault.game.mtg.ScryfallCardDataSource
@@ -59,6 +60,9 @@ object AppModule {
 
     @Provides
     fun addCard(repo: CollectionRepository) = AddCardToCollection(repo)
+
+    @Provides
+    fun editCard(repo: CollectionRepository) = EditOwnedCard(repo)
 
     @Provides
     fun refreshPrices(repo: CollectionRepository, brokers: List<@JvmSuppressWildcards PriceBroker>) =

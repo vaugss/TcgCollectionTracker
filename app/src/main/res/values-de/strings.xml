@@ -45,4 +45,10 @@
     <string name="other_printings">Andere Drucke</string>
     <string name="attr_supertype">Obertyp</string>
     <string name="attr_subtype">Untertyp</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="edit_card">Karte bearbeiten</string>
+    <string name="save">Speichern</string>
+    <string name="printing">Druck</string>
+    <string name="wrong_card">Falsche Karte? Nach der richtigen suchen</string>
+    <string name="save_error">Änderungen konnten nicht gespeichert werden</string>
 </resources>

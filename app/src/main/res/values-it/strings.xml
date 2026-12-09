@@ -45,4 +45,10 @@
     <string name="other_printings">Altre stampe</string>
     <string name="attr_supertype">Supertipo</string>
     <string name="attr_subtype">Sottotipo</string>
+    <string name="edit">Modifica</string>
+    <string name="edit_card">Modifica carta</string>
+    <string name="save">Salva</string>
+    <string name="printing">Stampa</string>
+    <string name="wrong_card">Carta sbagliata? Cerca quella giusta</string>
+    <string name="save_error">Impossibile salvare le modifiche</string>
 </resources>

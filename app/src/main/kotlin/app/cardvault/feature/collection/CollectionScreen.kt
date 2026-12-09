@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,6 +34,7 @@ import app.cardvault.ui.theme.VaultColors
 fun CollectionScreen(
     onBack: () -> Unit,
     onAddCard: () -> Unit,
+    onEditCard: (ownedId: String) -> Unit,
     vm: CollectionViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -99,7 +101,12 @@ fun CollectionScreen(
     }
 
     selected?.let { entry ->
-        CardDetailSheet(entry, vm, onDismiss = { selected = null }, onRemove = { vm.remove(entry); selected = null })
+        CardDetailSheet(
+            entry, vm,
+            onDismiss = { selected = null },
+            onEdit = { selected = null; onEditCard(entry.owned.id) },
+            onRemove = { vm.remove(entry); selected = null },
+        )
     }
 }
 
@@ -137,6 +144,7 @@ private fun CardDetailSheet(
     entry: CollectionEntry,
     vm: CollectionViewModel,
     onDismiss: () -> Unit,
+    onEdit: () -> Unit,
     onRemove: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -173,7 +181,14 @@ private fun CardDetailSheet(
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.prices_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.edit))
+                }
+                OutlinedButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
+            }
         }
     }
 }

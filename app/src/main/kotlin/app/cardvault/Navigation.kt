@@ -9,14 +9,18 @@ import androidx.navigation.navArgument
 import app.cardvault.feature.addcard.AddCardScreen
 import app.cardvault.feature.collection.CollectionScreen
 import app.cardvault.feature.collections.CollectionsScreen
+import app.cardvault.feature.editcard.EditCardScreen
 
 object Routes {
     const val COLLECTIONS = "collections"
     const val COLLECTION = "collection/{collectionId}"
     const val ADD_CARD = "collection/{collectionId}/add"
+    const val EDIT_CARD = "collection/{collectionId}/card/{ownedId}/edit"
     const val ARG_COLLECTION_ID = "collectionId"
+    const val ARG_OWNED_ID = "ownedId"
     fun collection(id: String) = "collection/$id"
     fun addCard(id: String) = "collection/$id/add"
+    fun editCard(collectionId: String, ownedId: String) = "collection/$collectionId/card/$ownedId/edit"
 }
 
 @Composable
@@ -32,10 +36,17 @@ fun CardVaultNavHost() {
             CollectionScreen(
                 onBack = { nav.popBackStack() },
                 onAddCard = { nav.navigate(Routes.addCard(id)) },
+                onEditCard = { ownedId -> nav.navigate(Routes.editCard(id, ownedId)) },
             )
         }
         composable(Routes.ADD_CARD, arguments = idArg) {
             AddCardScreen(onDone = { nav.popBackStack() })
+        }
+        composable(
+            Routes.EDIT_CARD,
+            arguments = idArg + navArgument(Routes.ARG_OWNED_ID) { type = NavType.StringType },
+        ) {
+            EditCardScreen(onDone = { nav.popBackStack() })
         }
     }
 }
