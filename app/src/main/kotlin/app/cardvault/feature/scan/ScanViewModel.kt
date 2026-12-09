@@ -19,6 +19,7 @@ import app.cardvault.domain.scan.CardTextReader
 import app.cardvault.domain.scan.RecognitionResult
 import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.AddCardToCollection
+import app.cardvault.feature.CopyOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +58,21 @@ class ScanViewModel @Inject constructor(
         /** Camera is open, waiting for the [side] photo. */
         data class Camera(val side: Side) : Stage
         data class Recognizing(val front: Bitmap, val back: Bitmap?) : Stage
-        data class SingleResult(val front: Bitmap, val back: Bitmap?, val result: RecognitionResult?) : Stage
+        data class SingleResult(
+            val front: Bitmap,
+            val back: Bitmap?,
+            val result: RecognitionResult?,
+            /** The printing in the confirm popup; null while the popup is closed. */
+            val selected: Card? = result?.best?.card,
+            val saving: Boolean = false,
+            val error: Boolean = false,
+        ) : Stage {
+            /** The likely printings, plus a card picked from a search. */
+            val alternatives: List<Card> get() {
+                val c = result?.candidates.orEmpty().map { it.card }
+                return if (selected != null && c.none { it.printingId == selected.printingId }) listOf(selected) + c else c
+            }
+        }
         data class Binder(val pockets: List<Pocket>, val saving: Boolean = false, val error: Boolean = false) : Stage {
             val reading get() = pockets.any { it.status == PocketStatus.READING }
             val toAdd get() = pockets.filter { it.status == PocketStatus.DONE && !it.dropped && it.chosen != null }
@@ -183,6 +198,46 @@ class ScanViewModel @Inject constructor(
         s.copy(stage = b.copy(pockets = b.pockets.map { if (it.index == index) change(it) else it }))
     }
 
+    private fun updateSingle(change: (Stage.SingleResult) -> Stage.SingleResult) = _state.update { s ->
+        val r = s.stage as? Stage.SingleResult ?: return@update s
+        s.copy(stage = change(r))
+    }
+
+    fun selectSingle(card: Card?) = updateSingle { it.copy(selected = card, error = false) }
+
+    /**
+     * Adds the confirmed single card with its scans, then goes back to the camera for the next
+     * card.
+     */
+    fun addSingle(options: CopyOptions, onAdded: (Card) -> Unit) {
+        val r = _state.value.stage as? Stage.SingleResult ?: return
+        val card = r.selected ?: return
+        if (r.saving) return
+        updateSingle { it.copy(saving = true, error = false) }
+        viewModelScope.launch {
+            val ok = runCatching {
+                val front = images.save(withContext(Dispatchers.Default) { ScanBitmaps.webp(r.front) })
+                val back = r.back?.let { images.save(withContext(Dispatchers.Default) { ScanBitmaps.webp(it) }) }
+                addCard(
+                    AddCardToCollection.Request(
+                        collectionId = collectionId,
+                        card = card,
+                        language = options.language,
+                        condition = options.condition,
+                        finish = options.finish,
+                        quantity = options.quantity,
+                        frontImagePath = front,
+                        backImagePath = back,
+                    )
+                )
+            }.onFailure { Log.w(TAG, "add failed", it) }.isSuccess
+            if (ok) {
+                onAdded(card)
+                retake()
+            } else updateSingle { it.copy(saving = false, error = true) }
+        }
+    }
+
     fun toggleDrop(index: Int) = updatePocket(index) { it.copy(dropped = !it.dropped) }
 
     fun startChange(index: Int) {
@@ -193,7 +248,8 @@ class ScanViewModel @Inject constructor(
     fun cancelChange() = _state.update { it.copy(changing = null) }
 
     fun choose(index: Int, card: Card) {
-        updatePocket(index) { it.copy(chosen = card, confirmed = true, dropped = false, status = PocketStatus.DONE) }
+        if (index == SINGLE) selectSingle(card)
+        else updatePocket(index) { it.copy(chosen = card, confirmed = true, dropped = false, status = PocketStatus.DONE) }
         _state.update { it.copy(changing = null) }
     }
 
@@ -241,8 +297,10 @@ class ScanViewModel @Inject constructor(
         _state.update { UiState(mode = it.mode, grid = it.grid) }
     }
 
-    private companion object {
-        const val TAG = "Scan"
-        const val POCKETS_IN_PARALLEL = 3
+    companion object {
+        /** [UiState.changing] value for the single card's search. */
+        const val SINGLE = -1
+        private const val TAG = "Scan"
+        private const val POCKETS_IN_PARALLEL = 3
     }
 }

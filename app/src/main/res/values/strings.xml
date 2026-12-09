@@ -79,4 +79,8 @@
     <string name="scan_drop">Leave out</string>
     <string name="scan_keep">Keep</string>
     <string name="scan_pick_match">Which card is this?</string>
+    <string name="scan_your_scan">Your scan</string>
+    <string name="scan_match">Match</string>
+    <string name="scan_other_printings">Other printings</string>
+    <string name="scan_added_one">Added %1$s</string>
 </resources>

@@ -9,7 +9,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,7 +24,13 @@ import app.cardvault.domain.model.Card
 import app.cardvault.domain.model.Condition
 import app.cardvault.domain.model.Finish
 import app.cardvault.domain.scan.RecognitionResult
+import app.cardvault.feature.CopyOptions
+import app.cardvault.feature.CopyOptionsEditor
+import app.cardvault.feature.PrintingCarousel
+import app.cardvault.feature.SectionLabel
 import app.cardvault.ui.components.CardRow
+import app.cardvault.ui.components.FlipCard
+import coil3.compose.AsyncImage
 import app.cardvault.ui.theme.VaultColors
 import kotlin.math.roundToInt
 
@@ -98,6 +106,81 @@ fun ScanResultScreen(
             }
         }
     }
+}
+
+/**
+ * The confirm popup for a single scan: the user's photos (tap to see the back) next to the
+ * matched printing, the other likely printings to switch to, and the copy details. Nothing is
+ * saved until Add.
+ */
+@Composable
+fun ScanConfirmDialog(
+    front: Bitmap,
+    back: Bitmap?,
+    card: Card,
+    alternatives: List<Card>,
+    needsReview: Boolean,
+    saving: Boolean,
+    error: Boolean,
+    onPick: (Card) -> Unit,
+    onSearch: () -> Unit,
+    onConfirm: (CopyOptions) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    fun defaults(c: Card) = CopyOptions(c.lang, Condition.NEAR_MINT, if (Finish.NONFOIL in c.finishes) Finish.NONFOIL else c.finishes.minBy { it.ordinal }, 1)
+    var options by remember { mutableStateOf(defaults(card)) }
+    // A different printing may come in another language or without the chosen finish.
+    LaunchedEffect(card.printingId) {
+        options = options.copy(
+            language = card.lang,
+            finish = if (options.finish in card.finishes) options.finish else defaults(card).finish,
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.confirm_add_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        FlipCard(
+                            front = front,
+                            back = back,
+                            contentDescription = stringResource(R.string.scan_your_scan),
+                            noBackLabel = stringResource(R.string.card_back_missing),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(stringResource(R.string.scan_your_scan), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        AsyncImage(
+                            model = card.images.normal,
+                            contentDescription = card.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(63f / 88f).clip(RoundedCornerShape(12.dp)),
+                        )
+                        Text(stringResource(R.string.scan_match), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(card.printedName ?: card.name, style = MaterialTheme.typography.titleMedium)
+                Text("${card.setName} (${card.setCode}) #${card.collectorNumber}", style = MaterialTheme.typography.bodySmall)
+                if (needsReview) { Spacer(Modifier.height(6.dp)); ReviewBadge() }
+                if (alternatives.size > 1) {
+                    SectionLabel(R.string.scan_other_printings)
+                    PrintingCarousel(alternatives, card.printingId, onPick, Modifier.fillMaxWidth())
+                }
+                TextButton(onClick = onSearch, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.wrong_card)) }
+                CopyOptionsEditor(options, card.finishes) { options = it }
+                if (error) Text(stringResource(R.string.save_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(options) }, enabled = !saving) { Text(stringResource(R.string.add)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

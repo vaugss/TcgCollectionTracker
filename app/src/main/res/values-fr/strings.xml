@@ -78,4 +78,8 @@
     <string name="scan_drop">Exclure</string>
     <string name="scan_keep">Garder</string>
     <string name="scan_pick_match">Quelle est cette carte ?</string>
+    <string name="scan_your_scan">Votre photo</string>
+    <string name="scan_match">Correspondance</string>
+    <string name="scan_other_printings">Autres impressions</string>
+    <string name="scan_added_one">%1$s ajoutée</string>
 </resources>

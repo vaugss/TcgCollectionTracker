@@ -78,4 +78,8 @@
     <string name="scan_drop">Deixar de fora</string>
     <string name="scan_keep">Manter</string>
     <string name="scan_pick_match">Qual carta é esta?</string>
+    <string name="scan_your_scan">Sua foto</string>
+    <string name="scan_match">Carta encontrada</string>
+    <string name="scan_other_printings">Outras impressões</string>
+    <string name="scan_added_one">%1$s adicionada</string>
 </resources>

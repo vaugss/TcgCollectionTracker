@@ -72,7 +72,43 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     when (val stage = state.stage) {
         is Stage.Camera -> CameraPermissionGate(onBack) { CameraStage(state, stage.side, vm, onBack) }
         is Stage.Recognizing -> RecognizingScreen(stage.front, onBack)
-        is Stage.SingleResult -> ScanResultScreen(stage.front, stage.result, onPick = {}, onRetake = vm::retake, onBack = onBack)
+        is Stage.SingleResult -> {
+            ScanResultScreen(stage.front, stage.result, onPick = vm::selectSingle, onRetake = vm::retake, onBack = onBack)
+            val card = stage.selected
+            if (card != null && state.changing == null) {
+                ScanConfirmDialog(
+                    front = stage.front,
+                    back = stage.back,
+                    card = card,
+                    alternatives = stage.alternatives,
+                    needsReview = stage.result?.needsReview == true && card.printingId == stage.result.best?.card?.printingId,
+                    saving = stage.saving,
+                    error = stage.error,
+                    onPick = vm::selectSingle,
+                    onSearch = { vm.startChange(ScanViewModel.SINGLE) },
+                    onConfirm = { options ->
+                        vm.addSingle(options) { added ->
+                            Toast.makeText(context, context.getString(R.string.scan_added_one, added.printedName ?: added.name), Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onDismiss = { vm.selectSingle(null) },
+                )
+            }
+            if (state.changing == ScanViewModel.SINGLE) {
+                val query by vm.query.collectAsStateWithLifecycle()
+                val results by vm.searchResults.collectAsStateWithLifecycle()
+                ChangeMatchSheet(
+                    photo = stage.front,
+                    candidates = stage.alternatives,
+                    selectedId = card?.printingId,
+                    query = query,
+                    onQuery = { vm.query.value = it },
+                    searchResults = results,
+                    onPick = { vm.choose(ScanViewModel.SINGLE, it) },
+                    onDismiss = vm::cancelChange,
+                )
+            }
+        }
         is Stage.Binder -> {
             BinderReviewScreen(
                 stage,

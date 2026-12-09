@@ -78,4 +78,8 @@
     <string name="scan_drop">Weglassen</string>
     <string name="scan_keep">Behalten</string>
     <string name="scan_pick_match">Welche Karte ist das?</string>
+    <string name="scan_your_scan">Dein Scan</string>
+    <string name="scan_match">Treffer</string>
+    <string name="scan_other_printings">Andere Drucke</string>
+    <string name="scan_added_one">%1$s hinzugefügt</string>
 </resources>
