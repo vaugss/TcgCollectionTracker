@@ -48,6 +48,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -315,9 +318,12 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
                         }) { Icon(Icons.Default.PhotoLibrary, stringResource(R.string.scan_from_gallery), tint = Color.White) }
                     }
                 }
+                val shutterLabel = stringResource(R.string.scan_take_photo)
                 Box(
                     Modifier.size(76.dp).clip(CircleShape).border(4.dp, Color.White, CircleShape).padding(6.dp)
-                        .clip(CircleShape).background(if (busy) Color.Gray else Color.White).clickable(enabled = !busy, onClick = ::capture),
+                        .clip(CircleShape).background(if (busy) Color.Gray else Color.White)
+                        .clickable(enabled = !busy, onClickLabel = shutterLabel, role = Role.Button, onClick = ::capture)
+                        .semantics { contentDescription = shutterLabel },
                 )
                 Box(Modifier.width(96.dp), contentAlignment = Alignment.Center) {
                     if (state.mode == ScanMode.SINGLE && side == Side.BACK) {

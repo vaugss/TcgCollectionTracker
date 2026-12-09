@@ -65,7 +65,7 @@ fun BinderReviewScreen(
                             onClick = onAddAll,
                             enabled = count > 0 && !stage.reading && !stage.saving,
                             modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.scan_add_all, count)) }
+                        ) { Text(stringResource(R.string.scan_add_all, count), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
             }

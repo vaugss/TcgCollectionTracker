@@ -70,7 +70,7 @@
     <string name="scan_no_match">Keine passende Karte gefunden. Foto wiederholen oder nach Namen suchen.</string>
     <string name="scan_needs_review">Bitte prüfen</string>
     <string name="scan_review_page">Seite prüfen</string>
-    <string name="scan_add_all">%1$d zur Sammlung hinzufügen</string>
+    <string name="scan_add_all">%1$d hinzufügen</string>
     <string name="scan_added">%1$d Karten hinzugefügt</string>
     <string name="scan_empty_pocket">Leere Tasche</string>
     <string name="scan_unreadable">Karte nicht lesbar</string>
@@ -82,4 +82,5 @@
     <string name="scan_match">Treffer</string>
     <string name="scan_other_printings">Andere Drucke</string>
     <string name="scan_added_one">%1$s hinzugefügt</string>
+    <string name="scan_take_photo">Foto aufnehmen</string>
 </resources>

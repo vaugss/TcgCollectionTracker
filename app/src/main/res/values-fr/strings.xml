@@ -70,7 +70,7 @@
     <string name="scan_no_match">Aucune carte trouvée. Reprenez la photo ou cherchez par nom.</string>
     <string name="scan_needs_review">À vérifier</string>
     <string name="scan_review_page">Vérifier la page</string>
-    <string name="scan_add_all">Ajouter %1$d à la collection</string>
+    <string name="scan_add_all">Ajouter %1$d</string>
     <string name="scan_added">%1$d cartes ajoutées</string>
     <string name="scan_empty_pocket">Pochette vide</string>
     <string name="scan_unreadable">Carte illisible</string>
@@ -82,4 +82,5 @@
     <string name="scan_match">Correspondance</string>
     <string name="scan_other_printings">Autres impressions</string>
     <string name="scan_added_one">%1$s ajoutée</string>
+    <string name="scan_take_photo">Prendre la photo</string>
 </resources>

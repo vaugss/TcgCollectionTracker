@@ -70,7 +70,7 @@
     <string name="scan_no_match">Nenhuma carta encontrada. Tire outra foto ou busque pelo nome.</string>
     <string name="scan_needs_review">Confira esta carta</string>
     <string name="scan_review_page">Revisar página</string>
-    <string name="scan_add_all">Adicionar %1$d à coleção</string>
+    <string name="scan_add_all">Adicionar %1$d</string>
     <string name="scan_added">%1$d cartas adicionadas</string>
     <string name="scan_empty_pocket">Bolso vazio</string>
     <string name="scan_unreadable">Não foi possível ler esta carta</string>
@@ -82,4 +82,5 @@
     <string name="scan_match">Carta encontrada</string>
     <string name="scan_other_printings">Outras impressões</string>
     <string name="scan_added_one">%1$s adicionada</string>
+    <string name="scan_take_photo">Tirar foto</string>
 </resources>
