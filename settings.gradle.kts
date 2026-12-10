@@ -14,9 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-// Kept as CardVault: Android Studio names the modules after it (CardVault.app.main), and the
-// shared run configuration in .run/ points at that module. The app's visible name is in strings.xml.
-rootProject.name = "CardVault"
+rootProject.name = "TcgCollectionTracker"
 
 include(":app")
 include(":core:domain")
