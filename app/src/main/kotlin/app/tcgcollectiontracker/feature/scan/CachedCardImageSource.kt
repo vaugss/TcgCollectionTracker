@@ -1,6 +1,7 @@
 package app.tcgcollectiontracker.feature.scan
 
 import android.content.Context
+import app.tcgcollectiontracker.ImageCompat
 import android.graphics.BitmapFactory
 import app.tcgcollectiontracker.BuildConfig
 import app.tcgcollectiontracker.domain.scan.CardImageSource
@@ -23,7 +24,7 @@ class CachedCardImageSource(context: Context, private val http: HttpClient) : Ca
     override suspend fun load(url: String): ScanImage? = withContext(Dispatchers.IO) {
         val file = File(dir, sha1(url) + ".jpg")
         if (!file.exists()) {
-            val response = http.get(url) { header(HttpHeaders.UserAgent, "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)") }
+            val response = http.get(ImageCompat.decodable(url)) { header(HttpHeaders.UserAgent, "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)") }
             if (!response.status.isSuccess()) return@withContext null
             val tmp = File(dir, file.name + ".part")
             tmp.writeBytes(response.readRawBytes())

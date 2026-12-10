@@ -48,6 +48,12 @@ import app.tcgcollectiontracker.domain.storage.ImageStore
 import app.tcgcollectiontracker.domain.usecase.AddCardToCollection
 import app.tcgcollectiontracker.domain.usecase.EditOwnedCard
 import app.tcgcollectiontracker.domain.usecase.RefreshPrices
+import app.tcgcollectiontracker.game.common.PacedHttpClient
+import app.tcgcollectiontracker.game.common.ResponseCache
+import app.tcgcollectiontracker.game.lorcana.LorcanaGame
+import app.tcgcollectiontracker.game.lorcana.Lorcast
+import app.tcgcollectiontracker.game.lorcana.LorcastCardDataSource
+import app.tcgcollectiontracker.game.lorcana.LorcastPriceBroker
 import app.tcgcollectiontracker.game.mtg.MtgGame
 import app.tcgcollectiontracker.game.mtg.ScryfallCardDataSource
 import app.tcgcollectiontracker.game.mtg.ScryfallCache
@@ -70,25 +76,38 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
+    private val USER_AGENT = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)"
+
     @Provides @Singleton
     fun httpClient(): HttpClient = HttpClient(OkHttp)
 
     @Provides @Singleton
     fun scryfall(@ApplicationContext context: Context, http: HttpClient): ScryfallClient = ScryfallClient(
         http,
-        userAgent = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)",
+        userAgent = USER_AGENT,
         // Scryfall answers are kept for a day, on disk so they outlive the app.
         cache = ScryfallCache(File(context.cacheDir, "scryfall")),
     )
 
     @Provides @Singleton
-    fun games(scryfall: ScryfallClient): CardGameRegistry =
-        CardGameRegistry(listOf(MtgGame(ScryfallCardDataSource(scryfall))))
+    fun lorcast(@ApplicationContext context: Context, http: HttpClient): LorcastCardDataSource = LorcastCardDataSource(
+        PacedHttpClient(
+            http, Lorcast.BASE_URL, USER_AGENT, "Lorcast", Lorcast.PACING,
+            cache = ResponseCache(File(context.cacheDir, "lorcast")),
+        ),
+    )
 
     @Provides @Singleton
-    fun priceBrokers(scryfall: ScryfallClient): List<@JvmSuppressWildcards PriceBroker> = listOf(
+    fun games(scryfall: ScryfallClient, lorcast: LorcastCardDataSource): CardGameRegistry = CardGameRegistry(listOf(
+        MtgGame(ScryfallCardDataSource(scryfall)),
+        LorcanaGame(lorcast),
+    ))
+
+    @Provides @Singleton
+    fun priceBrokers(scryfall: ScryfallClient, lorcast: LorcastCardDataSource): List<@JvmSuppressWildcards PriceBroker> = listOf(
         ScryfallPriceBroker(scryfall, ScryfallPriceBroker.Market.TCGPLAYER_USD),
         ScryfallPriceBroker(scryfall, ScryfallPriceBroker.Market.CARDMARKET_EUR),
+        LorcastPriceBroker(lorcast),
     )
 
     @Provides @Singleton

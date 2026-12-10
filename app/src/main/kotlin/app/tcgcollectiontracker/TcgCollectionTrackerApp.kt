@@ -29,6 +29,11 @@ class TcgCollectionTrackerApp : Application(), SingletonImageLoader.Factory {
      */
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val url = chain.request().url.toString()
+                val usable = ImageCompat.decodable(url)
+                chain.proceed(if (usable == url) chain.request() else chain.request().newBuilder().url(usable).build())
+            }
             .addNetworkInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()
