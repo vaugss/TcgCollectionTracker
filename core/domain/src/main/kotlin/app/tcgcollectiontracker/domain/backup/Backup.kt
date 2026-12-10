@@ -206,7 +206,7 @@ class BackupService(
             c.toCollection()
             for (e in c.entries) {
                 e.toOwned(c.id)
-                e.prices.forEach { it.toQuote() }
+                e.prices.forEach { it.toQuote(e.card.game) }
             }
         }
     }
@@ -279,13 +279,13 @@ class BackupService(
                 )
             )
             val prices = repository.entry(existing.id)?.prices.orEmpty()
-            for (quote in e.prices.map { it.toQuote() }) {
+            for (quote in e.prices.map { it.toQuote(e.card.game) }) {
                 val current = prices[quote.brokerId]
                 if (current == null || current.fetchedAt < quote.fetchedAt) repository.savePrice(existing.id, quote)
             }
         } else {
             repository.addCard(owned.copy(frontImagePath = photo(e.frontImage), backImagePath = photo(e.backImage)), e.card)
-            e.prices.forEach { repository.savePrice(e.id, it.toQuote()) }
+            e.prices.forEach { repository.savePrice(e.id, it.toQuote(e.card.game)) }
         }
         return owned.quantity
     }

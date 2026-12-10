@@ -62,6 +62,7 @@ data class EntryJson(
 
 @Serializable
 data class PriceJson(
+    /** The market the price is from ("tcgplayer", "cardmarket"); see [CollectionsJson.market]. */
     val broker: String,
     /** The price as a decimal ("12.34"). */
     val amount: String,
@@ -96,7 +97,7 @@ object CollectionsJson {
         addedAt = e.owned.addedAt.toString(),
         card = e.card.toSnapshot(),
         prices = e.prices.values.sortedBy { it.brokerId }.map { p ->
-            PriceJson(p.brokerId, BigDecimal.valueOf(p.price.amountMinor, 2).toPlainString(), p.price.currency,
+            PriceJson(market(p.brokerId), BigDecimal.valueOf(p.price.amountMinor, 2).toPlainString(), p.price.currency,
                 p.conditionSpecific, p.fetchedAt.toString(), p.url)
         },
         frontImage = e.owned.frontImagePath.takeIf { withPhotos },
@@ -111,8 +112,21 @@ object CollectionsJson {
         finish = finish, quantity = quantity, frontImagePath = front, backImagePath = back, addedAt = Instant.parse(addedAt),
     )
 
-    fun PriceJson.toQuote() = PriceQuote(
-        brokerId = broker,
+    /**
+     * The market a price is from, as files name it: the app's broker id without the database it
+     * reads prices from ("scryfall-tcgplayer" is "tcgplayer"), which files don't show.
+     */
+    fun market(brokerId: String) = brokerId.substringAfter('-')
+
+    /** Where the app reads each game's prices from, to turn a market back into a broker id. */
+    private val PRICE_DATABASE = mapOf(GameId.MTG to "scryfall", GameId.POKEMON to "tcgdex", GameId.LORCANA to "lorcast")
+
+    /** The broker id for a price of a [game] card; files made before markets were used hold the id itself. */
+    fun brokerId(broker: String, game: GameId) =
+        if ('-' in broker) broker else PRICE_DATABASE[game]?.let { "$it-$broker" } ?: broker
+
+    fun PriceJson.toQuote(game: GameId) = PriceQuote(
+        brokerId = brokerId(broker, game),
         price = requireNotNull(Money.parse(amount, currency)) { "Bad price $amount" },
         conditionSpecific = conditionSpecific,
         fetchedAt = Instant.parse(fetchedAt),
