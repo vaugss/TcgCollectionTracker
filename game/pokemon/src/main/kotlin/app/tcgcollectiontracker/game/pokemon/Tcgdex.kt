@@ -31,6 +31,19 @@ object Tcgdex {
     val PACING = PacedHttpClient.Pacing(gapMillis = 150, cooldownMillis = 45_000)
     internal val JSON = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
+    /**
+     * The code each set prints on its cards since Lost Origin (2022), for TCGdex's ids: TCGdex
+     * keeps these codes only in each set's own details. Sets newer than this list are looked up.
+     */
+    internal val PRINTED_CODES = mapOf(
+        "LOR" to "swsh11", "SIT" to "swsh12", "CRZ" to "swsh12.5", "SVP" to "svp", "SVE" to "sve",
+        "SVI" to "sv01", "PAL" to "sv02", "OBF" to "sv03", "MEW" to "sv03.5", "MFB" to "mfb", "PAR" to "sv04",
+        "PAF" to "sv04.5", "TEF" to "sv05", "TWM" to "sv06", "SFA" to "sv06.5", "SCR" to "sv07", "SSP" to "sv08",
+        "PRE" to "sv08.5", "JTG" to "sv09", "DRI" to "sv10", "BLK" to "sv10.5b", "WHT" to "sv10.5w",
+        "MEE" to "mee", "MEP" to "mep", "MEG" to "me01", "PFL" to "me02", "ASC" to "me02.5", "POR" to "me03",
+        "CRI" to "me04", "PBL" to "me05", "30C" to "30th", "DLR" to "me06",
+    )
+
     /** Pokémon TCG Pocket, the digital game: its cards are not on paper. */
     internal const val DIGITAL_SERIE = "tcgp"
 }
@@ -113,7 +126,7 @@ internal object TcgdexMapper {
             printingId = c.id,
             name = c.name,
             lang = Lang.EN,
-            setCode = c.set.id,
+            setCode = printedCode(c.set.id, set),
             setName = c.set.name,
             collectorNumber = c.localId,
             rarity = c.rarity?.takeIf { it != "None" },
@@ -122,6 +135,11 @@ internal object TcgdexMapper {
             attributes = attrs,
         )
     }
+
+    /** The set's code as printed on its cards ("MEW"), its online code for older sets, else TCGdex's id. */
+    fun printedCode(setId: String, set: TcgdexSet?): String = PRINTED_BY_ID[setId] ?: set?.tcgOnline ?: setId
+
+    private val PRINTED_BY_ID = Tcgdex.PRINTED_CODES.entries.associate { (code, id) -> id to code }
 
     /** Weakness or resistance as printed: "Fighting ×2", "Metal -30". */
     private fun typeValue(t: TcgdexCard.TypeValue) = listOfNotNull(t.type, t.value?.replace("x", "×")).joinToString(" ")
@@ -179,11 +197,22 @@ class TcgdexCardDataSource(private val http: PacedHttpClient) : CardDataSource {
         if (query.isBlank()) return CardPage(emptyList(), 0, false)
         // TCGdex matches the name as one string ("professor research" finds nothing): ask for the
         // longest word, then keep the cards whose name has every word, punctuation and accents aside.
-        val words = normalized(query).split(' ').filter { it.isNotBlank() }
-        if (words.isEmpty()) return CardPage(emptyList(), 0, false)
-        val all = find(words.maxBy { it.length }, exact = false).filter { c -> normalized(c.name).let { n -> words.all { it in n } } }
+        val all = matching(query)
         val from = (page - 1) * PAGE
         return CardPage(all.drop(from).take(PAGE), all.size, all.size > from + PAGE)
+    }
+
+    private suspend fun matching(query: String): List<Card> {
+        val words = normalized(query).split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptyList()
+        return find(words.maxBy { it.length }, exact = false).filter { c -> normalized(c.name).let { n -> words.all { it in n } } }
+    }
+
+    /** The card named exactly so ("Pikachu", not "Pikachu ex"), else the newest whose name has the words. */
+    override suspend fun fuzzyNamed(name: String): Card? {
+        val all = matching(name)
+        val n = normalized(name)
+        return all.firstOrNull { normalized(it.name) == n } ?: all.firstOrNull()
     }
 
     private suspend fun find(name: String, exact: Boolean): List<Card> {
@@ -213,9 +242,14 @@ class TcgdexCardDataSource(private val http: PacedHttpClient) : CardDataSource {
 
     private suspend fun setIdFor(code: String): String? {
         val sets = sets()
+        Tcgdex.PRINTED_CODES[code.uppercase()]?.takeIf { it in sets }?.let { return it }
         sets.values.firstOrNull { it.id.equals(code, true) || it.tcgOnline.equals(code, true) }?.let { return it.id }
-        // Scarlet & Violet sets print a code TCGdex keeps only in each set's own details.
-        for (s in sets.values.filter { it.tcgOnline == null && it.serie?.id != Tcgdex.DIGITAL_SERIE && (it.releaseDate ?: "") >= "2023" }) {
+        // Newer sets print a code TCGdex keeps only in each set's own details (a day's cache).
+        val known = Tcgdex.PRINTED_CODES.values.toSet()
+        val newer = sets.values
+            .filter { it.id !in known && it.tcgOnline == null && it.serie?.id != Tcgdex.DIGITAL_SERIE && (it.releaseDate ?: "") >= "2022-09" }
+            .sortedByDescending { it.releaseDate }
+        for (s in newer) {
             val details = http.get("en/sets/${s.id}")?.let { Tcgdex.JSON.decodeFromString<TcgdexSet>(it) }
             if (details?.abbreviation?.official.equals(code, true)) return s.id
         }

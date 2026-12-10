@@ -90,13 +90,16 @@ object PokemonRecognizerHints : CardRecognizerHints {
     override val artRegion = CardRecognizerHints.Region(0.08f, 0.10f, 0.93f, 0.47f)
 
     private const val LANGS = "EN|DE|FR|IT|ES|PT|JA|KO"
-    private val setLang = Regex("""\b([A-Z]{2,4})\s*($LANGS)\b""")
-    private val number = Regex("""\b([A-Z]{0,3}\d{1,3}[a-z]?)\s*/\s*([A-Z]{0,3}\d{1,3})\b""")
+    /** Regulation mark, set code, language: "G MEW EN", which OCR also reads as "GMEWEN". */
+    private val markSetLang = Regex("""\b[D-J] ?([A-Z]{3}) ?($LANGS)(?![A-Z])""")
+    private val setLang = Regex("""\b([A-Z]{3}) ($LANGS)\b""")
+    /** "025/165", "TG05/TG30"; what follows the set size is often misread ("165O"). */
+    private val number = Regex("""\b([A-Z]{0,3}[\dO]{1,3}[a-z]?)\s*/\s*[A-Z]{0,3}\d""")
 
     override fun parseInfoLine(text: String): CardRecognizerHints.InfoLine? {
-        val t = text.replace(Regex("""(?<=\d)O|O(?=\d)"""), "0")
-        val num = number.find(t)?.groupValues?.get(1)
-        val sl = setLang.findAll(t.uppercase()).lastOrNull { it.groupValues[1] !in LANGS.split('|') }
+        val num = number.find(text)?.groupValues?.get(1)?.let { n -> if (n.all { it.isDigit() || it == 'O' }) n.replace('O', '0') else n }
+        val upper = text.uppercase()
+        val sl = markSetLang.find(upper) ?: setLang.findAll(upper).lastOrNull { it.groupValues[1] !in LANGS.split('|') }
         if (num == null && sl == null) return null
         return CardRecognizerHints.InfoLine(
             setCode = sl?.groupValues?.get(1),

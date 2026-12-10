@@ -228,6 +228,21 @@ class CardRecognizerTest {
         assertFalse(r.needsReview)
     }
 
+    @Test fun `a card's printed name matches the longer name the app gives it`() = runTest {
+        // Flesh and Blood cards print no pitch color in the name; Lorcana prints the version on its own line.
+        val snatch = card("sn", "Snatch (Red)", "WTR", "167")
+        val elsa = card("el", "Elsa - Spirit of Winter", "WOE", "207")
+        for ((read, c) in listOf("Snatch" to snatch, "Elsa" to elsa)) {
+            val r = recognize(
+                line(read, 0.05f),
+                line("${c.collectorNumber}/264 R", 0.92f, right = 0.3f), line("${c.setCode} • EN", 0.95f, right = 0.3f),
+                source = FakeSource(listOf(snatch, elsa)),
+            )
+            assertEquals(c.printingId, r.best?.card?.printingId)
+            assertFalse(r.needsReview, read)
+        }
+    }
+
     @Test fun `text similarity forgives case, accents and small misreads`() {
         assertEquals(1.0, TextSimilarity.similarity("Jötun Grunt", "jotun grunt"))
         assertTrue(TextSimilarity.similarity("Sol Rinq", "Sol Ring") > 0.8)

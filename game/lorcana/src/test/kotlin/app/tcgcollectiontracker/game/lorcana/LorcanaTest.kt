@@ -89,6 +89,9 @@ class LorcanaTest {
         assertEquals("9", read.setCode); assertEquals("9", read.collectorNumber); assertEquals("en", read.langCode)
         val ocr = h.parseInfoLine("2O7/2O4 · EN · 1")!!
         assertEquals("1", ocr.setCode); assertEquals("207", ocr.collectorNumber); assertEquals("en", ocr.langCode)
+        // As OCR read a real card: dashes and a dot for the bullets, the artist in front.
+        val dashes = h.parseInfoLine(">Matthew Robert Davies 207/204 - EN.1")!!
+        assertEquals("207", dashes.collectorNumber); assertEquals("en", dashes.langCode); assertEquals("1", dashes.setCode)
         assertEquals("12", h.parseInfoLine("Aisha D. 12/204")!!.collectorNumber)
         assertNull(h.parseInfoLine("Disney Lorcana"))
     }

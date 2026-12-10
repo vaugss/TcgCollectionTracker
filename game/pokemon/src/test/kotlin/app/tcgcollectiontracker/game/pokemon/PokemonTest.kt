@@ -47,7 +47,7 @@ class PokemonTest {
         val card = src.byId("sv03.5-025")!!
         assertEquals(GameId.POKEMON, card.game)
         assertEquals("Pikachu", card.name)
-        assertEquals("sv03.5", card.setCode)
+        assertEquals("MEW", card.setCode, "as printed")
         assertEquals("151", card.setName)
         assertEquals("025", card.collectorNumber)
         assertEquals("Common", card.rarity)
@@ -70,6 +70,13 @@ class PokemonTest {
         assertEquals(setOf(Finish.FOIL), page.cards.first().finishes)
         assertEquals(2, page.total)
         assertEquals(false, page.hasMore)
+    }
+
+    @Test fun `the name read on a card finds that card before longer names`() = runTest {
+        // The oldest of the three becomes plain "Charizard"; newer "Charizard ex" cards come first in a search.
+        val (src, _) = source(cards = fixture("search_charizard_ex.json").replace("\"Charizard EX\"", "\"Charizard\""))
+        assertEquals("Charizard ex", src.search("charizard").cards.first().name)
+        assertEquals("g1-11", src.fuzzyNamed("Charizard")?.printingId)
     }
 
     @Test fun `search matches every word, without punctuation or accents`() = runTest {
@@ -116,6 +123,10 @@ class PokemonTest {
         val h = PokemonRecognizerHints
         val sv = h.parseInfoLine("G MEW EN 025/165")!!
         assertEquals("MEW", sv.setCode); assertEquals("025", sv.collectorNumber); assertEquals("en", sv.langCode)
+        // As OCR read a real card: no spaces, a letter after the set size, words around it.
+        val run = h.parseInfoLine("When it is angered, Illus. Naoyo Kimura GMEWEN 025/165O energy stored")!!
+        assertEquals("MEW", run.setCode); assertEquals("025", run.collectorNumber); assertEquals("en", run.langCode)
+        assertNull(h.parseInfoLine("When it is angered, then")?.setCode)
         val ocr = h.parseInfoLine("H SFA EN O38/O64")!!
         assertEquals("SFA", ocr.setCode); assertEquals("038", ocr.collectorNumber)
         val old = h.parseInfoLine("Illus. Ken Sugimori 4/102")!!

@@ -19,13 +19,15 @@ import kotlinx.coroutines.withContext
 
 /** Downloads printings' images (art and whole card) once and keeps them in the app's cache folder. */
 class CachedCardImageSource(context: Context, private val http: HttpClient) : CardImageSource {
-    private val dir = File(context.cacheDir, "art").apply { mkdirs() }
+    private val dir = File(context.cacheDir, "art")
 
     override suspend fun load(url: String): ScanImage? = withContext(Dispatchers.IO) {
         val file = File(dir, sha1(url) + ".jpg")
         if (!file.exists()) {
             val response = http.get(ImageCompat.decodable(url)) { header(HttpHeaders.UserAgent, "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)") }
             if (!response.status.isSuccess()) return@withContext null
+            // Android empties cache folders when storage runs low, even while the app runs.
+            dir.mkdirs()
             val tmp = File(dir, file.name + ".part")
             tmp.writeBytes(response.readRawBytes())
             tmp.renameTo(file)

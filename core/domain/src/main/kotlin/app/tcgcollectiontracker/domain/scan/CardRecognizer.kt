@@ -157,8 +157,15 @@ class CardRecognizer(
      * How close [name] is to the card's name, English or printed: to the whole name or to one of
      * its faces, as a card with two names (split, adventure, flip, double-faced) may show either.
      */
+    /**
+     * How well [name] matches the card's name, or the part of it a card prints as its name: one
+     * face of a double-faced card ("A // B"), the name without the pitch Flesh and Blood names
+     * add ("Snatch (Red)"), or a Lorcana character without its version, which is printed on a
+     * line of its own ("Elsa - Spirit of Winter").
+     */
     private fun nameScore(name: String, card: Card) = listOfNotNull(card.name, card.printedName)
-        .flatMap { full -> listOf(full) + full.split(" // ") }
+        .flatMap { full -> listOf(full, full.substringBefore(" ("), full.substringBefore(" - ")) + full.split(" // ") }
+        .distinct()
         .maxOf { TextSimilarity.similarity(name, it) }
 
     internal fun score(card: Card, read: Read): Double {

@@ -267,6 +267,16 @@ class FabCardDataSource(
         return CardPage(all.drop(from).take(PAGE), all.size, all.size > from + PAGE)
     }
 
+    /**
+     * The card named exactly so, whatever its pitch ("Snatch" finds "Snatch (Red)" before
+     * "Snatch Away"), else the newest whose name has the words.
+     */
+    override suspend fun fuzzyNamed(name: String): Card? {
+        val n = normalized(name)
+        val all = search(name).cards
+        return all.firstOrNull { normalized(it.name.substringBefore(" (")) == n } ?: all.firstOrNull()
+    }
+
     /** The code printed bottom left, "WTR159": the plain printing before alternate arts. */
     override suspend fun byPrinting(setCode: String, collectorNumber: String, lang: Lang?): Card? {
         val number = collectorNumber.trim().trimStart('0').padStart(3, '0')

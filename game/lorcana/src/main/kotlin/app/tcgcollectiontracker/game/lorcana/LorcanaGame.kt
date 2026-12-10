@@ -77,13 +77,14 @@ object LorcanaRecognizerHints : CardRecognizerHints {
     override val infoLineRegion = CardRecognizerHints.Region(0.02f, 0.955f, 0.40f, 0.995f)
     override val artRegion = CardRecognizerHints.Region(0.04f, 0.03f, 0.96f, 0.52f)
 
-    private val info = Regex("""\b0*(\d{1,3}[a-z]?)\s*/\s*[A-Z0-9]{1,4}\s*[•·.*]?\s*([A-Z]{2})\s*[•·.*]?\s*([A-Z0-9]{1,4})\b""")
+    /** "9/204 • EN • 9"; OCR reads the dots as "·", ".", "*" or "-" too. */
+    private val info = Regex("""\b0*(\d{1,3}[a-z]?)\s*/\s*[A-Z0-9]{1,4}\s*[•·.*\-–]?\s*([A-Z]{2})\s*[•·.*\-–]?\s*([A-Z0-9]{1,4})\b""")
     private val numberOnly = Regex("""\b0*(\d{1,3}[a-z]?)\s*/\s*\d{1,3}\b""")
 
     override fun parseInfoLine(text: String): CardRecognizerHints.InfoLine? {
         val t = text.replace('O', '0').let { fixed ->
             // Only digits were meant to become zeros: put letters back in the language code.
-            Regex("""([•·.*]\s*)([A-Z0-9]{2})(\s*[•·.*])""").replace(fixed) { m ->
+            Regex("""([•·.*\-–]\s*)([A-Z0-9]{2})(\s*[•·.*\-–])""").replace(fixed) { m ->
                 m.groupValues[1] + m.groupValues[2].replace('0', 'O') + m.groupValues[3]
             }
         }

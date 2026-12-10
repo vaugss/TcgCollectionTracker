@@ -97,6 +97,12 @@ class FabTest {
         assertEquals(strike.size, src.printingsOf("Enlightened Strike (Red)").size)
     }
 
+    @Test fun `the name read on a card finds it whatever its pitch`() = runTest {
+        val src = source(tempDir()).first
+        assertTrue(src.fuzzyNamed("Snatch")!!.name.startsWith("Snatch ("))
+        assertEquals("Enlightened Strike (Red)", src.fuzzyNamed("Enlightened Strike")!!.name)
+    }
+
     @Test fun `finds the printing by its code, the plain one first`() = runTest {
         val src = source(tempDir()).first
         assertEquals("MST095-N", src.byPrinting("MST", "95")!!.printingId)

@@ -83,17 +83,29 @@ class HashArtMatcher(
     override suspend fun rerank(image: ScanImage, hints: CardRecognizerHints, result: RecognitionResult): RecognitionResult {
         val region = hints.artRegion ?: return result
         if (result.candidates.isEmpty()) return result
+        // Name, set and number all read and no other printing ties: pictures would not change
+        // the pick (see needsReview below), so none are downloaded.
+        val (first, runnerUp) = result.candidates.let { it[0] to it.getOrNull(1) }
+        if (first.textScore >= CardRecognizer.EXACT_TEXT && (runnerUp == null || runnerUp.textScore < first.textScore - 0.001)) {
+            return result.copy(needsReview = false)
+        }
         val scans = scanHashes(image, region)
+        // The art image where the source has one (Scryfall); else the small card image, cropped
+        // where the game prints its art, as the scan is.
         val arts = result.candidates
-            .mapNotNull { c -> c.card.images.artCrop?.let { url -> artKey(c) to url } }
+            .mapNotNull { c ->
+                c.card.images.artCrop?.let { url -> Triple(artKey(c), url, false) }
+                    ?: c.card.images.small?.let { url -> Triple(artKey(c), url, true) }
+            }
             .distinctBy { it.first }
             .take(maxArts)
         val gate = Semaphore(parallel)
         val distances: Map<String, Int> = coroutineScope {
-            arts.map { (key, url) ->
+            arts.map { (key, url, wholeCard) ->
                 async {
-                    gate.withPermit { runCatching { images.load(url)?.let(::variants) }.getOrNull() }
-                        ?.let { hashes -> key to distance(scans, hashes) }
+                    gate.withPermit {
+                        runCatching { images.load(url)?.let { if (wholeCard) scanHashes(it, region) else variants(it) } }.getOrNull()
+                    }?.let { hashes -> key to distance(scans, hashes) }
                 }
             }.awaitAll().filterNotNull().toMap()
         }
