@@ -73,7 +73,7 @@ fun EditCardScreen(onDone: () -> Unit, vm: EditCardViewModel = hiltViewModel()) 
             }
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    CopyOptionsEditor(options, card.finishes, vm::setOptions)
+                    CopyOptionsEditor(options, card.finishes, card.game, vm::setOptions)
                     SectionLabel(R.string.wrong_card)
                     OutlinedTextField(
                         value = query,

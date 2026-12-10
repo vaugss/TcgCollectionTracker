@@ -4,6 +4,7 @@ import app.tcgcollectiontracker.domain.card.CardDataSource
 import app.tcgcollectiontracker.domain.game.AttributeDef
 import app.tcgcollectiontracker.domain.game.CardGame
 import app.tcgcollectiontracker.domain.game.CardRecognizerHints
+import app.tcgcollectiontracker.domain.game.WebLink
 import app.tcgcollectiontracker.domain.model.AttrValue
 import app.tcgcollectiontracker.domain.model.Card
 import app.tcgcollectiontracker.domain.model.GameId
@@ -44,6 +45,13 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
 
     /** Cards saved before the type line was split only have type_line; derive the parts from it. */
     override fun symbolImageUrl(token: String): String? = MtgSymbols.imageUrl(token)
+
+    override val priceSource = "Scryfall"
+
+    override fun webPage(card: Card) = WebLink(
+        "Scryfall",
+        "https://scryfall.com/card/${card.setCode.lowercase()}/${java.net.URLEncoder.encode(card.collectorNumber, "UTF-8")}",
+    )
 
     override fun displayAttributes(card: Card): Map<String, AttrValue> {
         if (MtgAttributes.CARD_TYPES in card.attributes) return card.attributes

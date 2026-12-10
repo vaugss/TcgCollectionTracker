@@ -17,6 +17,8 @@ import app.tcgcollectiontracker.Routes
 import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.game.AttributeDef
 import app.tcgcollectiontracker.domain.game.CardGameRegistry
+import app.tcgcollectiontracker.domain.game.SymbolBadge
+import app.tcgcollectiontracker.domain.game.WebLink
 import app.tcgcollectiontracker.domain.model.AttrValue
 import app.tcgcollectiontracker.domain.model.CardCollection
 import app.tcgcollectiontracker.domain.model.CollectionEntry
@@ -84,6 +86,18 @@ class CollectionViewModel @Inject constructor(
     /** Image for a {symbol} in [entry]'s card text, or null to show it as text. */
     fun symbolUrl(entry: CollectionEntry, token: String): String? =
         entry.card.game.takeIf(games::isSupported)?.let { games[it].symbolImageUrl(token) }
+
+    /** A disc to draw for a {symbol} that has no image (Lorcana's lore, a Pokémon energy). */
+    fun symbolBadge(entry: CollectionEntry, token: String): SymbolBadge? =
+        entry.card.game.takeIf(games::isSupported)?.let { games[it].symbolBadge(token) }
+
+    /** Who [entry]'s game's prices come from, or null when the game has none. */
+    fun priceSource(entry: CollectionEntry): String? =
+        entry.card.game.takeIf(games::isSupported)?.let { games[it].priceSource }
+
+    /** The card's page on a site players use for its game. */
+    fun webPage(entry: CollectionEntry): WebLink? =
+        entry.card.game.takeIf(games::isSupported)?.let { games[it].webPage(entry.card) }
 
     /** The card's first symbol field (Magic: the mana cost), shown next to the name in the list. */
     fun headlineSymbols(entry: CollectionEntry): String? {

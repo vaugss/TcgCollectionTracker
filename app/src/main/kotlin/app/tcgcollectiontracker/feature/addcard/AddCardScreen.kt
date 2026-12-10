@@ -120,7 +120,7 @@ fun ConfirmAddDialog(
                 Text(card.printedName ?: card.name, style = MaterialTheme.typography.titleMedium)
                 Text("${card.setName} (${card.setCode}) #${card.collectorNumber}", style = MaterialTheme.typography.bodySmall)
 
-                CopyOptionsEditor(options, card.finishes) { options = it }
+                CopyOptionsEditor(options, card.finishes, card.game) { options = it }
             }
         },
         confirmButton = {

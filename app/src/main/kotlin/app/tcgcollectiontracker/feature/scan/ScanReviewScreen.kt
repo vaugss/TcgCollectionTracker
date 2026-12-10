@@ -88,7 +88,7 @@ fun ScanReviewScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            "${row.options.condition.code} · ${row.options.language.code.uppercase()} · ${stringResource(finishLabel(row.options.finish))}",
+                            "${row.options.condition.code} · ${row.options.language.code.uppercase()} · ${stringResource(finishLabel(row.options.finish, row.card.game))}",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

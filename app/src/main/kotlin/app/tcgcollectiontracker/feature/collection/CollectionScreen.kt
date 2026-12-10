@@ -47,6 +47,8 @@ import app.tcgcollectiontracker.ui.components.CardRow
 import app.tcgcollectiontracker.ui.components.FlipCard
 import app.tcgcollectiontracker.ui.components.SymbolTextView
 import app.tcgcollectiontracker.ui.components.SymbolParagraph
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.ui.platform.LocalUriHandler
 import app.tcgcollectiontracker.feature.rememberSymbolNames
 import app.tcgcollectiontracker.ui.components.format
 import app.tcgcollectiontracker.ui.theme.VaultColors
@@ -238,7 +240,7 @@ private fun CardDetailSheet(
             DetailLine(stringResource(R.string.edition), "${entry.card.setName} (${entry.card.setCode}) #${entry.card.collectorNumber}")
             DetailLine(stringResource(R.string.condition), entry.owned.condition.code)
             DetailLine(stringResource(R.string.language), entry.owned.language.code.uppercase())
-            DetailLine(stringResource(R.string.finish), stringResource(finishLabel(entry.owned.finish)))
+            DetailLine(stringResource(R.string.finish), stringResource(finishLabel(entry.owned.finish, entry.card.game)))
             var confirmRemove by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.quantity), Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -259,7 +261,7 @@ private fun CardDetailSheet(
             vm.priceLines(entry).forEach { (source, price) -> DetailLine(source, price) }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
-            val names = rememberSymbolNames()
+            val names = rememberSymbolNames(entry.card.game)
             vm.details(entry).forEach { (def, value) ->
                 val label = attributeLabel(def.labelKey)?.let { stringResource(it) } ?: def.key
                 if (def.renderAsSymbols) {
@@ -281,6 +283,7 @@ private fun CardDetailSheet(
                             symbolUrl = { vm.symbolUrl(entry, it) },
                             symbolName = names,
                             modifier = Modifier.weight(1f),
+                            symbolBadge = { vm.symbolBadge(entry, it) },
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -289,8 +292,19 @@ private fun CardDetailSheet(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.prices_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
+            vm.priceSource(entry)?.let { source ->
+                Text(stringResource(R.string.prices_note, source), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+            }
+            vm.webPage(entry)?.let { page ->
+                val uriHandler = LocalUriHandler.current
+                TextButton(onClick = { runCatching { uriHandler.openUri(page.url) } }) {
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.open_on_site, page.siteName))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = onEdit) {
                     Icon(Icons.Default.Edit, null, Modifier.size(18.dp))

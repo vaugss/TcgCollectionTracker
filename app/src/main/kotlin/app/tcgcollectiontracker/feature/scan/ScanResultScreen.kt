@@ -188,7 +188,7 @@ fun ScanConfirmDialog(
                     PrintingCarousel(alternatives, card.printingId, onPick, Modifier.fillMaxWidth())
                 }
                 TextButton(onClick = onSearch, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.wrong_card)) }
-                CopyOptionsEditor(options, card.finishes) { options = it }
+                CopyOptionsEditor(options, card.finishes, card.game) { options = it }
                 if (error) Text(stringResource(R.string.save_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },

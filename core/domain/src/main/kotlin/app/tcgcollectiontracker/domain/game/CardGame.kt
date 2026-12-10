@@ -25,7 +25,21 @@ interface CardGame {
      * or null to show the token as text.
      */
     fun symbolImageUrl(token: String): String? = null
+
+    /** A symbol with no image drawn as a small colored disc with a letter (Lorcana's lore, a Pokémon energy). */
+    fun symbolBadge(token: String): SymbolBadge? = null
+
+    /** Where this game's prices come from, named under them ("Scryfall"); null when it has none. */
+    val priceSource: String? get() = null
+
+    /** The card's page on a website players use for this game, for an "Open on …" link. */
+    fun webPage(card: Card): WebLink? = null
 }
+
+data class WebLink(val siteName: String, val url: String)
+
+/** [label] on a disc of [color] (0xAARRGGBB), in [textColor]. */
+data class SymbolBadge(val label: String, val color: Long, val textColor: Long = 0xFFFFFFFF)
 
 data class AttributeDef(
     val key: String,

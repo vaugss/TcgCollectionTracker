@@ -40,10 +40,12 @@ class ScryfallPriceBroker(
                 Finish.NONFOIL -> p.usd
                 Finish.FOIL -> p.usdFoil
                 Finish.ETCHED -> p.usdEtched
+                else -> null // other games' finishes
             }
             Market.CARDMARKET_EUR -> when (finish) {
                 Finish.NONFOIL -> p.eur
                 Finish.FOIL, Finish.ETCHED -> p.eurFoil
+                else -> null
             }
         }
         val money = Money.parse(raw, currency) ?: return null
