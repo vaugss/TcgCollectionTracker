@@ -32,6 +32,16 @@
     <string name="card_back_missing">Aucune photo du dos enregistrée</string>
     <string name="prices_note">Prix near-mint quotidiens de Scryfall</string>
     <string name="delete_collection">Supprimer la collection</string>
+    <string name="delete_collection_title">Supprimer « %1$s » ?</string>
+    <plurals name="delete_collection_text">
+        <item quantity="one">Cela supprime %1$d carte et ses photos scannées. Cette action est irréversible.</item>
+        <item quantity="other">Cela supprime %1$d cartes et leurs photos scannées. Cette action est irréversible.</item>
+    </plurals>
+    <string name="delete">Supprimer</string>
+    <string name="more_options">Plus d\'options</string>
+    <string name="export_csv">Exporter en CSV</string>
+    <string name="export_done">Collection exportée</string>
+    <string name="export_failed">Impossible d\'exporter la collection</string>
     <string name="back">Retour</string>
     <string name="finish_nonfoil">Non foil</string>
     <string name="finish_foil">Foil</string>

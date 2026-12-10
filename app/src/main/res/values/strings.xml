@@ -33,6 +33,16 @@
     <string name="card_back_missing">No back photo stored</string>
     <string name="prices_note">Daily near-mint prices from Scryfall</string>
     <string name="delete_collection">Delete collection</string>
+    <string name="delete_collection_title">Delete “%1$s”?</string>
+    <plurals name="delete_collection_text">
+        <item quantity="one">This removes its %1$d card and their scan photos. This can\'t be undone.</item>
+        <item quantity="other">This removes its %1$d cards and their scan photos. This can\'t be undone.</item>
+    </plurals>
+    <string name="delete">Delete</string>
+    <string name="more_options">More options</string>
+    <string name="export_csv">Export to CSV</string>
+    <string name="export_done">Collection exported</string>
+    <string name="export_failed">Could not export the collection</string>
     <string name="back">Back</string>
     <string name="finish_nonfoil">Non-foil</string>
     <string name="finish_foil">Foil</string>

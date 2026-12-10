@@ -1,5 +1,13 @@
 package app.cardvault.feature.collection
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.platform.LocalContext
+import app.cardvault.feature.collections.DeleteCollectionDialog
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,6 +60,19 @@ fun CollectionScreen(
         if (updatedText != null) { snackbar.showSnackbar(updatedText); vm.consumeRefreshMessage() }
     }
 
+    var menu by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val exported = stringResource(R.string.export_done)
+    val exportFailed = stringResource(R.string.export_failed)
+    // The system file picker decides where the CSV goes.
+    val exportTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) vm.export({ context.contentResolver.openOutputStream(uri) }) { ok ->
+            scope.launch { snackbar.showSnackbar(if (ok) exported else exportFailed) }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -66,6 +87,23 @@ fun CollectionScreen(
                     } else if (broker != null) {
                         IconButton(onClick = { vm.refresh(broker.id) }) {
                             Icon(Icons.Default.Refresh, stringResource(R.string.refresh_prices))
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more_options)) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.export_csv)) },
+                                leadingIcon = { Icon(Icons.Default.FileDownload, null) },
+                                enabled = state.collection != null,
+                                onClick = { menu = false; exportTo.launch(vm.exportFileName()) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete_collection)) },
+                                leadingIcon = { Icon(Icons.Default.Delete, null) },
+                                enabled = state.collection != null,
+                                onClick = { menu = false; confirmDelete = true },
+                            )
                         }
                     }
                 },
@@ -112,6 +150,16 @@ fun CollectionScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             }
         }
+    }
+
+    val collection = state.collection
+    if (confirmDelete && collection != null) {
+        DeleteCollectionDialog(
+            collection.name,
+            state.summary?.cardCount ?: 0,
+            onConfirm = { confirmDelete = false; vm.delete(onDone = onBack) },
+            onDismiss = { confirmDelete = false },
+        )
     }
 
     selected?.let { entry ->

@@ -32,6 +32,16 @@
     <string name="card_back_missing">Nenhuma foto do verso salva</string>
     <string name="prices_note">Preços diários near-mint do Scryfall</string>
     <string name="delete_collection">Excluir coleção</string>
+    <string name="delete_collection_title">Excluir “%1$s”?</string>
+    <plurals name="delete_collection_text">
+        <item quantity="one">Isso remove %1$d carta e as fotos escaneadas dela. Não é possível desfazer.</item>
+        <item quantity="other">Isso remove %1$d cartas e as fotos escaneadas delas. Não é possível desfazer.</item>
+    </plurals>
+    <string name="delete">Excluir</string>
+    <string name="more_options">Mais opções</string>
+    <string name="export_csv">Exportar para CSV</string>
+    <string name="export_done">Coleção exportada</string>
+    <string name="export_failed">Não foi possível exportar a coleção</string>
     <string name="back">Voltar</string>
     <string name="finish_nonfoil">Normal</string>
     <string name="finish_foil">Foil</string>

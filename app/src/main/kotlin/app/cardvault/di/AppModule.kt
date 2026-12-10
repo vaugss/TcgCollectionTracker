@@ -1,5 +1,7 @@
 package app.cardvault.di
 
+import app.cardvault.domain.usecase.DeleteCollection
+import app.cardvault.domain.export.CsvExporter
 import android.content.Context
 import app.cardvault.BuildConfig
 import app.cardvault.data.FileImageStore
@@ -94,6 +96,12 @@ object AppModule {
 
     @Provides
     fun editCard(repo: CollectionRepository) = EditOwnedCard(repo)
+
+    @Provides
+    fun deleteCollection(repo: CollectionRepository, images: ImageStore) = DeleteCollection(repo, images)
+
+    @Provides
+    fun csvExporter(repo: CollectionRepository, games: CardGameRegistry) = CsvExporter(repo, games)
 
     @Provides
     fun refreshPrices(repo: CollectionRepository, brokers: List<@JvmSuppressWildcards PriceBroker>) =
