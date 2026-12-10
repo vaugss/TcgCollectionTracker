@@ -3,14 +3,8 @@ package app.cardvault.feature.scan
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-enum class ScanMode { SINGLE, BINDER }
-
-/** Pockets on a binder page, [cols] across and [rows] down. */
-enum class BinderGrid(val cols: Int, val rows: Int) {
-    G2X2(2, 2), G3X3(3, 3), G4X3(4, 3);
-
-    val label: String get() = "${cols}×$rows"
-}
+/** Single: one card, front and back, added straight away. Continuous: one card after another. */
+enum class ScanMode { SINGLE, CONTINUOUS }
 
 /** A rectangle in pixels. */
 data class Box(val left: Float, val top: Float, val right: Float, val bottom: Float) {
@@ -21,12 +15,6 @@ data class Box(val left: Float, val top: Float, val right: Float, val bottom: Fl
 object ScanGeometry {
     /** Card proportions (63 × 88 mm), the same for Magic, Pokémon, Lorcana and Flesh and Blood. */
     const val CARD_ASPECT = 63f / 88f
-
-    /** Width / height of the guide: one card, or a page of [grid] cards. */
-    fun guideAspect(mode: ScanMode, grid: BinderGrid): Float = when (mode) {
-        ScanMode.SINGLE -> CARD_ASPECT
-        ScanMode.BINDER -> grid.cols * 63f / (grid.rows * 88f)
-    }
 
     /**
      * The guide rectangle in a view of [viewW] × [viewH]: as large as fits in 86% of the width
@@ -61,19 +49,6 @@ object ScanGeometry {
         return Box(box.left - dx, box.top - dy, box.right + dx, box.bottom + dy)
     }
 
-    /** Splits a page of [width] × [height] pixels into the pockets of [grid], row by row. */
-    fun pockets(width: Int, height: Int, grid: BinderGrid): List<IntBox> = buildList {
-        for (r in 0 until grid.rows) for (c in 0 until grid.cols) {
-            add(
-                IntBox(
-                    left = c * width / grid.cols,
-                    top = r * height / grid.rows,
-                    right = (c + 1) * width / grid.cols,
-                    bottom = (r + 1) * height / grid.rows,
-                )
-            )
-        }
-    }
 }
 
 data class IntBox(val left: Int, val top: Int, val right: Int, val bottom: Int) {

@@ -69,10 +69,34 @@
     <string name="remove_confirm_text">%1$s wird aus der Sammlung entfernt.</string>
     <string name="scan">Scannen</string>
     <string name="scan_single">Einzeln</string>
-    <string name="scan_binder">Ordner</string>
+    <string name="scan_continuous">Fortlaufend</string>
+    <string name="scan_hint_next">Eine Karte in den Rahmen legen und fotografieren</string>
+    <plurals name="scan_session_count">
+        <item quantity="one">%1$d Karte gescannt</item>
+        <item quantity="other">%1$d Karten gescannt</item>
+    </plurals>
+    <string name="scan_finish">Fertig</string>
+    <string name="scan_continue">Weiter</string>
+    <string name="scan_discard">Verwerfen</string>
+    <string name="scan_found_title">Karte gefunden</string>
+    <string name="scan_already_scanned">Schon gescannt: Anzahl wird %1$d</string>
+    <string name="scan_in_list">%1$s: %2$d in der Liste</string>
+    <string name="scan_will_merge">Gleich wie eine andere Karte der Liste: sie werden zu einer, Anzahl %1$d</string>
+    <string name="scan_review_title">Gescannte Karten prüfen</string>
+    <string name="scan_more">Weiter scannen</string>
+    <plurals name="scan_add_to_collection">
+        <item quantity="one">%1$d Karte hinzufügen</item>
+        <item quantity="other">%1$d Karten hinzufügen</item>
+    </plurals>
+    <string name="scan_session_empty">Keine Karten in der Liste</string>
+    <string name="scan_leave_title">Gescannte Karten verwerfen?</string>
+    <plurals name="scan_leave_text">
+        <item quantity="one">%1$d Karte ist noch nicht in der Sammlung.</item>
+        <item quantity="other">%1$d Karten sind noch nicht in der Sammlung.</item>
+    </plurals>
+    <string name="scan_search">Nach Namen suchen</string>
     <string name="scan_hint_front">Vorderseite der Karte in den Rahmen legen</string>
     <string name="scan_hint_back">Jetzt die Rückseite (optional)</string>
-    <string name="scan_hint_binder">Ordnerseite in den Rahmen legen</string>
     <string name="skip">Überspringen</string>
     <string name="retake">Neu aufnehmen</string>
     <string name="scan_from_gallery">Bild wählen (Debug)</string>
@@ -81,18 +105,11 @@
     <string name="allow_camera">Kamera erlauben</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="scan_reading">Karte wird gelesen…</string>
-    <string name="scan_looking_up">Karte %1$d von %2$d wird gesucht…</string>
     <string name="scan_read_label">Aus dem Scan gelesen</string>
     <string name="scan_no_match">Keine passende Karte gefunden. Foto wiederholen oder nach Namen suchen.</string>
     <string name="scan_needs_review">Bitte prüfen</string>
-    <string name="scan_review_page">Seite prüfen</string>
-    <string name="scan_add_all">%1$d hinzufügen</string>
     <string name="scan_added">%1$d Karten hinzugefügt</string>
-    <string name="scan_empty_pocket">Leere Tasche</string>
-    <string name="scan_unreadable">Karte nicht lesbar</string>
     <string name="change">Ändern</string>
-    <string name="scan_drop">Weglassen</string>
-    <string name="scan_keep">Behalten</string>
     <string name="scan_pick_match">Welche Karte ist das?</string>
     <string name="scan_your_scan">Dein Scan</string>
     <string name="scan_match">Treffer</string>

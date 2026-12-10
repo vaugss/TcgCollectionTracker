@@ -70,10 +70,34 @@
     <string name="remove_confirm_text">This removes %1$s from the collection.</string>
     <string name="scan">Scan</string>
     <string name="scan_single">Single</string>
-    <string name="scan_binder">Binder</string>
+    <string name="scan_continuous">Continuous</string>
+    <string name="scan_hint_next">Fit one card in the frame and take the photo</string>
+    <plurals name="scan_session_count">
+        <item quantity="one">%1$d card scanned</item>
+        <item quantity="other">%1$d cards scanned</item>
+    </plurals>
+    <string name="scan_finish">Finish scan</string>
+    <string name="scan_continue">Continue</string>
+    <string name="scan_discard">Discard</string>
+    <string name="scan_found_title">Card found</string>
+    <string name="scan_already_scanned">Already scanned: the quantity becomes %1$d</string>
+    <string name="scan_in_list">%1$s: %2$d in the list</string>
+    <string name="scan_will_merge">Same as another card in the list: they become one, quantity %1$d</string>
+    <string name="scan_review_title">Review scanned cards</string>
+    <string name="scan_more">Scan more</string>
+    <plurals name="scan_add_to_collection">
+        <item quantity="one">Add %1$d card</item>
+        <item quantity="other">Add %1$d cards</item>
+    </plurals>
+    <string name="scan_session_empty">No cards in the list</string>
+    <string name="scan_leave_title">Discard the scanned cards?</string>
+    <plurals name="scan_leave_text">
+        <item quantity="one">%1$d card hasn\'t been added to the collection yet.</item>
+        <item quantity="other">%1$d cards haven\'t been added to the collection yet.</item>
+    </plurals>
+    <string name="scan_search">Search by name</string>
     <string name="scan_hint_front">Fit the front of the card in the frame</string>
     <string name="scan_hint_back">Now the back of the card (optional)</string>
-    <string name="scan_hint_binder">Fit the binder page in the frame</string>
     <string name="skip">Skip</string>
     <string name="retake">Retake</string>
     <string name="scan_from_gallery">Pick an image (debug)</string>
@@ -82,18 +106,11 @@
     <string name="allow_camera">Allow camera</string>
     <string name="open_settings">Open settings</string>
     <string name="scan_reading">Reading the card…</string>
-    <string name="scan_looking_up">Looking up card %1$d of %2$d…</string>
     <string name="scan_read_label">Read from the scan</string>
     <string name="scan_no_match">No matching card found. Retake the photo or search by name.</string>
     <string name="scan_needs_review">Check this match</string>
-    <string name="scan_review_page">Review page</string>
-    <string name="scan_add_all">Add %1$d</string>
     <string name="scan_added">Added %1$d cards</string>
-    <string name="scan_empty_pocket">Empty pocket</string>
-    <string name="scan_unreadable">Couldn’t read this card</string>
     <string name="change">Change</string>
-    <string name="scan_drop">Leave out</string>
-    <string name="scan_keep">Keep</string>
     <string name="scan_pick_match">Which card is this?</string>
     <string name="scan_your_scan">Your scan</string>
     <string name="scan_match">Match</string>

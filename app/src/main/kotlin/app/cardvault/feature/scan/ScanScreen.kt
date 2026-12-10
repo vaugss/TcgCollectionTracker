@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -62,7 +64,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cardvault.BuildConfig
 import app.cardvault.R
-import app.cardvault.feature.ChipRow
 import app.cardvault.feature.scan.ScanViewModel.Side
 import app.cardvault.feature.scan.ScanViewModel.Stage
 import kotlinx.coroutines.Dispatchers
@@ -74,30 +75,80 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    // Cards scanned in continuous mode aren't in the collection until the review adds them:
+    // leaving (or switching mode) asks first.
+    var confirmLeave by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun guarded(action: () -> Unit) {
+        if (state.session.cards.isEmpty()) action() else confirmLeave = action
+    }
+    val leave = { guarded(onBack) }
+    BackHandler(enabled = state.session.cards.isNotEmpty()) { leave() }
+
     when (val stage = state.stage) {
-        is Stage.Camera -> CameraPermissionGate(onBack) { CameraStage(state, stage.side, vm, onBack) }
-        is Stage.Recognizing -> RecognizingScreen(stage.front, onBack)
+        is Stage.Camera -> CameraPermissionGate(leave) {
+            CameraStage(state, stage.side, vm, onBack = leave, onMode = { m -> if (m != state.mode) guarded { vm.setMode(m) } })
+        }
+        is Stage.Recognizing -> RecognizingScreen(stage.front, leave)
         is Stage.SingleResult -> {
-            ScanResultScreen(stage.front, stage.result, onPick = vm::selectSingle, onRetake = vm::retake, onBack = onBack)
+            ScanResultScreen(
+                stage.front, stage.result,
+                onPick = vm::selectSingle,
+                onRetake = vm::retake,
+                onSearch = { vm.startChange(ScanViewModel.SINGLE) },
+                onBack = leave,
+            )
             val card = stage.selected
             if (card != null && state.changing == null) {
-                ScanConfirmDialog(
-                    front = stage.front,
-                    back = stage.back,
-                    card = card,
-                    alternatives = stage.alternatives,
-                    needsReview = stage.result?.needsReview == true && card.printingId == stage.result.best?.card?.printingId,
-                    saving = stage.saving,
-                    error = stage.error,
-                    onPick = vm::selectSingle,
-                    onSearch = { vm.startChange(ScanViewModel.SINGLE) },
-                    onConfirm = { options ->
-                        vm.addSingle(options) { added ->
-                            Toast.makeText(context, resources.getString(R.string.scan_added_one, added.printedName ?: added.name), Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    onDismiss = { vm.selectSingle(null) },
-                )
+                val needsReview = stage.result?.needsReview == true && card.printingId == stage.result.best?.card?.printingId
+                if (state.mode == ScanMode.CONTINUOUS) {
+                    ScanConfirmDialog(
+                        front = stage.front,
+                        back = null,
+                        card = card,
+                        alternatives = stage.alternatives,
+                        needsReview = needsReview,
+                        error = false,
+                        onPick = vm::selectSingle,
+                        onSearch = { vm.startChange(ScanViewModel.SINGLE) },
+                        onDismiss = { vm.selectSingle(null) },
+                        title = stringResource(R.string.scan_found_title),
+                        note = { options ->
+                            state.session.quantityOf(card, options)?.let { had ->
+                                resources.getString(R.string.scan_already_scanned, had + options.quantity)
+                            }
+                        },
+                        confirmButton = { options ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { vm.keep(options, finish = true) {} }) { Text(stringResource(R.string.scan_finish)) }
+                                Button(onClick = {
+                                    vm.keep(options, finish = false) { row ->
+                                        toast(resources.getString(R.string.scan_in_list, row.card.printedName ?: row.card.name, row.options.quantity))
+                                    }
+                                }) { Text(stringResource(R.string.scan_continue)) }
+                            }
+                        },
+                        dismissButton = { TextButton(onClick = vm::retake) { Text(stringResource(R.string.scan_discard)) } },
+                    )
+                } else {
+                    ScanConfirmDialog(
+                        front = stage.front,
+                        back = stage.back,
+                        card = card,
+                        alternatives = stage.alternatives,
+                        needsReview = needsReview,
+                        error = stage.error,
+                        onPick = vm::selectSingle,
+                        onSearch = { vm.startChange(ScanViewModel.SINGLE) },
+                        onDismiss = { vm.selectSingle(null) },
+                        confirmButton = { options ->
+                            Button(onClick = {
+                                vm.addSingle(options) { added -> toast(resources.getString(R.string.scan_added_one, added.printedName ?: added.name)) }
+                            }, enabled = !stage.saving) { Text(stringResource(R.string.add)) }
+                        },
+                    )
+                }
             }
             if (state.changing == ScanViewModel.SINGLE) {
                 val query by vm.query.collectAsStateWithLifecycle()
@@ -114,36 +165,76 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
                 )
             }
         }
-        is Stage.Binder -> {
-            BinderReviewScreen(
+        is Stage.Review -> {
+            ScanReviewScreen(
                 stage,
-                onChange = vm::startChange,
-                onToggleDrop = vm::toggleDrop,
+                state.session,
+                onOpen = vm::edit,
+                onScanMore = vm::scanMore,
                 onAddAll = {
-                    vm.addAll { n ->
-                        Toast.makeText(context, resources.getString(R.string.scan_added, n), Toast.LENGTH_SHORT).show()
+                    vm.addSession { n ->
+                        toast(resources.getString(R.string.scan_added, n))
                         onBack()
                     }
                 },
-                onRetake = vm::retake,
-                onBack = onBack,
+                onBack = leave,
             )
-            val pocket = state.changing?.let { i -> stage.pockets.firstOrNull { it.index == i } }
-            if (pocket != null) {
+            val row = state.editing?.let { id -> state.session.cards.firstOrNull { it.id == id } }
+            if (row != null && state.changing == null) {
+                // Keyed by row, so reopening another row starts from its own details.
+                key(row.id) {
+                    ScanConfirmDialog(
+                        front = row.photo,
+                        back = null,
+                        card = row.card,
+                        alternatives = row.candidates,
+                        needsReview = false,
+                        error = false,
+                        onPick = { vm.choose(row.id, it) },
+                        onSearch = { vm.startChange(row.id) },
+                        onDismiss = { vm.edit(null) },
+                        title = stringResource(R.string.edit_card),
+                        initialOptions = row.options,
+                        note = { options ->
+                            state.session.cards.firstOrNull { it.id != row.id && it.key == SessionKey(row.card.printingId, options.language, options.condition, options.finish) }
+                                ?.let { resources.getString(R.string.scan_will_merge, it.options.quantity + options.quantity) }
+                        },
+                        confirmButton = { options -> Button(onClick = { vm.saveEdit(row.id, options) }) { Text(stringResource(R.string.save)) } },
+                        dismissButton = {
+                            TextButton(onClick = { vm.removeFromSession(row.id) }) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
+                        },
+                    )
+                }
+            }
+            val changingRow = state.changing?.takeIf { it != ScanViewModel.SINGLE }?.let { id -> state.session.cards.firstOrNull { it.id == id } }
+            if (changingRow != null) {
                 val query by vm.query.collectAsStateWithLifecycle()
                 val results by vm.searchResults.collectAsStateWithLifecycle()
                 ChangeMatchSheet(
-                    photo = pocket.image,
-                    candidates = pocket.candidates,
-                    selectedId = pocket.chosen?.printingId,
+                    photo = changingRow.photo,
+                    candidates = changingRow.candidates,
+                    selectedId = changingRow.card.printingId,
                     query = query,
                     onQuery = { vm.query.value = it },
                     searchResults = results,
-                    onPick = { vm.choose(pocket.index, it) },
+                    onPick = { vm.choose(changingRow.id, it) },
                     onDismiss = vm::cancelChange,
                 )
             }
         }
+    }
+
+    confirmLeave?.let { action ->
+        val n = state.session.totalCards
+        AlertDialog(
+            onDismissRequest = { confirmLeave = null },
+            title = { Text(stringResource(R.string.scan_leave_title)) },
+            text = { Text(pluralStringResource(R.plurals.scan_leave_text, n, n)) },
+            confirmButton = {
+                TextButton(onClick = { confirmLeave = null; action() }) { Text(stringResource(R.string.scan_discard), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmLeave = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 
@@ -194,13 +285,13 @@ private fun CameraPermissionGate(onBack: () -> Unit, content: @Composable () -> 
 }
 
 @Composable
-private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewModel, onBack: () -> Unit) {
+private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewModel, onBack: () -> Unit, onMode: (ScanMode) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
     var busy by remember { mutableStateOf(false) }
-    val aspect = ScanGeometry.guideAspect(state.mode, state.grid)
+    val aspect = ScanGeometry.CARD_ASPECT
 
     val controller = remember {
         LifecycleCameraController(context).apply {
@@ -222,23 +313,16 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
         scope.launch {
             val result = withContext(Dispatchers.Default) {
                 val vw = viewSize.width.toFloat(); val vh = viewSize.height.toFloat()
-                val single = state.mode == ScanMode.SINGLE
                 if (fromCamera && viewSize != IntSize.Zero) {
                     val guide = ScanGeometry.guideBox(vw, vh, aspect)
                     val inner = ScanGeometry.viewToImage(guide, vw, vh, full.width, full.height)
-                    if (single) {
-                        // A little more than the guide, so the card's edges are in the photo even
-                        // when it is held slightly off; then the card is found and straightened.
-                        val outer = ScanGeometry.viewToImage(ScanGeometry.expand(guide, GUIDE_MARGIN), vw, vh, full.width, full.height)
-                        val shot = ScanBitmaps.crop(full, outer)
-                        ScanBitmaps.limit(ScanBitmaps.straighten(shot, inner.offset(-outer.left, -outer.top)))
-                    } else {
-                        ScanBitmaps.limit(ScanBitmaps.crop(full, inner), 2400)
-                    }
-                } else if (single) {
-                    ScanBitmaps.limit(ScanBitmaps.straighten(full, null))
+                    // A little more than the guide, so the card's edges are in the photo even
+                    // when it is held slightly off; then the card is found and straightened.
+                    val outer = ScanGeometry.viewToImage(ScanGeometry.expand(guide, GUIDE_MARGIN), vw, vh, full.width, full.height)
+                    val shot = ScanBitmaps.crop(full, outer)
+                    ScanBitmaps.limit(ScanBitmaps.straighten(shot, inner.offset(-outer.left, -outer.top)))
                 } else {
-                    ScanBitmaps.limit(full, 2400)
+                    ScanBitmaps.limit(ScanBitmaps.straighten(full, null))
                 }
             }
             busy = false
@@ -280,9 +364,9 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
             },
             modifier = Modifier.fillMaxSize().onSizeChanged { viewSize = it },
         )
-        GuideOverlay(aspect, if (state.mode == ScanMode.BINDER) state.grid else null)
+        GuideOverlay(aspect)
 
-        // Top: back, mode and grid.
+        // Top: back and mode.
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
@@ -292,18 +376,23 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
                     modes.forEachIndexed { i, m ->
                         SegmentedButton(
                             selected = state.mode == m,
-                            onClick = { vm.setMode(m) },
+                            onClick = { onMode(m) },
                             shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                        ) { Text(stringResource(if (m == ScanMode.SINGLE) R.string.scan_single else R.string.scan_binder)) }
+                        ) { Text(stringResource(if (m == ScanMode.SINGLE) R.string.scan_single else R.string.scan_continuous)) }
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.width(48.dp))
             }
-            if (state.mode == ScanMode.BINDER) {
-                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                    ChipRow(BinderGrid.entries, state.grid, { it.label }) { vm.setGrid(it) }
-                }
+            if (state.mode == ScanMode.CONTINUOUS) {
+                val n = state.session.totalCards
+                Text(
+                    pluralStringResource(R.plurals.scan_session_count, n, n),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
+                )
             }
         }
 
@@ -313,7 +402,7 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val hint = when {
-                state.mode == ScanMode.BINDER -> R.string.scan_hint_binder
+                state.mode == ScanMode.CONTINUOUS -> R.string.scan_hint_next
                 side == Side.FRONT -> R.string.scan_hint_front
                 else -> R.string.scan_hint_back
             }
@@ -344,6 +433,8 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
                 Box(Modifier.width(96.dp), contentAlignment = Alignment.Center) {
                     if (state.mode == ScanMode.SINGLE && side == Side.BACK) {
                         TextButton(onClick = vm::skipBack) { Text(stringResource(R.string.skip), color = Color.White) }
+                    } else if (state.mode == ScanMode.CONTINUOUS && state.session.cards.isNotEmpty()) {
+                        Button(onClick = vm::finish, enabled = !busy) { Text(stringResource(R.string.scan_finish)) }
                     }
                 }
             }
@@ -352,9 +443,9 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
     }
 }
 
-/** Dims everything but the guide; binder mode draws the pocket grid inside it. */
+/** Dims everything but the guide. */
 @Composable
-private fun GuideOverlay(aspect: Float, grid: BinderGrid?) {
+private fun GuideOverlay(aspect: Float) {
     Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val g = ScanGeometry.guideBox(size.width, size.height, aspect)
         val topLeft = Offset(g.left, g.top)
@@ -363,17 +454,6 @@ private fun GuideOverlay(aspect: Float, grid: BinderGrid?) {
         drawRect(Color.Black.copy(alpha = 0.55f))
         drawRoundRect(Color.Transparent, topLeft, guideSize, radius, blendMode = BlendMode.Clear)
         drawRoundRect(Color.White, topLeft, guideSize, radius, style = Stroke(3.dp.toPx()))
-        if (grid != null) {
-            val line = Color.White.copy(alpha = 0.7f)
-            for (c in 1 until grid.cols) {
-                val x = g.left + g.width * c / grid.cols
-                drawLine(line, Offset(x, g.top), Offset(x, g.bottom), 1.5.dp.toPx())
-            }
-            for (r in 1 until grid.rows) {
-                val y = g.top + g.height * r / grid.rows
-                drawLine(line, Offset(g.left, y), Offset(g.right, y), 1.5.dp.toPx())
-            }
-        }
     }
 }
 

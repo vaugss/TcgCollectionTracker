@@ -69,10 +69,34 @@
     <string name="remove_confirm_text">%1$s verrà rimossa dalla collezione.</string>
     <string name="scan">Scansiona</string>
     <string name="scan_single">Carta</string>
-    <string name="scan_binder">Raccoglitore</string>
+    <string name="scan_continuous">Continua</string>
+    <string name="scan_hint_next">Inquadra una carta e scatta la foto</string>
+    <plurals name="scan_session_count">
+        <item quantity="one">%1$d carta scansionata</item>
+        <item quantity="other">%1$d carte scansionate</item>
+    </plurals>
+    <string name="scan_finish">Fine</string>
+    <string name="scan_continue">Continua</string>
+    <string name="scan_discard">Scarta</string>
+    <string name="scan_found_title">Carta trovata</string>
+    <string name="scan_already_scanned">Già scansionata: la quantità diventa %1$d</string>
+    <string name="scan_in_list">%1$s: %2$d nella lista</string>
+    <string name="scan_will_merge">Uguale a un\'altra carta della lista: diventano una sola, quantità %1$d</string>
+    <string name="scan_review_title">Controlla le carte scansionate</string>
+    <string name="scan_more">Scansiona altre</string>
+    <plurals name="scan_add_to_collection">
+        <item quantity="one">Aggiungi %1$d carta</item>
+        <item quantity="other">Aggiungi %1$d carte</item>
+    </plurals>
+    <string name="scan_session_empty">Nessuna carta nella lista</string>
+    <string name="scan_leave_title">Scartare le carte scansionate?</string>
+    <plurals name="scan_leave_text">
+        <item quantity="one">%1$d carta non è ancora stata aggiunta alla collezione.</item>
+        <item quantity="other">%1$d carte non sono ancora state aggiunte alla collezione.</item>
+    </plurals>
+    <string name="scan_search">Cerca per nome</string>
     <string name="scan_hint_front">Inquadra il fronte della carta</string>
     <string name="scan_hint_back">Ora il retro della carta (facoltativo)</string>
-    <string name="scan_hint_binder">Inquadra la pagina del raccoglitore</string>
     <string name="skip">Salta</string>
     <string name="retake">Rifai</string>
     <string name="scan_from_gallery">Scegli immagine (debug)</string>
@@ -81,18 +105,11 @@
     <string name="allow_camera">Consenti fotocamera</string>
     <string name="open_settings">Apri impostazioni</string>
     <string name="scan_reading">Lettura della carta…</string>
-    <string name="scan_looking_up">Ricerca della carta %1$d di %2$d…</string>
     <string name="scan_read_label">Letto dalla scansione</string>
     <string name="scan_no_match">Nessuna carta trovata. Rifai la foto o cerca per nome.</string>
     <string name="scan_needs_review">Da controllare</string>
-    <string name="scan_review_page">Controlla pagina</string>
-    <string name="scan_add_all">Aggiungi %1$d</string>
     <string name="scan_added">%1$d carte aggiunte</string>
-    <string name="scan_empty_pocket">Tasca vuota</string>
-    <string name="scan_unreadable">Impossibile leggere la carta</string>
     <string name="change">Cambia</string>
-    <string name="scan_drop">Escludi</string>
-    <string name="scan_keep">Tieni</string>
     <string name="scan_pick_match">Che carta è questa?</string>
     <string name="scan_your_scan">La tua foto</string>
     <string name="scan_match">Corrispondenza</string>

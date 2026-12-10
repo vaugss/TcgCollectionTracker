@@ -22,12 +22,4 @@ class ScanGeometryTest {
         val img = ScanGeometry.viewToImage(Box(100f, 200f, 300f, 400f), 1000f, 2000f, 500, 1000)
         assertEquals(IntBox(50, 100, 150, 200), img)
     }
-
-    @Test fun `pages split into pockets row by row`() {
-        val p = ScanGeometry.pockets(900, 1200, BinderGrid.G3X3)
-        assertEquals(9, p.size)
-        assertEquals(IntBox(0, 0, 300, 400), p[0])
-        assertEquals(IntBox(300, 0, 600, 400), p[1])
-        assertEquals(IntBox(600, 800, 900, 1200), p[8])
-    }
 }
