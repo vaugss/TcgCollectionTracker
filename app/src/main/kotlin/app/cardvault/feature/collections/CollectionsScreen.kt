@@ -1,5 +1,6 @@
 package app.cardvault.feature.collections
 
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.clickable
@@ -23,13 +24,22 @@ import app.cardvault.domain.model.GameId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CollectionsScreen(onOpen: (String) -> Unit, vm: CollectionsViewModel = hiltViewModel()) {
+fun CollectionsScreen(onOpen: (String) -> Unit, onAccount: (() -> Unit)?, vm: CollectionsViewModel = hiltViewModel()) {
     val groups by vm.groups.collectAsStateWithLifecycle()
     val pendingDelete by vm.pendingDelete.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.collections_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.collections_title)) },
+                actions = {
+                    if (onAccount != null) IconButton(onClick = onAccount) {
+                        Icon(Icons.Default.AccountCircle, stringResource(R.string.account_title))
+                    }
+                },
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { creating = true },

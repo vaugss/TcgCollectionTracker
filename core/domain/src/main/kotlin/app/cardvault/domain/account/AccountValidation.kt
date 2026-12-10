@@ -66,7 +66,10 @@ object AccountValidation {
         country(form.country, countries)?.let { put(AccountField.COUNTRY, it) }
         email(form.email)?.let { put(AccountField.EMAIL, it) }
         newPassword(form.password)?.let { put(AccountField.PASSWORD, it) }
-        if (form.confirmPassword != form.password) put(AccountField.CONFIRM_PASSWORD, FieldProblem.PASSWORDS_DIFFER)
+        when {
+            form.confirmPassword.isEmpty() -> put(AccountField.CONFIRM_PASSWORD, FieldProblem.REQUIRED)
+            form.confirmPassword != form.password -> put(AccountField.CONFIRM_PASSWORD, FieldProblem.PASSWORDS_DIFFER)
+        }
     }
 
     /** The profile fields of an existing account (no email or password: those aren't edited here). */

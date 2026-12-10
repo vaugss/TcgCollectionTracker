@@ -6,6 +6,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import app.cardvault.feature.account.AccountScreen
+import app.cardvault.feature.account.RegisterScreen
 import app.cardvault.feature.addcard.AddCardScreen
 import app.cardvault.feature.collection.CollectionScreen
 import app.cardvault.feature.collections.CollectionsScreen
@@ -24,6 +26,8 @@ object Routes {
     const val SCAN = "collection/{collectionId}/scan"
     fun scan(id: String) = "collection/$id/scan"
     fun editCard(collectionId: String, ownedId: String) = "collection/$collectionId/card/$ownedId/edit"
+    const val ACCOUNT = "account"
+    const val REGISTER = "account/register"
 }
 
 @Composable
@@ -32,7 +36,18 @@ fun CardVaultNavHost() {
     val idArg = listOf(navArgument(Routes.ARG_COLLECTION_ID) { type = NavType.StringType })
     NavHost(nav, startDestination = Routes.COLLECTIONS) {
         composable(Routes.COLLECTIONS) {
-            CollectionsScreen(onOpen = { nav.navigate(Routes.collection(it)) })
+            CollectionsScreen(
+                onOpen = { nav.navigate(Routes.collection(it)) },
+                // Release builds without a backend have no accounts to offer.
+                onAccount = if (BuildConfig.ACCOUNTS) ({ nav.navigate(Routes.ACCOUNT) }) else null,
+            )
+        }
+        composable(Routes.ACCOUNT) {
+            AccountScreen(onBack = { nav.popBackStack() }, onRegister = { nav.navigate(Routes.REGISTER) })
+        }
+        composable(Routes.REGISTER) {
+            // Registering signs in: back to the account screen, which now shows the profile.
+            RegisterScreen(onBack = { nav.popBackStack() }, onDone = { nav.popBackStack(Routes.ACCOUNT, inclusive = false) })
         }
         composable(Routes.COLLECTION, arguments = idArg) { entry ->
             val id = entry.arguments?.getString(Routes.ARG_COLLECTION_ID).orEmpty()

@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Accounts use Firebase once its config file is here (see docs/firebase-setup.md). Without it the
+// app still builds: debug builds get test accounts kept in memory, release builds hide accounts.
+val firebaseConfigured = file("google-services.json").exists()
+if (firebaseConfigured) apply(plugin = libs.plugins.google.services.get().pluginId)
+
 android {
     namespace = "app.cardvault"
     // Compose 1.13 and Coil 3.7 require the 37.1+ minor SDK.
@@ -21,6 +26,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "FIREBASE", "$firebaseConfigured")
     }
 
     androidResources {
@@ -30,7 +36,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "ACCOUNTS", "true")
+        }
         release {
+            buildConfigField("boolean", "ACCOUNTS", "$firebaseConfigured")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -50,6 +60,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:ui"))
     implementation(project(":game:mtg"))
+    implementation(project(":backend:firebase"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -76,6 +87,10 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mediapipe.tasks.vision)
+
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)

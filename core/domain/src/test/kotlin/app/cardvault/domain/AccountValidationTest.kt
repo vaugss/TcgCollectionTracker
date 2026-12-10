@@ -26,7 +26,10 @@ class AccountValidationTest {
 
     @Test fun `an empty form reports every required field at once`() {
         val problems = AccountValidation.registration(RegistrationForm(), countries, today)
-        val required = setOf(AccountField.NAME, AccountField.SURNAME, AccountField.BIRTHDATE, AccountField.COUNTRY, AccountField.EMAIL, AccountField.PASSWORD)
+        val required = setOf(
+            AccountField.NAME, AccountField.SURNAME, AccountField.BIRTHDATE, AccountField.COUNTRY,
+            AccountField.EMAIL, AccountField.PASSWORD, AccountField.CONFIRM_PASSWORD,
+        )
         assertEquals(required, problems.filterValues { it == FieldProblem.REQUIRED }.keys)
     }
 
@@ -56,6 +59,8 @@ class AccountValidationTest {
     @Test fun `passwords must match`() {
         val problems = AccountValidation.registration(good.copy(confirmPassword = "secret124"), countries, today)
         assertEquals(mapOf(AccountField.CONFIRM_PASSWORD to FieldProblem.PASSWORDS_DIFFER), problems)
+        val empty = AccountValidation.registration(good.copy(confirmPassword = ""), countries, today)
+        assertEquals(mapOf(AccountField.CONFIRM_PASSWORD to FieldProblem.REQUIRED), empty)
     }
 
     @Test fun `birthdate must be in the past and plausible`() {

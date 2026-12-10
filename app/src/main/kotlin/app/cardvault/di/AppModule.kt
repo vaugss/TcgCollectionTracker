@@ -6,7 +6,14 @@ import app.cardvault.domain.pricing.PricePreferences
 import kotlinx.coroutines.flow.first
 import app.cardvault.domain.usecase.DeleteCollection
 import app.cardvault.domain.export.CsvExporter
+import android.annotation.SuppressLint
 import android.content.Context
+import app.cardvault.backend.firebase.FirebaseAuthService
+import app.cardvault.domain.account.AuthService
+import app.cardvault.domain.account.InMemoryAuthService
+import app.cardvault.feature.account.CredentialManagerGoogleSignIn
+import app.cardvault.feature.account.GoogleSignIn
+import app.cardvault.feature.account.TestGoogleSignIn
 import app.cardvault.BuildConfig
 import app.cardvault.data.FileImageStore
 import app.cardvault.data.RoomCollectionRepository
@@ -114,6 +121,26 @@ object AppModule {
 
     @Provides @Singleton
     fun pricePreferences(@ApplicationContext context: Context): PricePreferences = DataStorePricePreferences(context)
+
+    /**
+     * Firebase when the build has its config (BuildConfig.FIREBASE, set from app/google-services.json);
+     * otherwise test accounts kept in memory, so the screens still work.
+     */
+    @Provides @Singleton
+    fun auth(): AuthService = if (BuildConfig.FIREBASE) FirebaseAuthService() else InMemoryAuthService()
+
+    @Provides @Singleton
+    fun googleSignIn(@ApplicationContext context: Context): GoogleSignIn =
+        if (BuildConfig.FIREBASE) CredentialManagerGoogleSignIn(webClientId(context)) else TestGoogleSignIn()
+
+    /**
+     * The OAuth web client ID the google-services plugin writes from google-services.json. Looked
+     * up by name because the resource only exists in builds that have that file.
+     */
+    @SuppressLint("DiscouragedApi")
+    private fun webClientId(context: Context): String? =
+        context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+            .takeIf { it != 0 }?.let(context::getString)
 
     @Provides
     fun refreshPrices(repo: CollectionRepository, brokers: List<@JvmSuppressWildcards PriceBroker>) =
