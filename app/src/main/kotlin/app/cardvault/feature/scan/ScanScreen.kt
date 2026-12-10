@@ -1,6 +1,10 @@
 package app.cardvault.feature.scan
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -76,6 +80,15 @@ fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val resources = LocalResources.current
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    // The guide and the controls are laid out for an upright screen; the scanner stays upright
+    // however the phone is held (a sideways card is still read), and so do its photos.
+    DisposableEffect(Unit) {
+        val activity = context.findActivity()
+        val before = activity?.requestedOrientation
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        onDispose { if (activity != null && before != null) activity.requestedOrientation = before }
+    }
 
     // Cards scanned in continuous mode aren't in the collection until the review adds them:
     // leaving (or switching mode) asks first.
@@ -302,6 +315,11 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
             previewResolutionSelector = ratio
             imageCaptureResolutionSelector = ratio
             imageCaptureMode = ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
+            // By default the controller turns photos to how the phone is held (motion sensor), not
+            // to the screen. Held flat over a table, or turned while the screen stays upright,
+            // the photo came out sideways to the preview, so the guide's crop took the wrong part
+            // of it. Photos now match the screen, so the guide always lines up.
+            isAutoRotationEnabled = false
         }
     }
     DisposableEffect(lifecycleOwner) {
@@ -313,7 +331,9 @@ private fun CameraStage(state: ScanViewModel.UiState, side: Side, vm: ScanViewMo
         scope.launch {
             val result = withContext(Dispatchers.Default) {
                 val vw = viewSize.width.toFloat(); val vh = viewSize.height.toFloat()
-                if (fromCamera && viewSize != IntSize.Zero) {
+                // A photo turned the other way than the preview can't be cropped to the guide; then
+                // the card is looked for in the whole photo.
+                if (fromCamera && viewSize != IntSize.Zero && ScanGeometry.sameOrientation(full.width, full.height, vw, vh)) {
                     val guide = ScanGeometry.guideBox(vw, vh, aspect)
                     val inner = ScanGeometry.viewToImage(guide, vw, vh, full.width, full.height)
                     // A little more than the guide, so the card's edges are in the photo even
@@ -459,3 +479,9 @@ private fun GuideOverlay(aspect: Float) {
 
 /** How much wider than the guide (each side, as a share of the guide) a single-card shot is taken. */
 private const val GUIDE_MARGIN = 0.12f
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}

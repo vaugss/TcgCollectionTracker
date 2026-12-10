@@ -43,6 +43,10 @@ object ScanGeometry {
         return IntBox(x(box.left), y(box.top), x(box.right), y(box.bottom))
     }
 
+    /** True when an image of [imageW] × [imageH] and the view are both portrait or both landscape. */
+    fun sameOrientation(imageW: Int, imageH: Int, viewW: Float, viewH: Float): Boolean =
+        (imageW >= imageH) == (viewW >= viewH)
+
     /** [box] grown by [by] × its size on every side. */
     fun expand(box: Box, by: Float): Box {
         val dx = box.width * by; val dy = box.height * by
