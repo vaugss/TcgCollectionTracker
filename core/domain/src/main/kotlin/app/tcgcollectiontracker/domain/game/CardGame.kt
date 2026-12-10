@@ -34,6 +34,8 @@ data class AttributeDef(
     val exportColumn: String = key,
     /** The value holds {symbols} that should be drawn with [CardGame.symbolImageUrl]. */
     val renderAsSymbols: Boolean = false,
+    /** Running text (rules) whose {symbols} are drawn inside the lines. */
+    val textWithSymbols: Boolean = false,
 )
 
 /** Tells the scanner where to look on this game's cards. Used from Phase 2. */

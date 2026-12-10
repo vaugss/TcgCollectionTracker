@@ -46,6 +46,8 @@ import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.ui.components.CardRow
 import app.tcgcollectiontracker.ui.components.FlipCard
 import app.tcgcollectiontracker.ui.components.SymbolTextView
+import app.tcgcollectiontracker.ui.components.SymbolParagraph
+import app.tcgcollectiontracker.feature.rememberSymbolNames
 import app.tcgcollectiontracker.ui.components.format
 import app.tcgcollectiontracker.ui.theme.VaultColors
 
@@ -257,6 +259,7 @@ private fun CardDetailSheet(
             vm.priceLines(entry).forEach { (source, price) -> DetailLine(source, price) }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
+            val names = rememberSymbolNames()
             vm.details(entry).forEach { (def, value) ->
                 val label = attributeLabel(def.labelKey)?.let { stringResource(it) } ?: def.key
                 if (def.renderAsSymbols) {
@@ -267,6 +270,17 @@ private fun CardDetailSheet(
                             symbolUrl = { vm.symbolUrl(entry, it) },
                             modifier = Modifier.weight(1f),
                             symbolSize = 20.dp,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                } else if (def.textWithSymbols) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(label, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SymbolParagraph(
+                            value.display(),
+                            symbolUrl = { vm.symbolUrl(entry, it) },
+                            symbolName = names,
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }

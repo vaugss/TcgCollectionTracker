@@ -228,4 +228,19 @@
     <string name="card_rotate">Drehen</string>
     <string name="card_show_my_photo">Mein Foto</string>
     <string name="card_show_database_image">Kartenbild</string>
+    <!-- Card symbols, read aloud -->
+    <string name="symbol_tap">tappen</string>
+    <string name="symbol_untap">enttappen</string>
+    <string name="symbol_energy">Energie</string>
+    <string name="symbol_snow">Schnee</string>
+    <string name="symbol_colorless">farbloses Mana</string>
+    <string name="symbol_white">weißes Mana</string>
+    <string name="symbol_blue">blaues Mana</string>
+    <string name="symbol_black">schwarzes Mana</string>
+    <string name="symbol_red">rotes Mana</string>
+    <string name="symbol_green">grünes Mana</string>
+    <string name="symbol_generic">%s generisches Mana</string>
+    <string name="symbol_hybrid">%1$s oder %2$s</string>
+    <string name="symbol_phyrexian">Phyrexanisch: %s</string>
+    <string name="symbol_chaos">Chaos</string>
 </resources>

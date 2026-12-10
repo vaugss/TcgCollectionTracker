@@ -228,4 +228,19 @@
     <string name="card_rotate">Girar</string>
     <string name="card_show_my_photo">Minha foto</string>
     <string name="card_show_database_image">Imagem da carta</string>
+    <!-- Card symbols, read aloud -->
+    <string name="symbol_tap">virar</string>
+    <string name="symbol_untap">desvirar</string>
+    <string name="symbol_energy">energia</string>
+    <string name="symbol_snow">neve</string>
+    <string name="symbol_colorless">mana incolor</string>
+    <string name="symbol_white">mana branco</string>
+    <string name="symbol_blue">mana azul</string>
+    <string name="symbol_black">mana preto</string>
+    <string name="symbol_red">mana vermelho</string>
+    <string name="symbol_green">mana verde</string>
+    <string name="symbol_generic">%s de mana genérico</string>
+    <string name="symbol_hybrid">%1$s ou %2$s</string>
+    <string name="symbol_phyrexian">phyrexiano: %s</string>
+    <string name="symbol_chaos">caos</string>
 </resources>

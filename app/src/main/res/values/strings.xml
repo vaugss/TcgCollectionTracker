@@ -229,4 +229,19 @@
     <string name="card_rotate">Rotate</string>
     <string name="card_show_my_photo">My photo</string>
     <string name="card_show_database_image">Card image</string>
+    <!-- Card symbols, read aloud -->
+    <string name="symbol_tap">tap</string>
+    <string name="symbol_untap">untap</string>
+    <string name="symbol_energy">energy</string>
+    <string name="symbol_snow">snow</string>
+    <string name="symbol_colorless">colorless mana</string>
+    <string name="symbol_white">white mana</string>
+    <string name="symbol_blue">blue mana</string>
+    <string name="symbol_black">black mana</string>
+    <string name="symbol_red">red mana</string>
+    <string name="symbol_green">green mana</string>
+    <string name="symbol_generic">%s generic mana</string>
+    <string name="symbol_hybrid">%1$s or %2$s</string>
+    <string name="symbol_phyrexian">Phyrexian %s</string>
+    <string name="symbol_chaos">chaos</string>
 </resources>
