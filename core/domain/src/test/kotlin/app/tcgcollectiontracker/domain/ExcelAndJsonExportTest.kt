@@ -94,4 +94,19 @@ class ExcelAndJsonExportTest {
         assertEquals("NEAR_MINT", text.substringAfter("\"condition\": \"").substringBefore('"'))
         assertFalse("scan.webp" in text, "photo paths only go into backups")
     }
+
+    @Test fun `files name the market a price is from, and older files still read`() {
+        val quote = PriceQuote("scryfall-tcgplayer", Money(300, "USD"), false, Instant.EPOCH)
+        val entry = CollectionsJson.entry(
+            CollectionEntry(OwnedCard("o", "c", "p1", Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 1, null, null, Instant.EPOCH),
+                testCard(), mapOf(quote.brokerId to quote)),
+            withPhotos = false,
+        )
+        assertEquals("tcgplayer", entry.prices.single().broker)
+        with(CollectionsJson) {
+            assertEquals("scryfall-tcgplayer", entry.prices.single().toQuote(GameId.MTG).brokerId)
+            assertEquals("tcgdex-cardmarket", entry.prices.single().copy(broker = "cardmarket").toQuote(GameId.POKEMON).brokerId)
+            assertEquals("lorcast-tcgplayer", entry.prices.single().copy(broker = "lorcast-tcgplayer").toQuote(GameId.LORCANA).brokerId)
+        }
+    }
 }

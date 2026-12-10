@@ -48,7 +48,19 @@ import app.tcgcollectiontracker.domain.storage.ImageStore
 import app.tcgcollectiontracker.domain.usecase.AddCardToCollection
 import app.tcgcollectiontracker.domain.usecase.EditOwnedCard
 import app.tcgcollectiontracker.domain.usecase.RefreshPrices
+import app.tcgcollectiontracker.game.common.PacedHttpClient
+import app.tcgcollectiontracker.game.common.ResponseCache
+import app.tcgcollectiontracker.game.lorcana.LorcanaGame
+import app.tcgcollectiontracker.game.lorcana.Lorcast
+import app.tcgcollectiontracker.game.lorcana.LorcastCardDataSource
+import app.tcgcollectiontracker.game.lorcana.LorcastPriceBroker
+import app.tcgcollectiontracker.game.fab.FabCardDataSource
+import app.tcgcollectiontracker.game.fab.FabGame
 import app.tcgcollectiontracker.game.mtg.MtgGame
+import app.tcgcollectiontracker.game.pokemon.PokemonGame
+import app.tcgcollectiontracker.game.pokemon.Tcgdex
+import app.tcgcollectiontracker.game.pokemon.TcgdexCardDataSource
+import app.tcgcollectiontracker.game.pokemon.TcgdexPriceBroker
 import app.tcgcollectiontracker.game.mtg.ScryfallCardDataSource
 import app.tcgcollectiontracker.game.mtg.ScryfallCache
 import app.tcgcollectiontracker.game.mtg.ScryfallClient
@@ -70,25 +82,64 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
+    private val USER_AGENT = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)"
+
     @Provides @Singleton
     fun httpClient(): HttpClient = HttpClient(OkHttp)
 
     @Provides @Singleton
     fun scryfall(@ApplicationContext context: Context, http: HttpClient): ScryfallClient = ScryfallClient(
         http,
-        userAgent = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)",
+        userAgent = USER_AGENT,
         // Scryfall answers are kept for a day, on disk so they outlive the app.
         cache = ScryfallCache(File(context.cacheDir, "scryfall")),
     )
 
     @Provides @Singleton
-    fun games(scryfall: ScryfallClient): CardGameRegistry =
-        CardGameRegistry(listOf(MtgGame(ScryfallCardDataSource(scryfall))))
+    fun lorcast(@ApplicationContext context: Context, http: HttpClient): LorcastCardDataSource = LorcastCardDataSource(
+        PacedHttpClient(
+            http, Lorcast.BASE_URL, USER_AGENT, "Lorcast", Lorcast.PACING,
+            cache = ResponseCache(File(context.cacheDir, "lorcast")),
+        ),
+    )
 
     @Provides @Singleton
-    fun priceBrokers(scryfall: ScryfallClient): List<@JvmSuppressWildcards PriceBroker> = listOf(
+    fun tcgdex(@ApplicationContext context: Context, http: HttpClient): TcgdexCardDataSource = TcgdexCardDataSource(
+        PacedHttpClient(
+            http, Tcgdex.BASE_URL, USER_AGENT, "TCGdex", Tcgdex.PACING,
+            cache = ResponseCache(File(context.cacheDir, "tcgdex")),
+        ),
+    )
+
+    /** The Flesh and Blood card list, downloaded once and kept with the app's files (not in Android's backup: it can be downloaded again). */
+    @Provides @Singleton
+    fun fab(@ApplicationContext context: Context, http: HttpClient): FabCardDataSource =
+        FabCardDataSource(http, USER_AGENT, File(context.noBackupFilesDir, "fab"))
+
+    @Provides @Singleton
+    fun games(
+        scryfall: ScryfallClient,
+        lorcast: LorcastCardDataSource,
+        tcgdex: TcgdexCardDataSource,
+        fab: FabCardDataSource,
+    ): CardGameRegistry = CardGameRegistry(listOf(
+        MtgGame(ScryfallCardDataSource(scryfall)),
+        PokemonGame(tcgdex),
+        FabGame(fab),
+        LorcanaGame(lorcast),
+    ))
+
+    @Provides @Singleton
+    fun priceBrokers(
+        scryfall: ScryfallClient,
+        lorcast: LorcastCardDataSource,
+        tcgdex: TcgdexCardDataSource,
+    ): List<@JvmSuppressWildcards PriceBroker> = listOf(
         ScryfallPriceBroker(scryfall, ScryfallPriceBroker.Market.TCGPLAYER_USD),
         ScryfallPriceBroker(scryfall, ScryfallPriceBroker.Market.CARDMARKET_EUR),
+        TcgdexPriceBroker(tcgdex, TcgdexPriceBroker.Market.TCGPLAYER_USD),
+        TcgdexPriceBroker(tcgdex, TcgdexPriceBroker.Market.CARDMARKET_EUR),
+        LorcastPriceBroker(lorcast),
     )
 
     @Provides @Singleton

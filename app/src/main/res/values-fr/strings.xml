@@ -13,8 +13,8 @@
     <string name="search_empty">Aucune carte trouvée</string>
     <string name="search_error">Impossible de joindre la base de cartes</string>
     <plurals name="search_rate_limited">
-        <item quantity="one">Scryfall demande de ralentir. Réessayez dans %d seconde.</item>
-        <item quantity="other">Scryfall demande de ralentir. Réessayez dans %d secondes.</item>
+        <item quantity="one">La base de cartes demande de ralentir. Réessayez dans %d seconde.</item>
+        <item quantity="other">La base de cartes demande de ralentir. Réessayez dans %d secondes.</item>
     </plurals>
     <string name="retry">Réessayer</string>
     <string name="confirm_add_title">Ajouter à la collection</string>
@@ -30,7 +30,7 @@
     <string name="prices_updated">%1$d prix mis à jour</string>
     <string name="remove">Retirer</string>
     <string name="card_back_missing">Aucune photo du dos enregistrée</string>
-    <string name="prices_note">Prix near-mint quotidiens de Scryfall</string>
+    <string name="prices_note">Prix near-mint quotidiens de %1$s</string>
     <string name="price_currency">Devise des prix</string>
     <string name="delete_collection">Supprimer la collection</string>
     <string name="delete_collection_title">Supprimer « %1$s » ?</string>
@@ -243,4 +243,45 @@
     <string name="symbol_hybrid">%1$s ou %2$s</string>
     <string name="symbol_phyrexian">phyrexian : %s</string>
     <string name="symbol_chaos">chaos</string>
+    <!-- Pokémon, Flesh and Blood and Lorcana -->
+    <string name="finish_holo">Holo</string>
+    <string name="finish_reverse_holo">Reverse holo</string>
+    <string name="finish_rainbow_foil">Foil arc-en-ciel</string>
+    <string name="finish_cold_foil">Cold foil</string>
+    <string name="finish_gold_foil">Cold foil doré</string>
+    <string name="attr_ink">Encre</string>
+    <string name="attr_cost">Coût</string>
+    <string name="attr_inkwell">Encrier</string>
+    <string name="attr_classifications">Classifications</string>
+    <string name="attr_strength">Force</string>
+    <string name="attr_willpower">Volonté</string>
+    <string name="attr_lore">Éclat</string>
+    <string name="attr_move_cost">Coût de déplacement</string>
+    <string name="attr_flavor_text">Texte d\'ambiance</string>
+    <string name="attr_hp">PV</string>
+    <string name="attr_energy_type">Type</string>
+    <string name="attr_stage">Niveau</string>
+    <string name="attr_evolves_from">Évolue de</string>
+    <string name="attr_attacks">Talents et attaques</string>
+    <string name="attr_weakness">Faiblesse</string>
+    <string name="attr_resistance">Résistance</string>
+    <string name="attr_retreat">Coût de retraite</string>
+    <string name="attr_regulation_mark">Marque de règlement</string>
+    <string name="attr_category">Type de carte</string>
+    <string name="attr_pitch">Pitch</string>
+    <string name="attr_defense">Défense</string>
+    <string name="attr_life">Vie</string>
+    <string name="attr_intellect">Intellect</string>
+    <string name="attr_print_run">Édition</string>
+    <string name="symbol_ink">encre</string>
+    <string name="symbol_exert">épuiser</string>
+    <string name="symbol_lore">éclat</string>
+    <string name="symbol_strength">force</string>
+    <string name="symbol_willpower">volonté</string>
+    <string name="symbol_energy_of_type">Énergie %s</string>
+    <string name="symbol_resource">ressource</string>
+    <string name="symbol_power">puissance</string>
+    <string name="symbol_defense">défense</string>
+    <string name="symbol_life">vie</string>
+    <string name="symbol_intellect">intellect</string>
 </resources>

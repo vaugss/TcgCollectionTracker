@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.editcard
 
+import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.lookupErrorText
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -73,7 +74,7 @@ fun EditCardScreen(onDone: () -> Unit, vm: EditCardViewModel = hiltViewModel()) 
             }
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    CopyOptionsEditor(options, card.finishes, vm::setOptions)
+                    CopyOptionsEditor(options, card.finishes, card.game, vm::setOptions)
                     SectionLabel(R.string.wrong_card)
                     OutlinedTextField(
                         value = query,
@@ -100,6 +101,7 @@ fun EditCardScreen(onDone: () -> Unit, vm: EditCardViewModel = hiltViewModel()) 
                         collectorNumber = result.collectorNumber,
                         condition = Condition.NEAR_MINT,
                         finish = result.finishes.minByOrNull { it.ordinal } ?: Finish.NONFOIL,
+                        finishLabel = stringResource(finishLabel(result.finishes.minByOrNull { it.ordinal } ?: Finish.NONFOIL, result.game)).lowercase(),
                         languageCode = result.lang.code,
                         quantity = null,
                         priceText = null,

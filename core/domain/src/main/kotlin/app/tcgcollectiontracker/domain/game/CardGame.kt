@@ -25,7 +25,19 @@ interface CardGame {
      * or null to show the token as text.
      */
     fun symbolImageUrl(token: String): String? = null
+
+    /** A symbol with no image drawn as a small colored disc with a letter (Lorcana's lore, a Pokémon energy). */
+    fun symbolBadge(token: String): SymbolBadge? = null
+
+    /**
+     * The markets this game's prices are from, named under them ("TCGplayer, Cardmarket"); null
+     * when it has none. Never the database the app reads them from: the app does not show that.
+     */
+    val priceSource: String? get() = null
 }
+
+/** [label] on a disc of [color] (0xAARRGGBB), in [textColor]. */
+data class SymbolBadge(val label: String, val color: Long, val textColor: Long = 0xFFFFFFFF)
 
 data class AttributeDef(
     val key: String,

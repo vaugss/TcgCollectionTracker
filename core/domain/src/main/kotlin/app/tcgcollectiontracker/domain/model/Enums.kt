@@ -21,8 +21,13 @@ enum class Condition(val code: String, val usGrade: String) {
     POOR("PO", "DMG"),
 }
 
+/**
+ * How a copy is printed. Games name them their own way: Pokémon's holo is [FOIL], Flesh and
+ * Blood's rainbow foil is [FOIL]; [REVERSE_HOLO] is Pokémon's, [COLD_FOIL] and [GOLD_FOIL] are
+ * Flesh and Blood's. New values go at the end: the name is what's stored and synced.
+ */
 @Serializable
-enum class Finish { NONFOIL, FOIL, ETCHED }
+enum class Finish { NONFOIL, FOIL, ETCHED, REVERSE_HOLO, COLD_FOIL, GOLD_FOIL }
 
 /** Printed language of a physical card. [code] follows Scryfall's language codes. */
 @Serializable

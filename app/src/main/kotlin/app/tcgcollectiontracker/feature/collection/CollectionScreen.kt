@@ -137,7 +137,7 @@ fun CollectionScreen(
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp, top = padding.calculateTopPadding())) {
-            item { SummaryHeader(state, vm.currencies, vm::setCurrency) }
+            item { SummaryHeader(state, vm.currencies, vm::setCurrency, priced = vm.availableBrokers.isNotEmpty()) }
             items(entries, key = { it.owned.id }) { e ->
                 CardRow(
                     imageModel = vm.thumbnail(e),
@@ -147,6 +147,7 @@ fun CollectionScreen(
                     collectorNumber = e.card.collectorNumber,
                     condition = e.owned.condition,
                     finish = e.owned.finish,
+                    finishLabel = stringResource(finishLabel(e.owned.finish, e.card.game)).lowercase(),
                     languageCode = e.owned.language.code,
                     quantity = e.owned.quantity,
                     priceText = e.priceIn(state.currency)?.price?.format(),
@@ -181,7 +182,13 @@ fun CollectionScreen(
 }
 
 @Composable
-private fun SummaryHeader(state: CollectionViewModel.UiState, currencies: List<String>, onCurrency: (String) -> Unit) {
+private fun SummaryHeader(
+    state: CollectionViewModel.UiState,
+    currencies: List<String>,
+    onCurrency: (String) -> Unit,
+    /** False for a game no price source covers (Flesh and Blood): only the card count then. */
+    priced: Boolean = true,
+) {
     val summary = state.summary ?: return
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -189,7 +196,7 @@ private fun SummaryHeader(state: CollectionViewModel.UiState, currencies: List<S
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (priced) Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.total_value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
@@ -200,9 +207,9 @@ private fun SummaryHeader(state: CollectionViewModel.UiState, currencies: List<S
                 }
                 if (currencies.size > 1) CurrencyChoice(currencies, state.currency, onCurrency)
             }
-            Spacer(Modifier.height(4.dp))
+            if (priced) Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.cards_count, summary.cardCount), style = MaterialTheme.typography.bodySmall)
-            if (summary.unpricedCount > 0) {
+            if (priced && summary.unpricedCount > 0) {
                 Text(
                     stringResource(R.string.unpriced_count, summary.unpricedCount),
                     style = MaterialTheme.typography.bodySmall,
@@ -238,7 +245,7 @@ private fun CardDetailSheet(
             DetailLine(stringResource(R.string.edition), "${entry.card.setName} (${entry.card.setCode}) #${entry.card.collectorNumber}")
             DetailLine(stringResource(R.string.condition), entry.owned.condition.code)
             DetailLine(stringResource(R.string.language), entry.owned.language.code.uppercase())
-            DetailLine(stringResource(R.string.finish), stringResource(finishLabel(entry.owned.finish)))
+            DetailLine(stringResource(R.string.finish), stringResource(finishLabel(entry.owned.finish, entry.card.game)))
             var confirmRemove by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.quantity), Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -259,7 +266,7 @@ private fun CardDetailSheet(
             vm.priceLines(entry).forEach { (source, price) -> DetailLine(source, price) }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
-            val names = rememberSymbolNames()
+            val names = rememberSymbolNames(entry.card.game)
             vm.details(entry).forEach { (def, value) ->
                 val label = attributeLabel(def.labelKey)?.let { stringResource(it) } ?: def.key
                 if (def.renderAsSymbols) {
@@ -281,6 +288,7 @@ private fun CardDetailSheet(
                             symbolUrl = { vm.symbolUrl(entry, it) },
                             symbolName = names,
                             modifier = Modifier.weight(1f),
+                            symbolBadge = { vm.symbolBadge(entry, it) },
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -289,8 +297,11 @@ private fun CardDetailSheet(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.prices_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
+            vm.priceSource(entry)?.let { source ->
+                Text(stringResource(R.string.prices_note, source), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+            }
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = onEdit) {
                     Icon(Icons.Default.Edit, null, Modifier.size(18.dp))

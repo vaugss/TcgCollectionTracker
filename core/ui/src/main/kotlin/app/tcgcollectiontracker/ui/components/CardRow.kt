@@ -37,6 +37,8 @@ fun CardRow(
     priceText: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** What the card's game calls [finish] ("holo", "rainbow foil"); its name by default. */
+    finishLabel: String? = null,
     /** Shown after the name, e.g. the mana cost. */
     nameDecoration: (@Composable () -> Unit)? = null,
 ) {
@@ -85,7 +87,7 @@ fun CardRow(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip(condition.code)
                 Chip(languageCode.uppercase())
-                if (finish != Finish.NONFOIL) Chip(finish.name.lowercase(), VaultColors.Foil)
+                if (finish != Finish.NONFOIL) Chip(finishLabel ?: finish.name.lowercase(), VaultColors.Foil)
             }
         }
         Spacer(Modifier.width(8.dp))

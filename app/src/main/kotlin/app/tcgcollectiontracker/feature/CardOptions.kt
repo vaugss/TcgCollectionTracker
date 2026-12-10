@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import app.tcgcollectiontracker.R
 import app.tcgcollectiontracker.domain.model.Condition
 import app.tcgcollectiontracker.domain.model.Finish
+import app.tcgcollectiontracker.domain.model.GameId
 import app.tcgcollectiontracker.domain.model.Lang
 
 /** What the user picks for a physical copy. Shared by the add and edit flows. */
@@ -32,6 +33,7 @@ data class CopyOptions(
 fun CopyOptionsEditor(
     options: CopyOptions,
     availableFinishes: Set<Finish>,
+    game: GameId?,
     onChange: (CopyOptions) -> Unit,
 ) {
     Column {
@@ -40,7 +42,7 @@ fun CopyOptionsEditor(
         SectionLabel(R.string.condition)
         ChipRow(Condition.entries, options.condition, { it.code }) { onChange(options.copy(condition = it)) }
         SectionLabel(R.string.finish)
-        val finishNames = Finish.entries.associateWith { stringResource(finishLabel(it)) }
+        val finishNames = Finish.entries.associateWith { stringResource(finishLabel(it, game)) }
         ChipRow(availableFinishes.sortedBy { it.ordinal }, options.finish, { finishNames.getValue(it) }) { onChange(options.copy(finish = it)) }
         SectionLabel(R.string.quantity)
         QuantityStepper(options.quantity, onChange = { onChange(options.copy(quantity = it)) })

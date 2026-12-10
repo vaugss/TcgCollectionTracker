@@ -45,6 +45,8 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
     /** Cards saved before the type line was split only have type_line; derive the parts from it. */
     override fun symbolImageUrl(token: String): String? = MtgSymbols.imageUrl(token)
 
+    override val priceSource = "TCGplayer, Cardmarket"
+
     override fun displayAttributes(card: Card): Map<String, AttrValue> {
         if (MtgAttributes.CARD_TYPES in card.attributes) return card.attributes
         val typeLine = (card.attributes[MtgAttributes.TYPE_LINE] as? AttrValue.Text)?.value

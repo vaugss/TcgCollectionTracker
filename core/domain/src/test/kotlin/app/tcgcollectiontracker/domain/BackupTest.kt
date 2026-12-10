@@ -69,8 +69,8 @@ class BackupTest {
         val a = add(binder.id, qty = 3, photo = byteArrayOf(1, 2, 3))
         add(binder.id, card = testCard("p2"), condition = Condition.PLAYED)
         add(trade.id, qty = 2)
-        repo.savePrice(a, PriceQuote("cardmarket", Money(250, "EUR"), true, Instant.ofEpochSecond(50), "https://example.test/a"))
-        repo.savePrice(a, PriceQuote("tcgplayer", Money(300, "USD"), false, Instant.ofEpochSecond(60)))
+        repo.savePrice(a, PriceQuote("scryfall-cardmarket", Money(250, "EUR"), true, Instant.ofEpochSecond(50), "https://example.test/a"))
+        repo.savePrice(a, PriceQuote("scryfall-tcgplayer", Money(300, "USD"), false, Instant.ofEpochSecond(60)))
     }
 
     @Test fun `backup then restore on an empty phone gives identical data`() = runTest {

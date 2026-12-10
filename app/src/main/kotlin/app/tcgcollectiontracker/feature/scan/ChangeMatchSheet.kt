@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.scan
 
+import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.lookupErrorText
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.*
@@ -79,6 +80,7 @@ fun ChangeMatchSheet(
                         collectorNumber = c.collectorNumber,
                         condition = Condition.NEAR_MINT,
                         finish = c.finishes.minByOrNull { it.ordinal } ?: Finish.NONFOIL,
+                        finishLabel = stringResource(finishLabel(c.finishes.minByOrNull { it.ordinal } ?: Finish.NONFOIL, c.game)).lowercase(),
                         languageCode = c.lang.code,
                         quantity = null,
                         priceText = null,

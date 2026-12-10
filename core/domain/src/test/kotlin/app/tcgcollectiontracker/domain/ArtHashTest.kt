@@ -98,4 +98,39 @@ class ArtHashTest {
         val nameOnly = RecognitionResult("X", null, listOf(ScanCandidate(card("a"), 0.45)), needsReview = true)
         assertTrue(HashArtMatcher({ url -> art[url] }).rerank(scan, hints, nameOnly).needsReview)
     }
+
+    @Test fun `an exact read downloads no pictures`() = runTest {
+        val hints = object : CardRecognizerHints {
+            override val nameRegion = Region(0f, 0f, 1f, 0.1f)
+            override val infoLineRegion = Region(0f, 0.9f, 1f, 1f)
+            override val artRegion = Region(0f, 0.1f, 1f, 0.6f)
+            override fun parseInfoLine(text: String) = null
+        }
+        val loaded = mutableListOf<String>()
+        fun card(id: String) = CardSnapshot(GameId.MTG, id, "X", setCode = id, setName = id, collectorNumber = "1", images = CardImages(artCrop = id))
+        val exact = RecognitionResult("X", null, listOf(ScanCandidate(card("a"), 1.0), ScanCandidate(card("b"), 0.5)), needsReview = true)
+        val out = HashArtMatcher({ url -> loaded += url; painting(1) }).rerank(painting(2), hints, exact)
+        assertEquals(emptyList(), loaded)
+        assertFalse(out.needsReview)
+        assertEquals("a", out.best?.card?.printingId)
+    }
+
+    @Test fun `without an art image the card image is cropped where the game prints its art`() = runTest {
+        // Cards whose art fills the top half; the scan is printing b's card.
+        val hints = object : CardRecognizerHints {
+            override val nameRegion = Region(0f, 0f, 1f, 0.1f)
+            override val infoLineRegion = Region(0f, 0.9f, 1f, 1f)
+            override val artRegion = Region(0f, 0f, 1f, 0.5f)
+            override fun parseInfoLine(text: String) = null
+        }
+        fun cardImage(seed: Int) = painting(seed, 300, 400).let { art ->
+            PixelImage(300, 400) { x, y -> if (y < 200) art.px(x, y) else 0.9f }
+        }
+        val cards = mapOf("a.png" to cardImage(30), "b.png" to cardImage(31))
+        fun card(id: String) = CardSnapshot(GameId.POKEMON, id, "X", setCode = id, setName = id, collectorNumber = "1", images = CardImages(small = "$id.png"))
+        val result = RecognitionResult("X", null, listOf(ScanCandidate(card("a"), 0.5), ScanCandidate(card("b"), 0.5)), needsReview = true)
+        val reranked = HashArtMatcher({ url -> cards[url] }).rerank(cardImage(31), hints, result)
+        assertEquals("b", reranked.best?.card?.printingId)
+        assertEquals(0, reranked.best?.artDistance)
+    }
 }
