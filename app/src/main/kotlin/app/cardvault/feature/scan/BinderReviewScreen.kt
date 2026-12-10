@@ -1,5 +1,6 @@
 package app.cardvault.feature.scan
 
+import app.cardvault.lookupErrorText
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -72,7 +73,20 @@ fun BinderReviewScreen(
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(vertical = 8.dp)) {
-            if (stage.reading) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) }
+            if (stage.reading) item {
+                // Card lookups are spaced out to keep to Scryfall's limits: show how far along it is.
+                val done = stage.pockets.count { it.status != PocketStatus.READING }
+                val total = stage.pockets.size
+                Text(
+                    stringResource(R.string.scan_looking_up, (done + 1).coerceAtMost(total), total),
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                LinearProgressIndicator(
+                    progress = { done.toFloat() / total },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
             items(stage.pockets, key = { it.index }) { p ->
                 PocketRow(p, onChange = { onChange(p.index) }, onToggleDrop = { onToggleDrop(p.index) })
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -175,10 +189,10 @@ fun ChangeMatchSheet(
                     )
                 }
             }
-            when (searchResults) {
+            when (val r = searchResults) {
                 Lookup.Idle -> Unit
                 Lookup.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
-                Lookup.Error -> item { Text(stringResource(R.string.search_error), Modifier.padding(16.dp)) }
+                is Lookup.Error -> item { Text(lookupErrorText(r.slowDownSeconds), Modifier.padding(16.dp)) }
                 is Lookup.Found -> if (searchResults.cards.isEmpty()) {
                     item { Text(stringResource(R.string.search_empty), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } else items(searchResults.cards, key = { "s" + it.printingId }) { c ->

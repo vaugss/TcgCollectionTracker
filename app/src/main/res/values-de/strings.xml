@@ -12,6 +12,10 @@
     <string name="search_hint">Karten nach Name suchen</string>
     <string name="search_empty">Keine Karten gefunden</string>
     <string name="search_error">Kartendatenbank nicht erreichbar</string>
+    <plurals name="search_rate_limited">
+        <item quantity="one">Scryfall bittet um weniger Anfragen. In %d Sekunde erneut versuchen.</item>
+        <item quantity="other">Scryfall bittet um weniger Anfragen. In %d Sekunden erneut versuchen.</item>
+    </plurals>
     <string name="retry">Erneut versuchen</string>
     <string name="confirm_add_title">Zur Sammlung hinzufügen</string>
     <string name="language">Sprache</string>
@@ -27,7 +31,18 @@
     <string name="remove">Entfernen</string>
     <string name="card_back_missing">Kein Foto der Rückseite gespeichert</string>
     <string name="prices_note">Tägliche Near-Mint-Preise von Scryfall</string>
+    <string name="price_currency">Preiswährung</string>
     <string name="delete_collection">Sammlung löschen</string>
+    <string name="delete_collection_title">„%1$s“ löschen?</string>
+    <plurals name="delete_collection_text">
+        <item quantity="one">Damit werden %1$d Karte und ihre Scanfotos entfernt. Das kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other">Damit werden %1$d Karten und ihre Scanfotos entfernt. Das kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <string name="delete">Löschen</string>
+    <string name="more_options">Weitere Optionen</string>
+    <string name="export_csv">Als CSV exportieren</string>
+    <string name="export_done">Sammlung exportiert</string>
+    <string name="export_failed">Sammlung konnte nicht exportiert werden</string>
     <string name="back">Zurück</string>
     <string name="finish_nonfoil">Nicht-Foil</string>
     <string name="finish_foil">Foil</string>
@@ -66,6 +81,7 @@
     <string name="allow_camera">Kamera erlauben</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="scan_reading">Karte wird gelesen…</string>
+    <string name="scan_looking_up">Karte %1$d von %2$d wird gesucht…</string>
     <string name="scan_read_label">Aus dem Scan gelesen</string>
     <string name="scan_no_match">Keine passende Karte gefunden. Foto wiederholen oder nach Namen suchen.</string>
     <string name="scan_needs_review">Bitte prüfen</string>

@@ -13,6 +13,10 @@
     <string name="search_hint">Search cards by name</string>
     <string name="search_empty">No cards found</string>
     <string name="search_error">Could not reach the card database</string>
+    <plurals name="search_rate_limited">
+        <item quantity="one">Scryfall asked us to slow down. Try again in %d second.</item>
+        <item quantity="other">Scryfall asked us to slow down. Try again in %d seconds.</item>
+    </plurals>
     <string name="retry">Retry</string>
     <string name="confirm_add_title">Add to collection</string>
     <string name="language">Language</string>
@@ -28,7 +32,18 @@
     <string name="remove">Remove</string>
     <string name="card_back_missing">No back photo stored</string>
     <string name="prices_note">Daily near-mint prices from Scryfall</string>
+    <string name="price_currency">Price currency</string>
     <string name="delete_collection">Delete collection</string>
+    <string name="delete_collection_title">Delete “%1$s”?</string>
+    <plurals name="delete_collection_text">
+        <item quantity="one">This removes its %1$d card and their scan photos. This can\'t be undone.</item>
+        <item quantity="other">This removes its %1$d cards and their scan photos. This can\'t be undone.</item>
+    </plurals>
+    <string name="delete">Delete</string>
+    <string name="more_options">More options</string>
+    <string name="export_csv">Export to CSV</string>
+    <string name="export_done">Collection exported</string>
+    <string name="export_failed">Could not export the collection</string>
     <string name="back">Back</string>
     <string name="finish_nonfoil">Non-foil</string>
     <string name="finish_foil">Foil</string>
@@ -67,6 +82,7 @@
     <string name="allow_camera">Allow camera</string>
     <string name="open_settings">Open settings</string>
     <string name="scan_reading">Reading the card…</string>
+    <string name="scan_looking_up">Looking up card %1$d of %2$d…</string>
     <string name="scan_read_label">Read from the scan</string>
     <string name="scan_no_match">No matching card found. Retake the photo or search by name.</string>
     <string name="scan_needs_review">Check this match</string>

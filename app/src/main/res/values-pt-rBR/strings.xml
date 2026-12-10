@@ -12,6 +12,10 @@
     <string name="search_hint">Buscar cartas pelo nome</string>
     <string name="search_empty">Nenhuma carta encontrada</string>
     <string name="search_error">Não foi possível acessar o banco de cartas</string>
+    <plurals name="search_rate_limited">
+        <item quantity="one">O Scryfall pediu para ir mais devagar. Tente de novo em %d segundo.</item>
+        <item quantity="other">O Scryfall pediu para ir mais devagar. Tente de novo em %d segundos.</item>
+    </plurals>
     <string name="retry">Tentar de novo</string>
     <string name="confirm_add_title">Adicionar à coleção</string>
     <string name="language">Idioma</string>
@@ -27,7 +31,18 @@
     <string name="remove">Remover</string>
     <string name="card_back_missing">Nenhuma foto do verso salva</string>
     <string name="prices_note">Preços diários near-mint do Scryfall</string>
+    <string name="price_currency">Moeda dos preços</string>
     <string name="delete_collection">Excluir coleção</string>
+    <string name="delete_collection_title">Excluir “%1$s”?</string>
+    <plurals name="delete_collection_text">
+        <item quantity="one">Isso remove %1$d carta e as fotos escaneadas dela. Não é possível desfazer.</item>
+        <item quantity="other">Isso remove %1$d cartas e as fotos escaneadas delas. Não é possível desfazer.</item>
+    </plurals>
+    <string name="delete">Excluir</string>
+    <string name="more_options">Mais opções</string>
+    <string name="export_csv">Exportar para CSV</string>
+    <string name="export_done">Coleção exportada</string>
+    <string name="export_failed">Não foi possível exportar a coleção</string>
     <string name="back">Voltar</string>
     <string name="finish_nonfoil">Normal</string>
     <string name="finish_foil">Foil</string>
@@ -66,6 +81,7 @@
     <string name="allow_camera">Permitir câmera</string>
     <string name="open_settings">Abrir configurações</string>
     <string name="scan_reading">Lendo a carta…</string>
+    <string name="scan_looking_up">Buscando a carta %1$d de %2$d…</string>
     <string name="scan_read_label">Lido no escaneamento</string>
     <string name="scan_no_match">Nenhuma carta encontrada. Tire outra foto ou busque pelo nome.</string>
     <string name="scan_needs_review">Confira esta carta</string>

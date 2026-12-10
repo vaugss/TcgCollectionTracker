@@ -1,5 +1,10 @@
 package app.cardvault.di
 
+import app.cardvault.data.DataStorePricePreferences
+import app.cardvault.domain.pricing.PricePreferences
+import kotlinx.coroutines.flow.first
+import app.cardvault.domain.usecase.DeleteCollection
+import app.cardvault.domain.export.CsvExporter
 import android.content.Context
 import app.cardvault.BuildConfig
 import app.cardvault.data.FileImageStore
@@ -21,6 +26,7 @@ import app.cardvault.domain.usecase.EditOwnedCard
 import app.cardvault.domain.usecase.RefreshPrices
 import app.cardvault.game.mtg.MtgGame
 import app.cardvault.game.mtg.ScryfallCardDataSource
+import app.cardvault.game.mtg.ScryfallCache
 import app.cardvault.game.mtg.ScryfallClient
 import app.cardvault.game.mtg.ScryfallPriceBroker
 import dagger.Module
@@ -29,6 +35,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.ktor.client.HttpClient
+import java.io.File
 import io.ktor.client.engine.okhttp.OkHttp
 import javax.inject.Singleton
 
@@ -43,8 +50,12 @@ object AppModule {
     fun httpClient(): HttpClient = HttpClient(OkHttp)
 
     @Provides @Singleton
-    fun scryfall(http: HttpClient): ScryfallClient =
-        ScryfallClient(http, userAgent = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)")
+    fun scryfall(@ApplicationContext context: Context, http: HttpClient): ScryfallClient = ScryfallClient(
+        http,
+        userAgent = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)",
+        // Scryfall answers are kept for a day, on disk so they outlive the app.
+        cache = ScryfallCache(File(context.cacheDir, "scryfall")),
+    )
 
     @Provides @Singleton
     fun games(scryfall: ScryfallClient): CardGameRegistry =
@@ -88,6 +99,16 @@ object AppModule {
 
     @Provides
     fun editCard(repo: CollectionRepository) = EditOwnedCard(repo)
+
+    @Provides
+    fun deleteCollection(repo: CollectionRepository, images: ImageStore) = DeleteCollection(repo, images)
+
+    @Provides
+    fun csvExporter(repo: CollectionRepository, games: CardGameRegistry, prices: PricePreferences) =
+        CsvExporter(repo, games) { prices.currency.first() }
+
+    @Provides @Singleton
+    fun pricePreferences(@ApplicationContext context: Context): PricePreferences = DataStorePricePreferences(context)
 
     @Provides
     fun refreshPrices(repo: CollectionRepository, brokers: List<@JvmSuppressWildcards PriceBroker>) =

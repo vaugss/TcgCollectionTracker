@@ -21,8 +21,8 @@ class ScryfallPriceBroker(
     private val clock: Clock = Clock.systemUTC(),
 ) : PriceBroker {
     enum class Market(val brokerId: String, val label: String, val currency: String, val purchaseKey: String) {
-        TCGPLAYER_USD("scryfall-tcgplayer", "TCGplayer (via Scryfall)", "USD", "tcgplayer"),
-        CARDMARKET_EUR("scryfall-cardmarket", "Cardmarket (via Scryfall)", "EUR", "cardmarket"),
+        TCGPLAYER_USD("scryfall-tcgplayer", "TCGplayer", "USD", "tcgplayer"),
+        CARDMARKET_EUR("scryfall-cardmarket", "Cardmarket", "EUR", "cardmarket"),
     }
 
     override val id = market.brokerId

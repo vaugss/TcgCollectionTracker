@@ -38,6 +38,8 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(MtgAttributes.ARTIST, "attr_artist"),
         AttributeDef(MtgAttributes.RELEASED, "attr_released"),
     )
+    /** Exports carry the full type line ("Legendary Creature — Elf Druid"). */
+    override val exportAttributes = listOf(AttributeDef(MtgAttributes.TYPE_LINE, "attr_type_line", "Type"))
     override val recognizerHints: CardRecognizerHints = MtgRecognizerHints
 
     /** Cards saved before the type line was split only have type_line; derive the parts from it. */

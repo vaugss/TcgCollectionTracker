@@ -1,10 +1,12 @@
 package app.cardvault.data.db
 
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 
 @Entity(tableName = "collections")
 data class CollectionEntity(
@@ -16,7 +18,7 @@ data class CollectionEntity(
 
 /**
  * One owned stack. The card's catalog data is stored alongside as JSON ([cardJson]) so the
- * collection shows offline and survives the card source changing; the last price is cached too.
+ * collection shows offline and survives the card source changing. Its prices are in [PriceEntity].
  */
 @Entity(
     tableName = "owned_cards",
@@ -45,10 +47,31 @@ data class OwnedCardEntity(
     @ColumnInfo(name = "card_json") val cardJson: String,
     /** Denormalized for sorting and search without parsing JSON. */
     @ColumnInfo(name = "card_name") val cardName: String,
-    @ColumnInfo(name = "price_minor") val priceMinor: Long? = null,
-    @ColumnInfo(name = "price_currency") val priceCurrency: String? = null,
-    @ColumnInfo(name = "price_broker") val priceBroker: String? = null,
-    @ColumnInfo(name = "price_condition_specific") val priceConditionSpecific: Boolean? = null,
-    @ColumnInfo(name = "price_fetched_at") val priceFetchedAt: Long? = null,
-    @ColumnInfo(name = "price_url") val priceUrl: String? = null,
+)
+
+/** The last price one broker gave for an owned stack (for Magic: TCGplayer in USD, Cardmarket in EUR). */
+@Entity(
+    tableName = "prices",
+    primaryKeys = ["owned_card_id", "broker_id"],
+    foreignKeys = [ForeignKey(
+        entity = OwnedCardEntity::class,
+        parentColumns = ["id"],
+        childColumns = ["owned_card_id"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+)
+data class PriceEntity(
+    @ColumnInfo(name = "owned_card_id") val ownedCardId: String,
+    @ColumnInfo(name = "broker_id") val brokerId: String,
+    @ColumnInfo(name = "amount_minor") val amountMinor: Long,
+    val currency: String,
+    @ColumnInfo(name = "condition_specific") val conditionSpecific: Boolean,
+    @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
+    val url: String?,
+)
+
+data class OwnedWithPrices(
+    @Embedded val owned: OwnedCardEntity,
+    @Relation(parentColumn = "id", entityColumn = "owned_card_id")
+    val prices: List<PriceEntity>,
 )

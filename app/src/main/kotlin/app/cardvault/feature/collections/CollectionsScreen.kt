@@ -1,5 +1,7 @@
 package app.cardvault.feature.collections
 
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +25,7 @@ import app.cardvault.domain.model.GameId
 @Composable
 fun CollectionsScreen(onOpen: (String) -> Unit, vm: CollectionsViewModel = hiltViewModel()) {
     val groups by vm.groups.collectAsStateWithLifecycle()
+    val pendingDelete by vm.pendingDelete.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -54,7 +57,24 @@ fun CollectionsScreen(onOpen: (String) -> Unit, vm: CollectionsViewModel = hiltV
                     items(collections, key = { it.id }) { c ->
                         ListItem(
                             headlineContent = { Text(c.name) },
-                            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    var menu by remember { mutableStateOf(false) }
+                                    Box {
+                                        IconButton(onClick = { menu = true }) {
+                                            Icon(Icons.Default.MoreVert, stringResource(R.string.more_options))
+                                        }
+                                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.delete_collection)) },
+                                                leadingIcon = { Icon(Icons.Default.Delete, null) },
+                                                onClick = { menu = false; vm.askDelete(c) },
+                                            )
+                                        }
+                                    }
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                                }
+                            },
                             modifier = Modifier.clickable { onOpen(c.id) },
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -62,6 +82,10 @@ fun CollectionsScreen(onOpen: (String) -> Unit, vm: CollectionsViewModel = hiltV
                 }
             }
         }
+    }
+
+    pendingDelete?.let { p ->
+        DeleteCollectionDialog(p.collection.name, p.cardCount, onConfirm = vm::confirmDelete, onDismiss = vm::cancelDelete)
     }
 
     if (creating) {

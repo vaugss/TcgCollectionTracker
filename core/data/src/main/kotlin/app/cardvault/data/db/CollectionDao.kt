@@ -3,7 +3,9 @@ package app.cardvault.data.db
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -23,14 +25,17 @@ interface CollectionDao {
     @Query("DELETE FROM collections WHERE id = :id")
     suspend fun deleteCollection(id: String)
 
+    @Transaction
     @Query("SELECT * FROM owned_cards WHERE collection_id = :collectionId ORDER BY card_name COLLATE NOCASE")
-    fun observeOwned(collectionId: String): Flow<List<OwnedCardEntity>>
+    fun observeOwned(collectionId: String): Flow<List<OwnedWithPrices>>
 
+    @Transaction
     @Query("SELECT * FROM owned_cards WHERE collection_id = :collectionId ORDER BY card_name COLLATE NOCASE")
-    suspend fun owned(collectionId: String): List<OwnedCardEntity>
+    suspend fun owned(collectionId: String): List<OwnedWithPrices>
 
+    @Transaction
     @Query("SELECT * FROM owned_cards WHERE id = :id")
-    suspend fun ownedById(id: String): OwnedCardEntity?
+    suspend fun ownedById(id: String): OwnedWithPrices?
 
     @Query(
         """SELECT * FROM owned_cards WHERE collection_id = :collectionId AND printing_id = :printingId
@@ -45,21 +50,22 @@ interface CollectionDao {
     @Update
     suspend fun updateOwned(entity: OwnedCardEntity)
 
-    @Query(
-        """UPDATE owned_cards SET printing_id = :printingId, card_json = :cardJson, card_name = :cardName,
-           price_minor = NULL, price_currency = NULL, price_broker = NULL, price_condition_specific = NULL,
-           price_fetched_at = NULL, price_url = NULL
-           WHERE id = :id"""
-    )
-    suspend fun replacePrinting(id: String, printingId: String, cardJson: String, cardName: String)
+    @Query("UPDATE owned_cards SET printing_id = :printingId, card_json = :cardJson, card_name = :cardName WHERE id = :id")
+    suspend fun updatePrinting(id: String, printingId: String, cardJson: String, cardName: String)
+
+    @Query("DELETE FROM prices WHERE owned_card_id = :ownedId")
+    suspend fun deletePrices(ownedId: String)
+
+    /** Another printing has other prices, so the old ones go. */
+    @Transaction
+    suspend fun replacePrinting(id: String, printingId: String, cardJson: String, cardName: String) {
+        updatePrinting(id, printingId, cardJson, cardName)
+        deletePrices(id)
+    }
 
     @Query("DELETE FROM owned_cards WHERE id = :id")
     suspend fun deleteOwned(id: String)
 
-    @Query(
-        """UPDATE owned_cards SET price_minor = :minor, price_currency = :currency, price_broker = :broker,
-           price_condition_specific = :conditionSpecific, price_fetched_at = :fetchedAt, price_url = :url
-           WHERE id = :id"""
-    )
-    suspend fun savePrice(id: String, minor: Long, currency: String, broker: String, conditionSpecific: Boolean, fetchedAt: Long, url: String?)
+    @Upsert
+    suspend fun savePrice(price: PriceEntity)
 }

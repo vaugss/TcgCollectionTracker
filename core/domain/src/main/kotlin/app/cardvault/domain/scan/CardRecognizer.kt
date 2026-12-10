@@ -76,7 +76,10 @@ class CardRecognizer(
                 ?: if (lang != null) runCatching { source.byPrinting(info.setCode, info.collectorNumber, null) }.getOrNull() else null
             exact?.let { found[it.printingId] = it }
         }
-        val nameHit = read.name?.let { runCatching { source.fuzzyNamed(it) }.getOrNull() }
+        // The printing found by set and number already names the card when its name matches what
+        // was read: no need for a name lookup (card sources limit those, Scryfall to 2 a second).
+        val exactNamed = found.values.firstOrNull()?.takeIf { c -> read.name != null && nameScore(read.name, c) >= SAME_NAME }
+        val nameHit = if (exactNamed != null) null else read.name?.let { runCatching { source.fuzzyNamed(it) }.getOrNull() }
         val name = nameHit?.name ?: found.values.firstOrNull()?.name
         if (name != null) {
             runCatching { source.printingsOf(name) }.getOrDefault(emptyList()).forEach { found.putIfAbsent(it.printingId, it) }
@@ -117,14 +120,15 @@ class CardRecognizer(
             .replace(Regex("""(\s+[0-9WUBRGCX]{1,6})+$"""), "")
             .trimEnd { it.isDigit() || it == ' ' }
 
+    /** How close [name] is to the card's name, English or printed. */
+    private fun nameScore(name: String, card: Card) = maxOf(
+        TextSimilarity.similarity(name, card.name.substringBefore(" // ")),
+        card.printedName?.let { TextSimilarity.similarity(name, it.substringBefore(" // ")) } ?: 0.0,
+    )
+
     internal fun score(card: Card, read: Read): Double {
         val info = read.info
-        val nameSim = read.name?.let { n ->
-            maxOf(
-                TextSimilarity.similarity(n, card.name.substringBefore(" // ")),
-                card.printedName?.let { TextSimilarity.similarity(n, it.substringBefore(" // ")) } ?: 0.0,
-            )
-        } ?: NO_NAME_SIMILARITY
+        val nameSim = read.name?.let { n -> nameScore(n, card) } ?: NO_NAME_SIMILARITY
         val setMatch = info?.setCode?.equals(card.setCode, ignoreCase = true) == true
         val numberMatch = info?.collectorNumber?.let { number(it) == number(card.collectorNumber) } == true
         val langMatch = info?.langCode != null && info.langCode == card.lang.code
@@ -137,6 +141,8 @@ class CardRecognizer(
         private const val MIN_LETTERS = 4
         private const val INFO_LINE_WIDTH = 1200
         private const val NO_NAME_SIMILARITY = 0.6
+        /** Name similarity at which the read name is taken to be that card's. */
+        private const val SAME_NAME = 0.85
         const val CONFIDENT = 0.7
         /** Text score of a printing whose name, set code and collector number all matched. */
         const val EXACT_TEXT = 0.95

@@ -1,5 +1,18 @@
 package app.cardvault.feature.collection
 
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.platform.LocalContext
+import app.cardvault.feature.collections.DeleteCollectionDialog
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,6 +65,19 @@ fun CollectionScreen(
         if (updatedText != null) { snackbar.showSnackbar(updatedText); vm.consumeRefreshMessage() }
     }
 
+    var menu by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val exported = stringResource(R.string.export_done)
+    val exportFailed = stringResource(R.string.export_failed)
+    // The system file picker decides where the CSV goes.
+    val exportTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) vm.export({ context.contentResolver.openOutputStream(uri) }) { ok ->
+            scope.launch { snackbar.showSnackbar(if (ok) exported else exportFailed) }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -60,12 +86,28 @@ fun CollectionScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
-                    val broker = vm.availableBrokers.firstOrNull()
                     if (state.refreshing) {
                         CircularProgressIndicator(Modifier.size(24.dp).padding(end = 4.dp), strokeWidth = 2.dp)
-                    } else if (broker != null) {
-                        IconButton(onClick = { vm.refresh(broker.id) }) {
+                    } else if (vm.availableBrokers.isNotEmpty()) {
+                        IconButton(onClick = vm::refresh) {
                             Icon(Icons.Default.Refresh, stringResource(R.string.refresh_prices))
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more_options)) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.export_csv)) },
+                                leadingIcon = { Icon(Icons.Default.FileDownload, null) },
+                                enabled = state.collection != null,
+                                onClick = { menu = false; exportTo.launch(vm.exportFileName()) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete_collection)) },
+                                leadingIcon = { Icon(Icons.Default.Delete, null) },
+                                enabled = state.collection != null,
+                                onClick = { menu = false; confirmDelete = true },
+                            )
                         }
                     }
                 },
@@ -91,7 +133,7 @@ fun CollectionScreen(
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp, top = padding.calculateTopPadding())) {
-            item { SummaryHeader(state) }
+            item { SummaryHeader(state, vm.currencies, vm::setCurrency) }
             items(entries, key = { it.owned.id }) { e ->
                 CardRow(
                     imageModel = vm.thumbnail(e),
@@ -103,7 +145,7 @@ fun CollectionScreen(
                     finish = e.owned.finish,
                     languageCode = e.owned.language.code,
                     quantity = e.owned.quantity,
-                    priceText = e.price?.price?.format(),
+                    priceText = e.priceIn(state.currency)?.price?.format(),
                     onClick = { selectedId = e.owned.id },
                     nameDecoration = vm.headlineSymbols(e)?.let { cost ->
                         { SymbolTextView(cost, symbolUrl = { vm.symbolUrl(e, it) }, symbolSize = 15.dp) }
@@ -112,6 +154,16 @@ fun CollectionScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             }
         }
+    }
+
+    val collection = state.collection
+    if (confirmDelete && collection != null) {
+        DeleteCollectionDialog(
+            collection.name,
+            state.summary?.cardCount ?: 0,
+            onConfirm = { confirmDelete = false; vm.delete(onDone = onBack) },
+            onDismiss = { confirmDelete = false },
+        )
     }
 
     selected?.let { entry ->
@@ -125,7 +177,7 @@ fun CollectionScreen(
 }
 
 @Composable
-private fun SummaryHeader(state: CollectionViewModel.UiState) {
+private fun SummaryHeader(state: CollectionViewModel.UiState, currencies: List<String>, onCurrency: (String) -> Unit) {
     val summary = state.summary ?: return
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -133,12 +185,17 @@ private fun SummaryHeader(state: CollectionViewModel.UiState) {
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.total_value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                summary.totals.joinToString("  ·  ") { it.format() }.ifEmpty { "—" },
-                style = MaterialTheme.typography.titleLarge,
-                color = VaultColors.Positive,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.total_value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        summary.total?.format() ?: "—",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = VaultColors.Positive,
+                    )
+                }
+                if (currencies.size > 1) CurrencyChoice(currencies, state.currency, onCurrency)
+            }
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.cards_count, summary.cardCount), style = MaterialTheme.typography.bodySmall)
             if (summary.unpricedCount > 0) {
@@ -201,7 +258,7 @@ private fun CardDetailSheet(
                     dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.cancel)) } },
                 )
             }
-            entry.price?.let { DetailLine(it.brokerId, it.price.format()) }
+            vm.priceLines(entry).forEach { (source, price) -> DetailLine(source, price) }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
             vm.details(entry).forEach { (def, value) ->
@@ -241,5 +298,22 @@ private fun DetailLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(label, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Normal)
+    }
+}
+
+/** Switches the list, the total and exports between the currencies there are prices in. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CurrencyChoice(currencies: List<String>, selected: String, onSelect: (String) -> Unit) {
+    val label = stringResource(R.string.price_currency)
+    SingleChoiceSegmentedButtonRow(Modifier.semantics { contentDescription = label }) {
+        currencies.forEachIndexed { i, code ->
+            SegmentedButton(
+                selected = code == selected,
+                onClick = { onSelect(code) },
+                shape = SegmentedButtonDefaults.itemShape(i, currencies.size),
+                icon = {},
+            ) { Text(code) }
+        }
     }
 }

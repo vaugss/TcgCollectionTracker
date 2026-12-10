@@ -1,5 +1,6 @@
 package app.cardvault.feature.addcard
 
+import app.cardvault.lookupErrorText
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -54,8 +55,8 @@ fun AddCardScreen(onDone: () -> Unit, vm: AddCardViewModel = hiltViewModel()) {
             when (val r = results) {
                 AddCardViewModel.Results.Idle -> Unit
                 AddCardViewModel.Results.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                AddCardViewModel.Results.Error -> Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.search_error))
+                is AddCardViewModel.Results.Error -> Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(lookupErrorText(r.slowDownSeconds))
                     TextButton(onClick = vm::retry) { Text(stringResource(R.string.retry)) }
                 }
                 is AddCardViewModel.Results.Found ->

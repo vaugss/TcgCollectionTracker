@@ -11,7 +11,7 @@ class FakeCollectionRepository : CollectionRepository {
     val collections = MutableStateFlow<List<CardCollection>>(emptyList())
     val owned = MutableStateFlow<List<OwnedCard>>(emptyList())
     val cards = mutableMapOf<String, Card>()
-    val prices = mutableMapOf<String, PriceQuote>()
+    val prices = mutableMapOf<String, Map<String, PriceQuote>>()
     private var seq = 0
 
     override fun observeCollections(): Flow<List<CardCollection>> = collections
@@ -47,9 +47,11 @@ class FakeCollectionRepository : CollectionRepository {
     override suspend fun removeCard(ownedId: String) {
         owned.value = owned.value.filterNot { it.id == ownedId }
     }
-    override suspend fun savePrice(ownedId: String, quote: PriceQuote) { prices[ownedId] = quote }
+    override suspend fun savePrice(ownedId: String, quote: PriceQuote) {
+        prices[ownedId] = prices[ownedId].orEmpty() + (quote.brokerId to quote)
+    }
 
-    private fun entry(o: OwnedCard) = CollectionEntry(o, cards.getValue(o.printingId), prices[o.id])
+    private fun entry(o: OwnedCard) = CollectionEntry(o, cards.getValue(o.printingId), prices[o.id].orEmpty())
 }
 
 fun testCard(
