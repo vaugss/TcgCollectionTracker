@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +38,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
 
 /** What the menu needs to start a backup or a restore. */
 class BackupActions(val backUp: () -> Unit, val restore: () -> Unit)
@@ -70,10 +72,12 @@ fun rememberBackupActions(snackbar: SnackbarHostState, vm: BackupViewModel = hil
         )
         else -> null
     }
+    // The snackbar runs in a scope of its own: resetting the state must not cancel it.
+    val scope = rememberCoroutineScope()
     LaunchedEffect(message) {
         if (message != null) {
+            scope.launch { snackbar.showSnackbar(message) }
             vm.dismiss()
-            snackbar.showSnackbar(message)
         }
     }
 
