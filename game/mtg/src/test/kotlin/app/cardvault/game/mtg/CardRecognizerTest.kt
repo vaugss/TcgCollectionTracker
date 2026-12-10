@@ -70,6 +70,18 @@ class CardRecognizerTest {
         assertFalse(r.needsReview)
     }
 
+    @Test fun `a printing found by set and number with the read name needs no name lookup`() = runTest {
+        val source = FakeSource(all)
+        val r = recognize(
+            line("Teferi, Time Raveler 1WU", 0.05f),
+            line("221/264 R", 0.92f, right = 0.3f),
+            line("WAR • EN Chris Rallis", 0.95f, right = 0.5f),
+            source = source,
+        )
+        assertEquals("t-war", r.best?.card?.printingId)
+        assertTrue(source.calls.none { it.startsWith("fuzzy") }, "calls ${source.calls}")
+    }
+
     @Test fun `a misread name still finds the card, and the info line picks the language`() = runTest {
         val r = recognize(
             line("Tefen, Time Ravelcr", 0.05f),

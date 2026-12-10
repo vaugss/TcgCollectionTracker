@@ -70,6 +70,7 @@
     <string name="allow_camera">Kamera erlauben</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="scan_reading">Karte wird gelesen…</string>
+    <string name="scan_looking_up">Karte %1$d von %2$d wird gesucht…</string>
     <string name="scan_read_label">Aus dem Scan gelesen</string>
     <string name="scan_no_match">Keine passende Karte gefunden. Foto wiederholen oder nach Namen suchen.</string>
     <string name="scan_needs_review">Bitte prüfen</string>

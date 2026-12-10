@@ -73,7 +73,20 @@ fun BinderReviewScreen(
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(vertical = 8.dp)) {
-            if (stage.reading) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) }
+            if (stage.reading) item {
+                // Card lookups are spaced out to keep to Scryfall's limits: show how far along it is.
+                val done = stage.pockets.count { it.status != PocketStatus.READING }
+                val total = stage.pockets.size
+                Text(
+                    stringResource(R.string.scan_looking_up, (done + 1).coerceAtMost(total), total),
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                LinearProgressIndicator(
+                    progress = { done.toFloat() / total },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
             items(stage.pockets, key = { it.index }) { p ->
                 PocketRow(p, onChange = { onChange(p.index) }, onToggleDrop = { onToggleDrop(p.index) })
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)

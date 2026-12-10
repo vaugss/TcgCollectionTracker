@@ -70,6 +70,7 @@
     <string name="allow_camera">Consenti fotocamera</string>
     <string name="open_settings">Apri impostazioni</string>
     <string name="scan_reading">Lettura della carta…</string>
+    <string name="scan_looking_up">Ricerca della carta %1$d di %2$d…</string>
     <string name="scan_read_label">Letto dalla scansione</string>
     <string name="scan_no_match">Nessuna carta trovata. Rifai la foto o cerca per nome.</string>
     <string name="scan_needs_review">Da controllare</string>
