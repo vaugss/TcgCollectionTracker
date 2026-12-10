@@ -206,4 +206,21 @@
     <string name="export_all_done">Collezioni esportate</string>
     <string name="export_all_failed">Impossibile esportare le collezioni</string>
     <string name="export_all_file_name">Collezioni</string>
+    <!-- Backup -->
+    <string name="backup_create">Esegui backup</string>
+    <string name="backup_restore">Ripristina da backup</string>
+    <string name="backup_working">Un momento…</string>
+    <plurals name="backup_done"><item quantity="one">Backup salvato: %d carta</item><item quantity="other">Backup salvato: %d carte</item></plurals>
+    <string name="backup_failed">Impossibile salvare il backup</string>
+    <string name="restore_title">Ripristinare il backup?</string>
+    <string name="restore_text">Backup del %1$s con %2$s e %3$s.\n\nSostituisci elimina prima tutte le collezioni su questo telefono. Unisci le mantiene e aggiunge il backup: le copie della stessa carta nella stessa lingua, finitura e condizione si sommano.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d collezione</item><item quantity="other">%d collezioni</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d carta</item><item quantity="other">%d carte</item></plurals>
+    <string name="restore_replace">Sostituisci</string>
+    <string name="restore_merge">Unisci</string>
+    <plurals name="restore_done"><item quantity="one">%d carta ripristinata</item><item quantity="other">%d carte ripristinate</item></plurals>
+    <string name="restore_not_a_backup">Questo file non è un backup di questa app</string>
+    <string name="restore_too_new">Questo backup proviene da una versione più recente dell\'app. Aggiorna l\'app per ripristinarlo.</string>
+    <string name="restore_damaged">Questo backup è danneggiato o incompleto, quindi non è stato ripristinato nulla</string>
+    <string name="restore_failed">Impossibile ripristinare il backup</string>
 </resources>

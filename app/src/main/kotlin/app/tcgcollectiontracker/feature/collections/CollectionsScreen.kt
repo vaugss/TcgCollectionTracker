@@ -3,6 +3,8 @@ package app.tcgcollectiontracker.feature.collections
 import androidx.compose.material.icons.filled.AccountCircle
 import app.tcgcollectiontracker.feature.account.SyncStatusIcon
 import app.tcgcollectiontracker.feature.ExportMenuItems
+import app.tcgcollectiontracker.feature.backup.BackupMenuItems
+import app.tcgcollectiontracker.feature.backup.rememberBackupActions
 import app.tcgcollectiontracker.feature.exportFileName
 import app.tcgcollectiontracker.feature.rememberExportPicker
 import app.tcgcollectiontracker.domain.export.ExportFormat
@@ -49,6 +51,7 @@ fun CollectionsScreen(onOpen: (String) -> Unit, onAccount: (() -> Unit)?, vm: Co
         }
     }
     val allName = stringResource(R.string.export_all_file_name)
+    val backup = rememberBackupActions(snackbar)
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -71,6 +74,8 @@ fun CollectionsScreen(onOpen: (String) -> Unit, onAccount: (() -> Unit)?, vm: Co
                                 menu = false
                                 exportTo(format, exportFileName(allName, format))
                             }
+                            HorizontalDivider()
+                            BackupMenuItems(backup) { menu = false }
                         }
                     }
                 },

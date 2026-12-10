@@ -206,4 +206,21 @@
     <string name="export_all_done">Coleções exportadas</string>
     <string name="export_all_failed">Não foi possível exportar as coleções</string>
     <string name="export_all_file_name">Coleções</string>
+    <!-- Backup -->
+    <string name="backup_create">Fazer backup</string>
+    <string name="backup_restore">Restaurar backup</string>
+    <string name="backup_working">Um momento…</string>
+    <plurals name="backup_done"><item quantity="one">Backup salvo: %d carta</item><item quantity="other">Backup salvo: %d cartas</item></plurals>
+    <string name="backup_failed">Não foi possível salvar o backup</string>
+    <string name="restore_title">Restaurar backup?</string>
+    <string name="restore_text">Backup de %1$s com %2$s e %3$s.\n\nSubstituir apaga primeiro todas as coleções deste celular. Mesclar mantém as coleções e adiciona o backup: cópias da mesma carta no mesmo idioma, acabamento e condição são somadas.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d coleção</item><item quantity="other">%d coleções</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d carta</item><item quantity="other">%d cartas</item></plurals>
+    <string name="restore_replace">Substituir</string>
+    <string name="restore_merge">Mesclar</string>
+    <plurals name="restore_done"><item quantity="one">%d carta restaurada</item><item quantity="other">%d cartas restauradas</item></plurals>
+    <string name="restore_not_a_backup">Este arquivo não é um backup deste app</string>
+    <string name="restore_too_new">Este backup vem de uma versão mais nova do app. Atualize o app para restaurá-lo.</string>
+    <string name="restore_damaged">Este backup está danificado ou incompleto, então nada foi restaurado</string>
+    <string name="restore_failed">Não foi possível restaurar o backup</string>
 </resources>

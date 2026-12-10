@@ -206,4 +206,21 @@
     <string name="export_all_done">Sammlungen exportiert</string>
     <string name="export_all_failed">Die Sammlungen konnten nicht exportiert werden</string>
     <string name="export_all_file_name">Sammlungen</string>
+    <!-- Backup -->
+    <string name="backup_create">Sichern</string>
+    <string name="backup_restore">Aus Sicherung wiederherstellen</string>
+    <string name="backup_working">Einen Moment…</string>
+    <plurals name="backup_done"><item quantity="one">Sicherung gespeichert: %d Karte</item><item quantity="other">Sicherung gespeichert: %d Karten</item></plurals>
+    <string name="backup_failed">Die Sicherung konnte nicht gespeichert werden</string>
+    <string name="restore_title">Sicherung wiederherstellen?</string>
+    <string name="restore_text">Sicherung vom %1$s mit %2$s und %3$s.\n\nErsetzen löscht zuerst alle Sammlungen auf diesem Telefon. Zusammenführen behält sie und fügt die Sicherung hinzu: Exemplare derselben Karte in gleicher Sprache, Ausführung und gleichem Zustand werden zusammengezählt.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d Sammlung</item><item quantity="other">%d Sammlungen</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d Karte</item><item quantity="other">%d Karten</item></plurals>
+    <string name="restore_replace">Ersetzen</string>
+    <string name="restore_merge">Zusammenführen</string>
+    <plurals name="restore_done"><item quantity="one">%d Karte wiederhergestellt</item><item quantity="other">%d Karten wiederhergestellt</item></plurals>
+    <string name="restore_not_a_backup">Diese Datei ist keine Sicherung dieser App</string>
+    <string name="restore_too_new">Diese Sicherung stammt von einer neueren App-Version. Aktualisiere die App, um sie wiederherzustellen.</string>
+    <string name="restore_damaged">Diese Sicherung ist beschädigt oder unvollständig, daher wurde nichts wiederhergestellt</string>
+    <string name="restore_failed">Die Sicherung konnte nicht wiederhergestellt werden</string>
 </resources>

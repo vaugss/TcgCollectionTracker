@@ -18,6 +18,8 @@ interface CollectionRepository {
     suspend fun entry(ownedId: String): CollectionEntry?
 
     suspend fun createCollection(name: String, game: GameId): CardCollection
+    /** Puts back a collection from a backup, keeping its id and creation time. */
+    suspend fun restoreCollection(collection: CardCollection)
     suspend fun renameCollection(id: String, name: String)
     suspend fun deleteCollection(id: String)
 

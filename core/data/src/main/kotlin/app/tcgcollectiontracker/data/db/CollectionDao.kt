@@ -29,6 +29,10 @@ interface CollectionDao {
     @Upsert
     suspend fun saveTombstone(tombstone: TombstoneEntity)
 
+    /** Forgets that [id] was deleted: it exists again (put back from a backup). */
+    @Query("DELETE FROM sync_tombstones WHERE id = :id")
+    suspend fun clearTombstone(id: String)
+
     @Query("DELETE FROM collections WHERE id = :id")
     suspend fun deleteCollection(id: String)
 

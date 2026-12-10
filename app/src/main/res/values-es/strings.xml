@@ -206,4 +206,21 @@
     <string name="export_all_done">Colecciones exportadas</string>
     <string name="export_all_failed">No se pudieron exportar las colecciones</string>
     <string name="export_all_file_name">Colecciones</string>
+    <!-- Backup -->
+    <string name="backup_create">Hacer copia de seguridad</string>
+    <string name="backup_restore">Restaurar copia de seguridad</string>
+    <string name="backup_working">Un momento…</string>
+    <plurals name="backup_done"><item quantity="one">Copia guardada: %d carta</item><item quantity="other">Copia guardada: %d cartas</item></plurals>
+    <string name="backup_failed">No se pudo guardar la copia de seguridad</string>
+    <string name="restore_title">¿Restaurar la copia?</string>
+    <string name="restore_text">Copia del %1$s con %2$s y %3$s.\n\nReemplazar borra primero todas las colecciones de este teléfono. Combinar las conserva y añade la copia: los ejemplares de la misma carta en el mismo idioma, acabado y estado se suman.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d colección</item><item quantity="other">%d colecciones</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d carta</item><item quantity="other">%d cartas</item></plurals>
+    <string name="restore_replace">Reemplazar</string>
+    <string name="restore_merge">Combinar</string>
+    <plurals name="restore_done"><item quantity="one">%d carta restaurada</item><item quantity="other">%d cartas restauradas</item></plurals>
+    <string name="restore_not_a_backup">Este archivo no es una copia de seguridad de esta app</string>
+    <string name="restore_too_new">Esta copia es de una versión más nueva de la app. Actualiza la app para restaurarla.</string>
+    <string name="restore_damaged">Esta copia está dañada o incompleta, así que no se restauró nada</string>
+    <string name="restore_failed">No se pudo restaurar la copia de seguridad</string>
 </resources>

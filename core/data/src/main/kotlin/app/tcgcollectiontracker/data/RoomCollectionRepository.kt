@@ -46,6 +46,14 @@ class RoomCollectionRepository(
         return entity.toDomain()
     }
 
+    override suspend fun restoreCollection(collection: CardCollection) {
+        dao.clearTombstone(collection.id)
+        dao.insertCollection(
+            CollectionEntity(collection.id, collection.name, collection.game.name, collection.createdAt.toEpochMilli(),
+                updatedAt = now(), ownerUid = owner())
+        )
+    }
+
     override suspend fun renameCollection(id: String, name: String) = dao.renameCollection(id, name.trim(), now())
 
     override suspend fun deleteCollection(id: String) {
@@ -58,6 +66,7 @@ class RoomCollectionRepository(
 
     override suspend fun addCard(owned: OwnedCard, card: Card) {
         val snapshot = card.toSnapshot()
+        dao.clearTombstone(owned.id)
         dao.insertOwned(
             OwnedCardEntity(
                 id = owned.id,

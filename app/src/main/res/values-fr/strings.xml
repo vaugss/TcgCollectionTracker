@@ -206,4 +206,21 @@
     <string name="export_all_done">Collections exportées</string>
     <string name="export_all_failed">Impossible d\'exporter les collections</string>
     <string name="export_all_file_name">Collections</string>
+    <!-- Backup -->
+    <string name="backup_create">Sauvegarder</string>
+    <string name="backup_restore">Restaurer une sauvegarde</string>
+    <string name="backup_working">Un instant…</string>
+    <plurals name="backup_done"><item quantity="one">Sauvegarde enregistrée : %d carte</item><item quantity="other">Sauvegarde enregistrée : %d cartes</item></plurals>
+    <string name="backup_failed">Impossible d\'enregistrer la sauvegarde</string>
+    <string name="restore_title">Restaurer la sauvegarde ?</string>
+    <string name="restore_text">Sauvegarde du %1$s avec %2$s et %3$s.\n\nRemplacer supprime d\'abord toutes les collections de ce téléphone. Fusionner les garde et ajoute la sauvegarde : les exemplaires d\'une même carte dans la même langue, la même finition et le même état s\'additionnent.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d collection</item><item quantity="other">%d collections</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d carte</item><item quantity="other">%d cartes</item></plurals>
+    <string name="restore_replace">Remplacer</string>
+    <string name="restore_merge">Fusionner</string>
+    <plurals name="restore_done"><item quantity="one">%d carte restaurée</item><item quantity="other">%d cartes restaurées</item></plurals>
+    <string name="restore_not_a_backup">Ce fichier n\'est pas une sauvegarde de cette application</string>
+    <string name="restore_too_new">Cette sauvegarde vient d\'une version plus récente de l\'application. Mettez l\'application à jour pour la restaurer.</string>
+    <string name="restore_damaged">Cette sauvegarde est endommagée ou incomplète : rien n\'a été restauré</string>
+    <string name="restore_failed">Impossible de restaurer la sauvegarde</string>
 </resources>

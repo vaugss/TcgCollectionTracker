@@ -23,6 +23,10 @@ class FakeCollectionRepository : CollectionRepository {
 
     override suspend fun createCollection(name: String, game: GameId) =
         CardCollection("c${++seq}", name, game, Instant.EPOCH).also { collections.value += it }
+    override suspend fun restoreCollection(collection: CardCollection) {
+        require(collections.value.none { it.id == collection.id }) { "duplicate collection ${collection.id}" }
+        collections.value += collection
+    }
     override suspend fun renameCollection(id: String, name: String) {
         collections.value = collections.value.map { if (it.id == id) it.copy(name = name) else it }
     }

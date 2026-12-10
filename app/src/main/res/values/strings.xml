@@ -207,4 +207,21 @@
     <string name="export_all_done">Collections exported</string>
     <string name="export_all_failed">Could not export the collections</string>
     <string name="export_all_file_name">Collections</string>
+    <!-- Backup -->
+    <string name="backup_create">Back up</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_working">Working…</string>
+    <plurals name="backup_done"><item quantity="one">Backup saved: %d card</item><item quantity="other">Backup saved: %d cards</item></plurals>
+    <string name="backup_failed">Could not save the backup</string>
+    <string name="restore_title">Restore backup?</string>
+    <string name="restore_text">Backup from %1$s with %2$s and %3$s.\n\nReplace deletes every collection on this phone first. Merge keeps them and adds the backup: copies of the same card in the same language, finish and condition add up.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d collection</item><item quantity="other">%d collections</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d card</item><item quantity="other">%d cards</item></plurals>
+    <string name="restore_replace">Replace</string>
+    <string name="restore_merge">Merge</string>
+    <plurals name="restore_done"><item quantity="one">Restored %d card</item><item quantity="other">Restored %d cards</item></plurals>
+    <string name="restore_not_a_backup">This file isn\'t a backup from this app</string>
+    <string name="restore_too_new">This backup comes from a newer version of the app. Update the app to restore it.</string>
+    <string name="restore_damaged">This backup is damaged or incomplete, so nothing was restored</string>
+    <string name="restore_failed">Could not restore the backup</string>
 </resources>

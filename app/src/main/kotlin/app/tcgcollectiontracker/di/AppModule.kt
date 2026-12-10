@@ -17,6 +17,7 @@ import app.tcgcollectiontracker.data.DataStorePricePreferences
 import app.tcgcollectiontracker.domain.pricing.PricePreferences
 import kotlinx.coroutines.flow.first
 import app.tcgcollectiontracker.domain.usecase.DeleteCollection
+import app.tcgcollectiontracker.domain.backup.BackupService
 import app.tcgcollectiontracker.domain.export.CsvExporter
 import app.tcgcollectiontracker.domain.export.Exporter
 import app.tcgcollectiontracker.domain.export.JsonExporter
@@ -154,6 +155,10 @@ object AppModule {
 
     @Provides
     fun deleteCollection(repo: CollectionRepository, images: ImageStore) = DeleteCollection(repo, images)
+
+    @Provides
+    fun backupService(repo: CollectionRepository, images: ImageStore, prices: PricePreferences) =
+        BackupService(repo, images, prices, BuildConfig.VERSION_NAME)
 
     /** CSV, Excel and JSON, in the menus' order. */
     @Provides
