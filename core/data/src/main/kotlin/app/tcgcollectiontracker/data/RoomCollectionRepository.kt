@@ -5,6 +5,7 @@ import app.tcgcollectiontracker.data.db.CollectionEntity
 import app.tcgcollectiontracker.data.db.OwnedCardEntity
 import app.tcgcollectiontracker.data.db.OwnedWithPrices
 import app.tcgcollectiontracker.data.db.PriceEntity
+import app.tcgcollectiontracker.data.db.TombstoneEntity
 import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.model.*
 import java.time.Clock
@@ -14,9 +15,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 
+/**
+ * Collections in Room. Every change is stamped for sync: the time it was made and a "not pushed
+ * yet" flag, and deleting a synced collection or card leaves a tombstone so the cloud deletes it
+ * too. New collections belong to [owner], the signed-in account (null when signed out).
+ */
 class RoomCollectionRepository(
     private val dao: CollectionDao,
     private val clock: Clock = Clock.systemUTC(),
+    private val owner: () -> String? = { null },
 ) : CollectionRepository {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -33,13 +40,18 @@ class RoomCollectionRepository(
     override suspend fun entry(ownedId: String) = dao.ownedById(ownedId)?.toEntry()
 
     override suspend fun createCollection(name: String, game: GameId): CardCollection {
-        val entity = CollectionEntity(UUID.randomUUID().toString(), name.trim(), game.name, Instant.now(clock).toEpochMilli())
+        val now = now()
+        val entity = CollectionEntity(UUID.randomUUID().toString(), name.trim(), game.name, now, updatedAt = now, ownerUid = owner())
         dao.insertCollection(entity)
         return entity.toDomain()
     }
 
-    override suspend fun renameCollection(id: String, name: String) = dao.renameCollection(id, name.trim())
-    override suspend fun deleteCollection(id: String) = dao.deleteCollection(id)
+    override suspend fun renameCollection(id: String, name: String) = dao.renameCollection(id, name.trim(), now())
+
+    override suspend fun deleteCollection(id: String) {
+        dao.ownerOf(id)?.let { dao.saveTombstone(TombstoneEntity(id, "COLLECTION", id, it, now())) }
+        dao.deleteCollection(id)
+    }
 
     override suspend fun findStack(key: StackKey): OwnedCard? =
         dao.findStack(key.collectionId, key.printingId, key.language.name, key.condition.name, key.finish.name)?.toOwned()
@@ -60,6 +72,7 @@ class RoomCollectionRepository(
                 addedAt = owned.addedAt.toEpochMilli(),
                 cardJson = json.encodeToString(CardSnapshot.serializer(), snapshot),
                 cardName = snapshot.name,
+                updatedAt = now(),
             )
         )
     }
@@ -74,16 +87,22 @@ class RoomCollectionRepository(
                 quantity = owned.quantity,
                 frontImagePath = owned.frontImagePath,
                 backImagePath = owned.backImagePath,
+                updatedAt = now(),
+                dirty = true,
             )
         )
     }
 
     override suspend fun replacePrinting(ownedId: String, card: Card) {
         val snapshot = card.toSnapshot()
-        dao.replacePrinting(ownedId, snapshot.printingId, json.encodeToString(CardSnapshot.serializer(), snapshot), snapshot.name)
+        dao.replacePrinting(ownedId, snapshot.printingId, json.encodeToString(CardSnapshot.serializer(), snapshot), snapshot.name, now())
     }
 
-    override suspend fun removeCard(ownedId: String) = dao.deleteOwned(ownedId)
+    override suspend fun removeCard(ownedId: String) {
+        val owned = dao.ownedById(ownedId)?.owned ?: return
+        dao.ownerOf(owned.collectionId)?.let { dao.saveTombstone(TombstoneEntity(ownedId, "ENTRY", owned.collectionId, it, now())) }
+        dao.deleteOwned(ownedId)
+    }
 
     override suspend fun savePrice(ownedId: String, quote: PriceQuote) = dao.savePrice(
         PriceEntity(
@@ -96,6 +115,8 @@ class RoomCollectionRepository(
             url = quote.url,
         )
     )
+
+    private fun now() = Instant.now(clock).toEpochMilli()
 
     private fun CollectionEntity.toDomain() =
         CardCollection(id, name, GameId.valueOf(game), Instant.ofEpochMilli(createdAt))

@@ -68,12 +68,3 @@ enum class AuthError {
     GOOGLE_UNAVAILABLE,
     UNKNOWN,
 }
-
-/** Pushes local collection changes to the cloud and pulls remote ones. Phase 3. */
-interface SyncBackend {
-    suspend fun push(changes: ChangeSet)
-    suspend fun pull(sinceEpochMillis: Long): ChangeSet
-}
-
-/** Serialized collection changes; the concrete shape is defined with the sync implementation. */
-data class ChangeSet(val json: String, val untilEpochMillis: Long)

@@ -41,3 +41,27 @@ internal val MIGRATION_1_2_SQL = listOf(
     "CREATE INDEX IF NOT EXISTS `index_owned_cards_collection_id_printing_id_language_condition_finish` " +
         "ON `owned_cards` (`collection_id`, `printing_id`, `language`, `condition`, `finish`)",
 )
+
+/**
+ * Version 3 adds what sync needs: when each collection and stack last changed and whether that
+ * change is pushed yet, which account a collection belongs to, and a table of deletions not
+ * pushed yet. Existing rows count as changed when they were made and as not pushed.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        MIGRATION_2_3_SQL.forEach(db::execSQL)
+    }
+}
+
+internal val MIGRATION_2_3_SQL = listOf(
+    "ALTER TABLE `collections` ADD COLUMN `updated_at` INTEGER NOT NULL DEFAULT 0",
+    "UPDATE `collections` SET `updated_at` = `created_at`",
+    "ALTER TABLE `collections` ADD COLUMN `owner_uid` TEXT",
+    "ALTER TABLE `collections` ADD COLUMN `local_only` INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE `collections` ADD COLUMN `dirty` INTEGER NOT NULL DEFAULT 1",
+    "ALTER TABLE `owned_cards` ADD COLUMN `updated_at` INTEGER NOT NULL DEFAULT 0",
+    "UPDATE `owned_cards` SET `updated_at` = `added_at`",
+    "ALTER TABLE `owned_cards` ADD COLUMN `dirty` INTEGER NOT NULL DEFAULT 1",
+    "CREATE TABLE IF NOT EXISTS `sync_tombstones` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+        "`collection_id` TEXT NOT NULL, `owner_uid` TEXT NOT NULL, `deleted_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+)

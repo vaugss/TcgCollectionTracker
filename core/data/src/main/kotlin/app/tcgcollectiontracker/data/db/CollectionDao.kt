@@ -19,8 +19,15 @@ interface CollectionDao {
     @Insert
     suspend fun insertCollection(entity: CollectionEntity)
 
-    @Query("UPDATE collections SET name = :name WHERE id = :id")
-    suspend fun renameCollection(id: String, name: String)
+    @Query("UPDATE collections SET name = :name, updated_at = :at, dirty = 1 WHERE id = :id")
+    suspend fun renameCollection(id: String, name: String, at: Long)
+
+    /** The account [id] syncs to, or null when it stays on this phone (or doesn't exist). */
+    @Query("SELECT owner_uid FROM collections WHERE id = :id")
+    suspend fun ownerOf(id: String): String?
+
+    @Upsert
+    suspend fun saveTombstone(tombstone: TombstoneEntity)
 
     @Query("DELETE FROM collections WHERE id = :id")
     suspend fun deleteCollection(id: String)
@@ -50,16 +57,19 @@ interface CollectionDao {
     @Update
     suspend fun updateOwned(entity: OwnedCardEntity)
 
-    @Query("UPDATE owned_cards SET printing_id = :printingId, card_json = :cardJson, card_name = :cardName WHERE id = :id")
-    suspend fun updatePrinting(id: String, printingId: String, cardJson: String, cardName: String)
+    @Query(
+        """UPDATE owned_cards SET printing_id = :printingId, card_json = :cardJson, card_name = :cardName,
+           updated_at = :at, dirty = 1 WHERE id = :id"""
+    )
+    suspend fun updatePrinting(id: String, printingId: String, cardJson: String, cardName: String, at: Long)
 
     @Query("DELETE FROM prices WHERE owned_card_id = :ownedId")
     suspend fun deletePrices(ownedId: String)
 
     /** Another printing has other prices, so the old ones go. */
     @Transaction
-    suspend fun replacePrinting(id: String, printingId: String, cardJson: String, cardName: String) {
-        updatePrinting(id, printingId, cardJson, cardName)
+    suspend fun replacePrinting(id: String, printingId: String, cardJson: String, cardName: String, at: Long) {
+        updatePrinting(id, printingId, cardJson, cardName, at)
         deletePrices(id)
     }
 
