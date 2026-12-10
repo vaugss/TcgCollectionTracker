@@ -40,7 +40,7 @@ interface CollectionDao {
     @Query(
         """SELECT * FROM owned_cards WHERE collection_id = :collectionId AND printing_id = :printingId
            AND language = :language AND condition = :condition AND finish = :finish
-           AND front_image IS NULL AND back_image IS NULL LIMIT 1"""
+           ORDER BY added_at LIMIT 1"""
     )
     suspend fun findStack(collectionId: String, printingId: String, language: String, condition: String, finish: String): OwnedCardEntity?
 
