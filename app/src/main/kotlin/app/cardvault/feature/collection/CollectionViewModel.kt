@@ -1,5 +1,6 @@
 package app.cardvault.feature.collection
 
+import app.cardvault.domain.usecase.DeleteCollection
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -30,6 +31,7 @@ class CollectionViewModel @Inject constructor(
     private val refreshPrices: RefreshPrices,
     private val images: ImageStore,
     private val editCard: EditOwnedCard,
+    private val deleteCollection: DeleteCollection,
 ) : ViewModel() {
     private val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
 
@@ -99,6 +101,14 @@ class CollectionViewModel @Inject constructor(
         val o = entry.owned
         viewModelScope.launch {
             runCatching { editCard(EditOwnedCard.Request(o.id, o.language, o.condition, o.finish, quantity)) }
+        }
+    }
+
+    /** Deletes this collection, its cards and their scan photos, then calls [onDone]. */
+    fun delete(onDone: () -> Unit) {
+        viewModelScope.launch {
+            deleteCollection(collectionId)
+            onDone()
         }
     }
 

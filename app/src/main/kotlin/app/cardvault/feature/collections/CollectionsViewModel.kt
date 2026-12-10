@@ -1,5 +1,7 @@
 package app.cardvault.feature.collections
 
+import app.cardvault.domain.usecase.DeleteCollection
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.cardvault.domain.collection.CollectionRepository
@@ -18,7 +20,14 @@ import kotlinx.coroutines.launch
 class CollectionsViewModel @Inject constructor(
     private val repository: CollectionRepository,
     private val games: CardGameRegistry,
+    private val deleteCollection: DeleteCollection,
 ) : ViewModel() {
+    /** A collection waiting for the user to confirm its deletion, with how many cards it holds. */
+    data class PendingDelete(val collection: CardCollection, val cardCount: Int)
+
+    private val _pendingDelete = MutableStateFlow<PendingDelete?>(null)
+    val pendingDelete: StateFlow<PendingDelete?> = _pendingDelete
+
 
     /** Collections grouped by game, in game order. Null while loading. */
     val groups: StateFlow<Map<GameId, List<CardCollection>>?> = repository.observeCollections()
@@ -34,8 +43,19 @@ class CollectionsViewModel @Inject constructor(
         viewModelScope.launch { repository.createCollection(name, game) }
     }
 
-    fun delete(id: String) {
-        viewModelScope.launch { repository.deleteCollection(id) }
+    /** Asks to delete [collection]; [confirmDelete] does it. */
+    fun askDelete(collection: CardCollection) {
+        viewModelScope.launch {
+            _pendingDelete.value = PendingDelete(collection, repository.entries(collection.id).sumOf { it.owned.quantity })
+        }
+    }
+
+    fun cancelDelete() { _pendingDelete.value = null }
+
+    fun confirmDelete() {
+        val pending = _pendingDelete.value ?: return
+        _pendingDelete.value = null
+        viewModelScope.launch { deleteCollection(pending.collection.id) }
     }
 
     private companion object {

@@ -1,5 +1,8 @@
 package app.cardvault.feature.collection
 
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import app.cardvault.feature.collections.DeleteCollectionDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,6 +55,9 @@ fun CollectionScreen(
         if (updatedText != null) { snackbar.showSnackbar(updatedText); vm.consumeRefreshMessage() }
     }
 
+    var menu by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -66,6 +72,17 @@ fun CollectionScreen(
                     } else if (broker != null) {
                         IconButton(onClick = { vm.refresh(broker.id) }) {
                             Icon(Icons.Default.Refresh, stringResource(R.string.refresh_prices))
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more_options)) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete_collection)) },
+                                leadingIcon = { Icon(Icons.Default.Delete, null) },
+                                enabled = state.collection != null,
+                                onClick = { menu = false; confirmDelete = true },
+                            )
                         }
                     }
                 },
@@ -112,6 +129,16 @@ fun CollectionScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             }
         }
+    }
+
+    val collection = state.collection
+    if (confirmDelete && collection != null) {
+        DeleteCollectionDialog(
+            collection.name,
+            state.summary?.cardCount ?: 0,
+            onConfirm = { confirmDelete = false; vm.delete(onDone = onBack) },
+            onDismiss = { confirmDelete = false },
+        )
     }
 
     selected?.let { entry ->
