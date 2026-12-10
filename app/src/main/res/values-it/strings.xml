@@ -223,4 +223,9 @@
     <string name="restore_too_new">Questo backup proviene da una versione più recente dell\'app. Aggiorna l\'app per ripristinarlo.</string>
     <string name="restore_damaged">Questo backup è danneggiato o incompleto, quindi non è stato ripristinato nulla</string>
     <string name="restore_failed">Impossibile ripristinare il backup</string>
+    <!-- Card picture -->
+    <string name="card_flip">Gira</string>
+    <string name="card_rotate">Ruota</string>
+    <string name="card_show_my_photo">La mia foto</string>
+    <string name="card_show_database_image">Immagine della carta</string>
 </resources>

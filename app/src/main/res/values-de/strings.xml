@@ -223,4 +223,9 @@
     <string name="restore_too_new">Diese Sicherung stammt von einer neueren App-Version. Aktualisiere die App, um sie wiederherzustellen.</string>
     <string name="restore_damaged">Diese Sicherung ist beschädigt oder unvollständig, daher wurde nichts wiederhergestellt</string>
     <string name="restore_failed">Die Sicherung konnte nicht wiederhergestellt werden</string>
+    <!-- Card picture -->
+    <string name="card_flip">Umdrehen</string>
+    <string name="card_rotate">Drehen</string>
+    <string name="card_show_my_photo">Mein Foto</string>
+    <string name="card_show_database_image">Kartenbild</string>
 </resources>

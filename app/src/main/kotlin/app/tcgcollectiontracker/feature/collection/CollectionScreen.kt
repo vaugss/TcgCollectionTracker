@@ -21,6 +21,11 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.automirrored.filled.RotateLeft
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -220,13 +225,7 @@ private fun CardDetailSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FlipCard(
-                front = vm.front(entry),
-                back = vm.back(entry),
-                contentDescription = entry.card.name,
-                noBackLabel = stringResource(R.string.card_back_missing),
-                modifier = Modifier.fillMaxWidth(0.7f),
-            )
+            CardPicture(entry, vm)
             Spacer(Modifier.height(16.dp))
             Text(entry.card.printedName ?: entry.card.name, style = MaterialTheme.typography.titleLarge)
             if (entry.card.printedName != null) {
@@ -311,6 +310,67 @@ private fun CurrencyChoice(currencies: List<String>, selected: String, onSelect:
                 shape = SegmentedButtonDefaults.itemShape(i, currencies.size),
                 icon = {},
             ) { Text(code) }
+        }
+    }
+}
+
+/**
+ * The card's picture with buttons under it, each shown only when it does something: Flip (a back
+ * to show: the user's scan of the back, or the second face of a double-faced card), Rotate (split,
+ * aftermath and flip cards, as on Scryfall), and, for copies the user scanned, a switch between
+ * their photo and the database's picture. Flip and Rotate act on whichever picture is shown.
+ */
+@Composable
+private fun CardPicture(entry: CollectionEntry, vm: CollectionViewModel) {
+    val hasScan = entry.owned.frontImagePath != null
+    var showScan by remember(entry.owned.id) { mutableStateOf(hasScan) }
+    var flipped by remember(entry.owned.id) { mutableStateOf(false) }
+    var turned by remember(entry.owned.id) { mutableStateOf(false) }
+    val front = if (showScan) vm.front(entry) else entry.card.images.normal
+    val back = if (showScan) vm.back(entry) else entry.card.images.backNormal
+    val turn = entry.card.images.turn
+
+    FlipCard(
+        front = front,
+        back = back,
+        contentDescription = entry.card.name,
+        noBackLabel = stringResource(R.string.card_back_missing),
+        flipped = flipped,
+        onFlip = { flipped = !flipped; turned = false },
+        turn = if (turned && !flipped) turn else 0,
+        modifier = Modifier.fillMaxWidth(0.7f),
+    )
+    if (back == null && turn == 0 && !hasScan) return
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
+        if (back != null) {
+            AssistChip(
+                onClick = { flipped = !flipped; turned = false },
+                label = { Text(stringResource(R.string.card_flip)) },
+                leadingIcon = { Icon(Icons.Default.Autorenew, null, Modifier.size(AssistChipDefaults.IconSize)) },
+            )
+        }
+        if (turn != 0) {
+            AssistChip(
+                onClick = { turned = !turned; flipped = false },
+                label = { Text(stringResource(R.string.card_rotate)) },
+                leadingIcon = {
+                    Icon(
+                        if (turn < 0) Icons.AutoMirrored.Filled.RotateLeft else Icons.AutoMirrored.Filled.RotateRight,
+                        null,
+                        Modifier.size(AssistChipDefaults.IconSize),
+                    )
+                },
+            )
+        }
+        if (hasScan) {
+            AssistChip(
+                onClick = { showScan = !showScan; flipped = false; turned = false },
+                label = { Text(stringResource(if (showScan) R.string.card_show_database_image else R.string.card_show_my_photo)) },
+                leadingIcon = {
+                    Icon(if (showScan) Icons.Default.Image else Icons.Default.PhotoCamera, null, Modifier.size(AssistChipDefaults.IconSize))
+                },
+            )
         }
     }
 }

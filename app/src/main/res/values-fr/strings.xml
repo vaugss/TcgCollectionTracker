@@ -223,4 +223,9 @@
     <string name="restore_too_new">Cette sauvegarde vient d\'une version plus récente de l\'application. Mettez l\'application à jour pour la restaurer.</string>
     <string name="restore_damaged">Cette sauvegarde est endommagée ou incomplète : rien n\'a été restauré</string>
     <string name="restore_failed">Impossible de restaurer la sauvegarde</string>
+    <!-- Card picture -->
+    <string name="card_flip">Retourner</string>
+    <string name="card_rotate">Pivoter</string>
+    <string name="card_show_my_photo">Ma photo</string>
+    <string name="card_show_database_image">Image de la carte</string>
 </resources>

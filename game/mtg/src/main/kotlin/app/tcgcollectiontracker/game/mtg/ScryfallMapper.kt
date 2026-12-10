@@ -8,6 +8,14 @@ import app.tcgcollectiontracker.domain.model.GameId
 import app.tcgcollectiontracker.domain.model.Lang
 
 internal object ScryfallMapper {
+    /** How Scryfall's "Rotate" turns a card of [layout] to read its other half. */
+    fun turnFor(layout: String?): Int = when (layout) {
+        "split", "planar" -> 90
+        "aftermath" -> -90
+        "flip" -> 180
+        else -> 0
+    }
+
     fun toCard(c: ScryfallCard): CardSnapshot {
         val faces = c.cardFaces.orEmpty()
         val front = c.imageUris ?: faces.firstOrNull()?.imageUris
@@ -45,6 +53,7 @@ internal object ScryfallMapper {
                 artCrop = front?.artCrop,
                 artId = c.illustrationId ?: faces.firstOrNull()?.illustrationId,
                 backNormal = back?.normal,
+                turn = turnFor(c.layout),
             ),
             finishes = c.finishes.mapNotNull(::finish).toSet().ifEmpty { setOf(Finish.NONFOIL) },
             attributes = attrs,

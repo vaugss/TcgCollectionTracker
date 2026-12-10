@@ -27,6 +27,8 @@ internal data class ScryfallCard(
     @SerialName("image_uris") val imageUris: ScryfallImages? = null,
     @SerialName("illustration_id") val illustrationId: String? = null,
     @SerialName("card_faces") val cardFaces: List<ScryfallFace>? = null,
+    /** "normal", "split", "flip", "transform", "modal_dfc", "aftermath"… */
+    val layout: String? = null,
     val prices: ScryfallPrices = ScryfallPrices(),
     @SerialName("scryfall_uri") val scryfallUri: String? = null,
     @SerialName("purchase_uris") val purchaseUris: Map<String, String>? = null,

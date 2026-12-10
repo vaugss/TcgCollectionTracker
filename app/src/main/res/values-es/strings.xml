@@ -223,4 +223,9 @@
     <string name="restore_too_new">Esta copia es de una versión más nueva de la app. Actualiza la app para restaurarla.</string>
     <string name="restore_damaged">Esta copia está dañada o incompleta, así que no se restauró nada</string>
     <string name="restore_failed">No se pudo restaurar la copia de seguridad</string>
+    <!-- Card picture -->
+    <string name="card_flip">Voltear</string>
+    <string name="card_rotate">Girar</string>
+    <string name="card_show_my_photo">Mi foto</string>
+    <string name="card_show_database_image">Imagen de la carta</string>
 </resources>

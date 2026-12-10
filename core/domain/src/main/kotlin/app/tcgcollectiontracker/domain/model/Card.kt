@@ -33,6 +33,11 @@ data class CardImages(
     val artId: String? = null,
     /** Back face image for double-faced cards; null when the back is the game's generic back. */
     val backNormal: String? = null,
+    /**
+     * Degrees to turn the image to read the rest of the card, clockwise: 90 for split cards,
+     * -90 for aftermath, 180 for flip cards; 0 when the card reads as it is.
+     */
+    val turn: Int = 0,
 )
 
 @Serializable
