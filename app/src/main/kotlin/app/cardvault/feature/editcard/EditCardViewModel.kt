@@ -1,5 +1,6 @@
 package app.cardvault.feature.editcard
 
+import app.cardvault.logLookupFailure
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,7 +61,7 @@ class EditCardViewModel @Inject constructor(
             val src = source
             if (q.length < 2 || src == null) flowOf<Lookup>(Lookup.Idle) else flow<Lookup> {
                 emit(Lookup.Loading)
-                emit(runCatching { Lookup.Found(src.search(q).cards) }.getOrElse { Lookup.Error })
+                emit(runCatching { Lookup.Found(src.search(q).cards) }.getOrElse { logLookupFailure("search", it); Lookup.Error })
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Lookup.Idle)
@@ -99,7 +100,7 @@ class EditCardViewModel @Inject constructor(
         printingsJob?.cancel()
         printingsJob = viewModelScope.launch {
             _state.update { it.copy(printings = Lookup.Loading) }
-            val result = runCatching { Lookup.Found(src.printingsOf(name)) }.getOrElse { Lookup.Error }
+            val result = runCatching { Lookup.Found(src.printingsOf(name)) }.getOrElse { logLookupFailure("printings", it); Lookup.Error }
             _state.update { it.copy(printings = result) }
         }
     }

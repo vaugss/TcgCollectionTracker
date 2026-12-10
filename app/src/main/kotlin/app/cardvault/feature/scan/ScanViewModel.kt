@@ -1,5 +1,6 @@
 package app.cardvault.feature.scan
 
+import app.cardvault.logLookupFailure
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
@@ -124,7 +125,7 @@ class ScanViewModel @Inject constructor(
             val src = source
             if (q.length < 2 || src == null) flowOf<Lookup>(Lookup.Idle) else flow<Lookup> {
                 emit(Lookup.Loading)
-                emit(runCatching { Lookup.Found(src.search(q).cards) }.getOrElse { Lookup.Error })
+                emit(runCatching { Lookup.Found(src.search(q).cards) }.getOrElse { logLookupFailure("search", it); Lookup.Error })
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Lookup.Idle)
