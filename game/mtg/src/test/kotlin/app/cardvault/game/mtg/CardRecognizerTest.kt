@@ -33,7 +33,9 @@ class CardRecognizerTest {
         override suspend fun printingsOf(name: String) = cards.filter { it.name == name && it.lang == Lang.EN }
         override suspend fun fuzzyNamed(name: String): Card? {
             calls += "fuzzy $name"
-            return cards.maxByOrNull { TextSimilarity.similarity(name, it.name) }?.takeIf { TextSimilarity.similarity(name, it.name) > 0.6 }
+            // Like Scryfall, one face's name finds a card with two ("Tumble": Rough // Tumble).
+            fun sim(c: Card) = (c.name.split(" // ") + c.name).maxOf { TextSimilarity.similarity(name, it) }
+            return cards.maxByOrNull(::sim)?.takeIf { sim(it) > 0.6 }
         }
     }
 
@@ -48,6 +50,27 @@ class CardRecognizerTest {
         override fun gray(w: Int, h: Int) = GrayImage(w, h, FloatArray(w * h))
         override fun warp(quad: Quad, w: Int, h: Int) = this
         override fun rgb(w: Int, h: Int) = RgbImage(w, h, FloatArray(w * h), FloatArray(w * h), FloatArray(w * h))
+        override fun turnedClockwise(): ScanImage = Turned
+    }
+
+    private object Turned : ScanImage by NoImage
+
+    /**
+     * Reads [upright] from the card as photographed, [band] from its name band alone and [turned]
+     * from it turned clockwise.
+     */
+    private class TurningReader(
+        private val upright: List<TextLine>,
+        private val turned: List<TextLine>,
+        private val band: List<TextLine> = emptyList(),
+    ) : CardTextReader {
+        var turnedReads = 0
+        var bandReads = 0
+        override suspend fun read(image: ScanImage) = when {
+            image === Turned -> turned.also { turnedReads++ }
+            image === Band -> band.also { bandReads++ }
+            else -> upright
+        }
     }
 
     private fun line(text: String, top: Float, left: Float = 0.08f, right: Float = 0.7f) =
@@ -122,6 +145,87 @@ class CardRecognizerTest {
         val r = recognize(line("x", 0.5f))
         assertTrue(r.looksEmpty)
         assertTrue(r.candidates.isEmpty())
+    }
+
+    // Rough // Tumble (TSR 186 and the old-frame PLC 114, which has no info line) as ML Kit read
+    // it: the names run up the left edge, so an upright read finds rule text first.
+    private val roughTsr = card("rt-tsr", "Rough // Tumble", "TSR", "186")
+    private val roughPlc = card("rt-plc", "Rough // Tumble", "PLC", "114")
+    private val commit = card("cm-akh", "Commit // Memory", "AKH", "211")
+    private val splitCards = all + listOf(roughTsr, roughPlc, commit)
+    private val roughUpright = listOf(
+        TextLine("5@", Region(0.06f, 0.06f, 0.14f, 0.10f)),
+        TextLine("Tumble deals 6 damage", Region(0.70f, 0.06f, 0.78f, 0.44f)),
+        TextLine("Tumble", Region(0.07f, 0.30f, 0.14f, 0.43f)),
+        TextLine("Rough", Region(0.07f, 0.79f, 0.14f, 0.90f)),
+        TextLine("to each creature", Region(0.78f, 0.12f, 0.85f, 0.40f)),
+        TextLine("Sorcery", Region(0.54f, 0.36f, 0.60f, 0.45f)),
+    )
+    // The same card turned clockwise: the left edge is on top, the bottom half (Rough) on the left.
+    private val roughTurned = listOf(
+        TextLine("Rough", Region(0.10f, 0.07f, 0.22f, 0.13f)),
+        TextLine("Tumble", Region(0.57f, 0.07f, 0.70f, 0.13f)),
+        TextLine("1@", Region(0.85f, 0.07f, 0.90f, 0.13f)),
+        TextLine("Sorcery", Region(0.10f, 0.54f, 0.20f, 0.59f)),
+        TextLine("Tumble deals 6 damage", Region(0.56f, 0.70f, 0.94f, 0.77f)),
+    )
+
+    @Test fun `a split card is named by the halves' names along its edge`() = runTest {
+        val reader = TurningReader(roughUpright, roughTurned)
+        val r = CardRecognizer(MtgRecognizerHints, FakeSource(splitCards), reader).recognize(BandedImage)
+        assertEquals("Rough // Tumble", r.readName)
+        assertEquals(setOf("rt-tsr", "rt-plc"), r.candidates.filter { it.textScore > 0.4 }.map { it.card.printingId }.toSet())
+        assertEquals(1, reader.turnedReads)
+    }
+
+    @Test fun `a split card's info line picks its printing`() = runTest {
+        val upright = roughUpright + listOf(line("186/289 U", 0.92f, right = 0.3f), line("TSR • EN LUCA ZONTINI", 0.95f, right = 0.5f))
+        val r = CardRecognizer(MtgRecognizerHints, FakeSource(splitCards), TurningReader(upright, roughTurned)).recognize(BandedImage)
+        assertEquals("rt-tsr", r.best?.card?.printingId)
+        assertFalse(r.needsReview)
+    }
+
+    @Test fun `a card whose name is in place is not read again turned`() = runTest {
+        val reader = TurningReader(listOf(line("Sol Ring", 0.05f), line("Artifact", 0.56f)), roughTurned)
+        CardRecognizer(MtgRecognizerHints, FakeSource(splitCards), reader).recognize(BandedImage)
+        assertEquals(0, reader.turnedReads)
+        assertEquals(0, reader.bandReads)
+    }
+
+    @Test fun `a flip card read upside down is named from its name band`() = runTest {
+        // Akki Lavarunner (CHK 153): ML Kit read only the upside-down half, Tok-Tok's.
+        val akki = card("ak-chk", "Akki Lavarunner // Tok-Tok, Volcano Born", "CHK", "153")
+        val whole = listOf(
+            TextLine("1I dy 1uuotto ue 01 Bewep", Region(0.08f, 0.17f, 0.70f, 0.21f)),
+            TextLine("Legendary Creature-Goblin Shaman 2/2", Region(0.08f, 0.66f, 0.90f, 0.70f)),
+            TextLine("Tok-Tok, Volcano Born", Region(0.35f, 0.86f, 0.90f, 0.90f)),
+        )
+        val band = listOf(TextLine("Akki Lavarunner 3@", Region(0.05f, 0.2f, 0.6f, 0.8f)))
+        val reader = TurningReader(whole, turned = emptyList(), band = band)
+        val r = CardRecognizer(MtgRecognizerHints, FakeSource(splitCards + akki), reader).recognize(BandedImage)
+        assertEquals("Akki Lavarunner", r.readName)
+        assertEquals("ak-chk", r.best?.card?.printingId)
+    }
+
+    private object Band : ScanImage by NoImage {
+        override val width = 1200
+        override val height = 140
+        override fun upscaled(minWidth: Int): ScanImage = this
+    }
+
+    private object BandedImage : ScanImage by NoImage {
+        override fun crop(region: Region): ScanImage = if (region.top < 0.1f) Band else NoImage
+    }
+
+    @Test fun `one face's name matches the whole card`() = runTest {
+        // Aftermath cards print the first half's name where a card's name goes.
+        val r = recognize(
+            line("Commit 3U", 0.05f), line("Instant", 0.50f),
+            line("211/269 R", 0.92f, right = 0.3f), line("AKH • EN", 0.95f, right = 0.3f),
+            source = FakeSource(splitCards),
+        )
+        assertEquals("cm-akh", r.best?.card?.printingId)
+        assertFalse(r.needsReview)
     }
 
     @Test fun `text similarity forgives case, accents and small misreads`() {

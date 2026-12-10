@@ -50,6 +50,23 @@ class CardRecognizer(
     suspend fun recognize(image: ScanImage): RecognitionResult {
         val lines = reader.read(image)
         var read = readText(lines)
+        var sideText: List<TextLine> = emptyList()
+        if (!read.nameFromNameRegion && read.letters >= MIN_LETTERS) {
+            // On a card with text both ways up (flip cards: Akki Lavarunner // Tok-Tok) the reader
+            // can settle on the upside-down half and miss the name: read the name band alone.
+            val band = image.crop(hints.nameRegion.expand(0.02f)).upscaled(INFO_LINE_WIDTH)
+            runCatching { reader.read(band) }.getOrDefault(emptyList())
+                // Only text running across: a split card's sideways rule text also starts here.
+                .filter { (it.box.right - it.box.left) * band.width > (it.box.bottom - it.box.top) * band.height }
+                .firstNameLike()?.let { read = read.copy(name = cleanName(it), nameFromNameRegion = true) }
+        }
+        if (!read.nameFromNameRegion && read.letters >= MIN_LETTERS) {
+            // Split cards (Rough // Tumble, Commit // Memory's other half...) print their names
+            // sideways along the left edge, where an upright read finds rule text instead. Read
+            // the card turned so that edge is on top: the halves' names, left to right, name it.
+            sideText = runCatching { reader.read(image.turnedClockwise()) }.getOrDefault(emptyList())
+            sideNames(sideText)?.let { read = read.copy(name = it) }
+        }
         var infoText: String? = null
         if (read.letters >= MIN_LETTERS) {
             // The info line is the smallest print on the card: read it again, enlarged, and
@@ -90,23 +107,39 @@ class CardRecognizer(
             .map { ScanCandidate(it, score(it, read)) }
             .sortedByDescending { it.textScore }
             .take(maxCandidates)
-        val result = RecognitionResult(read.name, info, ranked, needsReview = needsReview(ranked), text = lines.map { it.text } + listOfNotNull(infoText?.let { "[info line] $it" }))
+        val result = RecognitionResult(
+            read.name, info, ranked, needsReview = needsReview(ranked),
+            text = lines.map { it.text } + listOfNotNull(infoText?.let { "[info line] $it" }) + sideText.map { "[sideways] ${it.text}" },
+        )
         return artMatcher?.rerank(image, hints, result) ?: result
     }
 
-    internal data class Read(val name: String?, val info: InfoLine?, val letters: Int)
+    internal data class Read(val name: String?, val info: InfoLine?, val letters: Int, val nameFromNameRegion: Boolean = false)
 
     internal fun readText(lines: List<TextLine>): Read {
         val letters = lines.sumOf { l -> l.text.count(Char::isLetter) }
         val nameRegion = hints.nameRegion.expand(0.04f)
-        val nameLine = lines.filter { nameRegion.contains(it) }.firstNameLike()
-            ?: lines.sortedBy { it.box.top }.firstNameLike()
+        val inRegion = lines.filter { nameRegion.contains(it) }.firstNameLike()
+        val nameLine = inRegion ?: lines.sortedBy { it.box.top }.firstNameLike()
         val infoRegion = hints.infoLineRegion.expand(0.02f)
         val infoText = lines.filter { infoRegion.contains(it) }.sortedBy { it.box.top }.joinToString(" ") { it.text }
         val info = hints.parseInfoLine(infoText)
             ?: hints.parseInfoLine(lines.filter { it.centerY > 0.85f }.joinToString(" ") { it.text })
-        return Read(nameLine?.let(::cleanName), info, letters)
+        return Read(nameLine?.let(::cleanName), info, letters, nameFromNameRegion = inRegion != null)
     }
+
+    /**
+     * The names along the top edge of a card read turned a quarter turn clockwise, as a split
+     * card's full name ("Rough // Tumble"); null when there are none.
+     */
+    internal fun sideNames(lines: List<TextLine>): String? = lines
+        // Lines in the band along the top, not ones running down the card (rule text turned).
+        .filter { it.box.top < SIDE_NAME_BAND && it.box.bottom < SIDE_NAME_BAND + 0.08f }
+        .filter { cleanName(it).count(Char::isLetter) >= 3 }
+        // The halves are side by side once turned: the first name in each, left half first.
+        .groupBy { it.centerX >= 0.5f }.toSortedMap().values
+        .map { half -> cleanName(half.minBy { it.box.top }) }
+        .takeIf { it.isNotEmpty() }?.joinToString(" // ")
 
     private fun List<TextLine>.firstNameLike(): TextLine? =
         sortedBy { it.box.top }.firstOrNull { cleanName(it).count(Char::isLetter) >= 3 }
@@ -120,11 +153,13 @@ class CardRecognizer(
             .replace(Regex("""(\s+[0-9WUBRGCX]{1,6})+$"""), "")
             .trimEnd { it.isDigit() || it == ' ' }
 
-    /** How close [name] is to the card's name, English or printed. */
-    private fun nameScore(name: String, card: Card) = maxOf(
-        TextSimilarity.similarity(name, card.name.substringBefore(" // ")),
-        card.printedName?.let { TextSimilarity.similarity(name, it.substringBefore(" // ")) } ?: 0.0,
-    )
+    /**
+     * How close [name] is to the card's name, English or printed: to the whole name or to one of
+     * its faces, as a card with two names (split, adventure, flip, double-faced) may show either.
+     */
+    private fun nameScore(name: String, card: Card) = listOfNotNull(card.name, card.printedName)
+        .flatMap { full -> listOf(full) + full.split(" // ") }
+        .maxOf { TextSimilarity.similarity(name, it) }
 
     internal fun score(card: Card, read: Read): Double {
         val info = read.info
@@ -139,6 +174,8 @@ class CardRecognizer(
 
     companion object {
         private const val MIN_LETTERS = 4
+        /** How far down a card turned sideways its split halves' names reach (fraction of height). */
+        private const val SIDE_NAME_BAND = 0.16f
         private const val INFO_LINE_WIDTH = 1200
         private const val NO_NAME_SIMILARITY = 0.6
         /** Name similarity at which the read name is taken to be that card's. */
