@@ -11,7 +11,7 @@ val firebaseConfigured = file("google-services.json").exists()
 if (firebaseConfigured) apply(plugin = libs.plugins.google.services.get().pluginId)
 
 android {
-    namespace = "app.cardvault"
+    namespace = "app.tcgcollectiontracker"
     // Compose 1.13 and Coil 3.7 require the 37.1+ minor SDK.
     compileSdk {
         version = release(37) {
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.cardvault"
+        applicationId = "app.tcgcollectiontracker"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

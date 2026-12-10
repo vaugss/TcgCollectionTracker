@@ -15,7 +15,7 @@ Firebase's free Spark plan is enough for this.
 ## 2. Add the Android app
 
 1. On the project overview, choose **Add app → Android**.
-2. **Android package name:** `app.cardvault`. This must be exact.
+2. **Android package name:** `app.tcgcollectiontracker`. This must be exact.
 3. **App nickname:** anything, for example *TCG Collection Tracker*.
 4. **Debug signing certificate SHA-1:** paste the SHA-1 of this PC's debug key:
 
@@ -26,7 +26,7 @@ Firebase's free Spark plan is enough for this.
    Google sign-in only works for builds signed with a key whose SHA-1 is registered.
 5. Choose **Register app**. Skip the download for now: download the file after step 3, so it
    includes Google sign-in.
-6. Optional: in **Project settings → Your apps → app.cardvault → Add fingerprint**, also add the
+6. Optional: in **Project settings → Your apps → app.tcgcollectiontracker → Add fingerprint**, also add the
    SHA-256:
 
    ```
@@ -71,7 +71,7 @@ The age isn't stored: the app calculates it from the birth date.
 
 ## 5. Download google-services.json
 
-1. Go to **Project settings → General → Your apps → app.cardvault → google-services.json**.
+1. Go to **Project settings → General → Your apps → app.tcgcollectiontracker → google-services.json**.
 2. Save it as `app/google-services.json` in this project, next to `app/build.gradle.kts`.
 
 The file is in `.gitignore`. Don't commit it.

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "app.cardvault.backend.firebase"
+    namespace = "app.tcgcollectiontracker.backend.firebase"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
