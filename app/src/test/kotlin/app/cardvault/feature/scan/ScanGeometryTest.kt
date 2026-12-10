@@ -1,6 +1,7 @@
 package app.cardvault.feature.scan
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,16 +19,15 @@ class ScanGeometryTest {
         assertEquals(IntBox(207, 0, 993, 1600), img)
     }
 
+    @Test fun `a sideways photo is not cropped with the preview's guide`() {
+        assertTrue(ScanGeometry.sameOrientation(3000, 4000, 1080f, 2200f))
+        assertTrue(ScanGeometry.sameOrientation(4000, 3000, 2200f, 1080f))
+        assertFalse(ScanGeometry.sameOrientation(4000, 3000, 1080f, 2200f))
+        assertFalse(ScanGeometry.sameOrientation(3000, 4000, 2200f, 1080f))
+    }
+
     @Test fun `same aspect maps by plain scaling`() {
         val img = ScanGeometry.viewToImage(Box(100f, 200f, 300f, 400f), 1000f, 2000f, 500, 1000)
         assertEquals(IntBox(50, 100, 150, 200), img)
-    }
-
-    @Test fun `pages split into pockets row by row`() {
-        val p = ScanGeometry.pockets(900, 1200, BinderGrid.G3X3)
-        assertEquals(9, p.size)
-        assertEquals(IntBox(0, 0, 300, 400), p[0])
-        assertEquals(IntBox(300, 0, 600, 400), p[1])
-        assertEquals(IntBox(600, 800, 900, 1200), p[8])
     }
 }

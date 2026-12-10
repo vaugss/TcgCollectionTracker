@@ -1,5 +1,6 @@
 package app.cardvault.di
 
+import app.cardvault.domain.usecase.MergeDuplicateCopies
 import app.cardvault.data.DataStorePricePreferences
 import app.cardvault.domain.pricing.PricePreferences
 import kotlinx.coroutines.flow.first
@@ -77,7 +78,11 @@ object AppModule {
     fun images(@ApplicationContext context: Context): ImageStore = FileImageStore(context)
 
     @Provides
-    fun addCard(repo: CollectionRepository) = AddCardToCollection(repo)
+    fun addCard(repo: CollectionRepository, images: ImageStore) =
+        AddCardToCollection(repo, discardImage = { runCatching { images.delete(it) } })
+
+    @Provides
+    fun mergeDuplicates(repo: CollectionRepository, images: ImageStore) = MergeDuplicateCopies(repo, images)
 
     @Provides @Singleton
     fun textReader(): CardTextReader = MlKitCardTextReader()

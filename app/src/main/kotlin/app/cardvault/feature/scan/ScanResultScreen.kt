@@ -60,6 +60,7 @@ fun ScanResultScreen(
     result: RecognitionResult?,
     onPick: (Card) -> Unit,
     onRetake: () -> Unit,
+    onSearch: () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(topBar = { ScanTopBar(onBack) }) { padding ->
@@ -83,7 +84,10 @@ fun ScanResultScreen(
                             result.needsReview -> ReviewBadge()
                         }
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = onRetake) { Text(stringResource(R.string.retake)) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = onRetake) { Text(stringResource(R.string.retake)) }
+                            OutlinedButton(onClick = onSearch) { Text(stringResource(R.string.scan_search)) }
+                        }
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -109,9 +113,10 @@ fun ScanResultScreen(
 }
 
 /**
- * The confirm popup for a single scan: the user's photos (tap to see the back) next to the
- * matched printing, the other likely printings to switch to, and the copy details. Nothing is
- * saved until Add.
+ * The confirm popup for a scan: the user's photos (tap to see the back) next to the matched
+ * printing, the other likely printings to switch to, and the copy details. Nothing is saved
+ * until the [confirmButton] is used; [note] can add a line about the chosen copy (e.g. that it
+ * was scanned already). Also used to edit a card in the continuous scan's review.
  */
 @Composable
 fun ScanConfirmDialog(
@@ -120,17 +125,23 @@ fun ScanConfirmDialog(
     card: Card,
     alternatives: List<Card>,
     needsReview: Boolean,
-    saving: Boolean,
     error: Boolean,
     onPick: (Card) -> Unit,
     onSearch: () -> Unit,
-    onConfirm: (CopyOptions) -> Unit,
     onDismiss: () -> Unit,
+    confirmButton: @Composable (CopyOptions) -> Unit,
+    dismissButton: @Composable () -> Unit = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    title: String = stringResource(R.string.confirm_add_title),
+    initialOptions: CopyOptions? = null,
+    note: (CopyOptions) -> String? = { null },
 ) {
     fun defaults(c: Card) = CopyOptions(c.lang, Condition.NEAR_MINT, if (Finish.NONFOIL in c.finishes) Finish.NONFOIL else c.finishes.minBy { it.ordinal }, 1)
-    var options by remember { mutableStateOf(defaults(card)) }
+    var options by remember { mutableStateOf(initialOptions ?: defaults(card)) }
     // A different printing may come in another language or without the chosen finish.
+    var shownPrinting by remember { mutableStateOf(card.printingId) }
     LaunchedEffect(card.printingId) {
+        if (card.printingId == shownPrinting) return@LaunchedEffect
+        shownPrinting = card.printingId
         options = options.copy(
             language = card.lang,
             finish = if (options.finish in card.finishes) options.finish else defaults(card).finish,
@@ -139,7 +150,7 @@ fun ScanConfirmDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.confirm_add_title)) },
+        title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -167,6 +178,11 @@ fun ScanConfirmDialog(
                 Text(card.printedName ?: card.name, style = MaterialTheme.typography.titleMedium)
                 Text("${card.setName} (${card.setCode}) #${card.collectorNumber}", style = MaterialTheme.typography.bodySmall)
                 if (needsReview) { Spacer(Modifier.height(6.dp)); ReviewBadge() }
+                // Near the top so it's seen without scrolling; it follows the details picked below.
+                note(options)?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                }
                 if (alternatives.size > 1) {
                     SectionLabel(R.string.scan_other_printings)
                     PrintingCarousel(alternatives, card.printingId, onPick, Modifier.fillMaxWidth())
@@ -176,10 +192,8 @@ fun ScanConfirmDialog(
                 if (error) Text(stringResource(R.string.save_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = {
-            Button(onClick = { onConfirm(options) }, enabled = !saving) { Text(stringResource(R.string.add)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { confirmButton(options) },
+        dismissButton = dismissButton,
     )
 }
 

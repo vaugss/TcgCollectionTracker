@@ -21,6 +21,8 @@ interface ScanImage {
      * image: straightens a card photographed at an angle.
      */
     fun warp(quad: Quad, w: Int, h: Int): ScanImage
+    /** This image turned a quarter turn clockwise: what was the left edge is now the top. */
+    fun turnedClockwise(): ScanImage = warp(Quad(Pt(0f, 1f), Pt(0f, 0f), Pt(1f, 0f), Pt(1f, 1f)), height, width)
 }
 
 class GrayImage(val width: Int, val height: Int, val pixels: FloatArray) {

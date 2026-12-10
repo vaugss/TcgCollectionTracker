@@ -12,13 +12,16 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Adds confirmed copies to a collection. Copies identical in printing, language, condition and
- * finish are stacked onto the existing entry, unless the new copy carries its own scan images.
+ * Adds confirmed copies to a collection. A collection holds one entry per kind of copy: copies
+ * identical in printing, language, condition and finish are added to the existing entry's
+ * quantity, also when they were scanned. That entry keeps its own scan photos; it takes the new
+ * copy's only when it has none, and photos that aren't kept go to [discardImage].
  */
 class AddCardToCollection(
     private val repository: CollectionRepository,
     private val clock: Clock = Clock.systemUTC(),
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val discardImage: suspend (String) -> Unit = {},
 ) {
     data class Request(
         val collectionId: String,
@@ -42,14 +45,17 @@ class AddCardToCollection(
             "${request.card.name} (${request.card.setCode}) has no ${request.finish} printing"
         }
 
-        val hasScans = request.frontImagePath != null || request.backImagePath != null
-        if (!hasScans) {
-            val key = StackKey(request.collectionId, request.card.printingId, request.language, request.condition, request.finish)
-            repository.findStack(key)?.let { existing ->
-                val updated = existing.copy(quantity = existing.quantity + request.quantity)
-                repository.updateCard(updated)
-                return updated
-            }
+        val key = StackKey(request.collectionId, request.card.printingId, request.language, request.condition, request.finish)
+        repository.findStack(key)?.let { existing ->
+            val takePhotos = existing.frontImagePath == null && existing.backImagePath == null
+            val updated = existing.copy(
+                quantity = existing.quantity + request.quantity,
+                frontImagePath = if (takePhotos) request.frontImagePath else existing.frontImagePath,
+                backImagePath = if (takePhotos) request.backImagePath else existing.backImagePath,
+            )
+            repository.updateCard(updated)
+            if (!takePhotos) listOfNotNull(request.frontImagePath, request.backImagePath).forEach { discardImage(it) }
+            return updated
         }
 
         val owned = OwnedCard(

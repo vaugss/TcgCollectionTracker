@@ -20,6 +20,7 @@ import app.cardvault.domain.scan.CardTextReader
 import app.cardvault.domain.scan.RecognitionResult
 import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.AddCardToCollection
+import app.cardvault.domain.usecase.MergeDuplicateCopies
 import app.cardvault.feature.CopyOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -27,18 +28,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
- * Drives the scanner. Single mode takes the front and then (optionally) the back of one card and
- * recognizes it; binder mode takes one photo of a page, splits it into pockets and recognizes
- * each card for review.
+ * Drives the scanner. Single mode takes the front and then (optionally) the back of one card,
+ * recognizes it and adds it. Continuous mode takes the front of one card after another: each is
+ * recognized and confirmed in a popup and kept in a [ScanSession] list, which is reviewed and
+ * added to the collection in one go at the end.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -50,6 +48,7 @@ class ScanViewModel @Inject constructor(
     private val artMatcher: ArtMatcher,
     private val images: ImageStore,
     private val addCard: AddCardToCollection,
+    private val mergeDuplicates: MergeDuplicateCopies,
 ) : ViewModel() {
     val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
 
@@ -74,27 +73,8 @@ class ScanViewModel @Inject constructor(
                 return if (selected != null && c.none { it.printingId == selected.printingId }) listOf(selected) + c else c
             }
         }
-        data class Binder(val pockets: List<Pocket>, val saving: Boolean = false, val error: Boolean = false) : Stage {
-            val reading get() = pockets.any { it.status == PocketStatus.READING }
-            val toAdd get() = pockets.filter { it.status == PocketStatus.DONE && !it.dropped && it.chosen != null }
-        }
-    }
-
-    enum class PocketStatus { READING, DONE, EMPTY, FAILED }
-
-    /** One binder pocket: its photo and what it was recognized as. */
-    data class Pocket(
-        val index: Int,
-        val image: Bitmap,
-        val status: PocketStatus = PocketStatus.READING,
-        val result: RecognitionResult? = null,
-        val chosen: Card? = result?.best?.card,
-        /** The user picked [chosen] themselves, so it no longer needs review. */
-        val confirmed: Boolean = false,
-        val dropped: Boolean = false,
-    ) {
-        val needsReview get() = !confirmed && (result?.needsReview ?: true)
-        val candidates: List<Card> get() = result?.candidates.orEmpty().map { it.card }
+        /** Continuous mode, finished: every card of the session, to check before adding them. */
+        data class Review(val saving: Boolean = false, val error: Boolean = false) : Stage
     }
 
     sealed interface Lookup {
@@ -107,11 +87,14 @@ class ScanViewModel @Inject constructor(
 
     data class UiState(
         val mode: ScanMode = ScanMode.SINGLE,
-        val grid: BinderGrid = BinderGrid.G3X3,
         val stage: Stage = Stage.Camera(Side.FRONT),
         val front: Bitmap? = null,
-        /** The binder pocket whose match is being changed. */
+        /** Whose match is being changed: [SINGLE] for the card just scanned, else a session row id. */
         val changing: Int? = null,
+        /** Continuous mode: the cards scanned so far, not yet in the collection. */
+        val session: ScanSession<Bitmap> = ScanSession(),
+        /** The session row open for editing in the review. */
+        val editing: Int? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -137,15 +120,17 @@ class ScanViewModel @Inject constructor(
         return CardRecognizer(game.recognizerHints, game.cardDataSource, reader, artMatcher)
     }
 
-    fun setMode(mode: ScanMode) = _state.update { UiState(mode = mode, grid = it.grid) }
-
-    fun setGrid(grid: BinderGrid) = _state.update { it.copy(grid = grid) }
+    /** Switching mode starts over; the screen asks first when that would drop scanned cards. */
+    fun setMode(mode: ScanMode) {
+        job?.cancel()
+        _state.update { UiState(mode = mode) }
+    }
 
     /** A photo, already cropped to the guide (or picked from the gallery in debug builds). */
     fun onCaptured(bitmap: Bitmap) {
         val s = _state.value
         when {
-            s.mode == ScanMode.BINDER -> recognizePage(bitmap, s.grid)
+            s.mode == ScanMode.CONTINUOUS -> recognizeSingle(bitmap, null)
             s.stage == Stage.Camera(Side.FRONT) -> _state.update { it.copy(front = bitmap, stage = Stage.Camera(Side.BACK)) }
             else -> recognizeSingle(checkNotNull(s.front), bitmap)
         }
@@ -164,43 +149,6 @@ class ScanViewModel @Inject constructor(
             if (BuildConfig.DEBUG) result?.let(::log)
             _state.update { it.copy(stage = Stage.SingleResult(front, back, result)) }
         }
-    }
-
-    private fun recognizePage(page: Bitmap, grid: BinderGrid) {
-        val pockets = ScanGeometry.pockets(page.width, page.height, grid)
-            .mapIndexed { i, box -> Pocket(i, ScanBitmaps.crop(page, box)) }
-        _state.update { it.copy(stage = Stage.Binder(pockets)) }
-        job?.cancel()
-        job = viewModelScope.launch {
-            val r = recognizer()
-            // A few pockets at a time: OCR is quick, but each one makes several card-database
-            // requests, which the client spaces out anyway.
-            val gate = Semaphore(POCKETS_IN_PARALLEL)
-            pockets.map { p ->
-                async {
-                    val result = gate.withPermit {
-                        // The card sits somewhere in its pocket: find it and straighten it first.
-                        val card = withContext(Dispatchers.Default) { ScanBitmaps.straighten(p.image, null) }
-                        if (card !== p.image) updatePocket(p.index) { it.copy(image = card) }
-                        runCatching { withContext(Dispatchers.Default) { r!!.recognize(BitmapScanImage(card)) } }
-                            .onFailure { Log.w(TAG, "pocket ${p.index} failed", it) }.getOrNull()
-                    }
-                    if (BuildConfig.DEBUG) result?.let { Log.d(TAG, "pocket ${p.index}:"); log(it) }
-                    val status = when {
-                        result == null -> PocketStatus.FAILED
-                        result.looksEmpty -> PocketStatus.EMPTY
-                        result.candidates.isEmpty() -> PocketStatus.FAILED
-                        else -> PocketStatus.DONE
-                    }
-                    updatePocket(p.index) { it.copy(status = status, result = result, chosen = result?.best?.card) }
-                }
-            }.awaitAll()
-        }
-    }
-
-    private fun updatePocket(index: Int, change: (Pocket) -> Pocket) = _state.update { s ->
-        val b = s.stage as? Stage.Binder ?: return@update s
-        s.copy(stage = b.copy(pockets = b.pockets.map { if (it.index == index) change(it) else it }))
     }
 
     private fun updateSingle(change: (Stage.SingleResult) -> Stage.SingleResult) = _state.update { s ->
@@ -237,13 +185,12 @@ class ScanViewModel @Inject constructor(
                 )
             }.onFailure { Log.w(TAG, "add failed", it) }.isSuccess
             if (ok) {
+                runCatching { mergeDuplicates(collectionId) }
                 onAdded(card)
                 retake()
             } else updateSingle { it.copy(saving = false, error = true) }
         }
     }
-
-    fun toggleDrop(index: Int) = updatePocket(index) { it.copy(dropped = !it.dropped) }
 
     fun startChange(index: Int) {
         query.value = ""
@@ -254,35 +201,89 @@ class ScanViewModel @Inject constructor(
 
     fun choose(index: Int, card: Card) {
         if (index == SINGLE) selectSingle(card)
-        else updatePocket(index) { it.copy(chosen = card, confirmed = true, dropped = false, status = PocketStatus.DONE) }
+        else _state.update { s ->
+            val row = s.session.cards.firstOrNull { it.id == index } ?: return@update s
+            // Keep the copy details the new printing has; the user saves the edit after.
+            val options = row.options.copy(
+                language = card.lang,
+                finish = if (row.options.finish in card.finishes) row.options.finish else defaultFinish(card),
+            )
+            val (session, kept) = s.session.update(index, card, options)
+            s.copy(session = session, editing = kept)
+        }
         _state.update { it.copy(changing = null) }
     }
 
-    /** Adds every kept pocket to the collection, each with its photo as the front scan. */
-    fun addAll(onDone: (added: Int) -> Unit) {
-        val b = _state.value.stage as? Stage.Binder ?: return
-        if (b.saving || b.reading) return
-        val todo = b.toAdd
-        _state.update { it.copy(stage = b.copy(saving = true, error = false)) }
+    /**
+     * Continuous mode: keeps the card from the confirm popup in the session list, merged with an
+     * equal one already there, then goes on to the next card, or to the review when [finish].
+     * [onKept] gets the row it ended up in, to tell the user its quantity.
+     */
+    fun keep(options: CopyOptions, finish: Boolean, onKept: (SessionCard<Bitmap>) -> Unit) {
+        val r = _state.value.stage as? Stage.SingleResult ?: return
+        val card = r.selected ?: return
+        job?.cancel()
+        val candidates = r.alternatives
+        val (session, row) = _state.value.session.add(r.front, card, options, candidates)
+        _state.update {
+            it.copy(session = session, stage = if (finish) Stage.Review() else Stage.Camera(Side.FRONT), front = null, changing = null)
+        }
+        onKept(row)
+    }
+
+    /** Continuous mode: done scanning, show the list (also when the last photo wasn't kept). */
+    fun finish() {
+        job?.cancel()
+        _state.update { it.copy(stage = Stage.Review(), front = null, changing = null) }
+    }
+
+    /** From the review back to the camera, keeping the list. */
+    fun scanMore() = _state.update { it.copy(stage = Stage.Camera(Side.FRONT), editing = null, changing = null) }
+
+    fun edit(id: Int?) = _state.update { it.copy(editing = id) }
+
+    /** Saves the review's edit of row [id]; if it now equals another row, the two become one. */
+    fun saveEdit(id: Int, options: CopyOptions) = _state.update { s ->
+        val row = s.session.cards.firstOrNull { it.id == id } ?: return@update s
+        s.copy(session = s.session.update(id, row.card, options).first, editing = null)
+    }
+
+    fun removeFromSession(id: Int) = _state.update { it.copy(session = it.session.remove(id), editing = null) }
+
+    /**
+     * Adds every card of the session to the collection, each row with its first photo. Rows equal
+     * to an entry already in the collection go onto that entry; then the collection is checked
+     * once more for duplicates. [onDone] gets how many cards were added.
+     */
+    fun addSession(onDone: (added: Int) -> Unit) {
+        val s = _state.value
+        val review = s.stage as? Stage.Review ?: return
+        if (review.saving || s.session.cards.isEmpty()) return
+        _state.update { it.copy(stage = review.copy(saving = true, error = false)) }
         viewModelScope.launch {
+            var added = 0
             val ok = runCatching {
-                todo.forEach { p ->
-                    val card = checkNotNull(p.chosen)
-                    val path = images.save(withContext(Dispatchers.Default) { ScanBitmaps.webp(p.image) })
+                for (row in s.session.cards) {
+                    val path = images.save(withContext(Dispatchers.Default) { ScanBitmaps.webp(row.photo) })
                     addCard(
                         AddCardToCollection.Request(
                             collectionId = collectionId,
-                            card = card,
-                            language = card.lang,
-                            condition = Condition.NEAR_MINT,
-                            finish = defaultFinish(card),
+                            card = row.card,
+                            language = row.options.language,
+                            condition = row.options.condition,
+                            finish = row.options.finish,
+                            quantity = row.options.quantity,
                             frontImagePath = path,
                         )
                     )
+                    added += row.options.quantity
+                    // What's in the collection leaves the list, so a retry after an error doesn't add it twice.
+                    _state.update { it.copy(session = it.session.remove(row.id)) }
                 }
-            }.onFailure { Log.w(TAG, "add all failed", it) }.isSuccess
-            if (ok) onDone(todo.size)
-            else _state.update { s -> s.copy(stage = (s.stage as? Stage.Binder)?.copy(saving = false, error = true) ?: s.stage) }
+                mergeDuplicates(collectionId)
+            }.onFailure { Log.w(TAG, "adding the session failed", it) }.isSuccess
+            if (ok) onDone(added)
+            else _state.update { it.copy(stage = Stage.Review(saving = false, error = true)) }
         }
     }
 
@@ -297,15 +298,15 @@ class ScanViewModel @Inject constructor(
         }
     }
 
+    /** Back to the camera for another photo; in continuous mode the list is kept. */
     fun retake() {
         job?.cancel()
-        _state.update { UiState(mode = it.mode, grid = it.grid) }
+        _state.update { UiState(mode = it.mode, session = it.session) }
     }
 
     companion object {
-        /** [UiState.changing] value for the single card's search. */
+        /** [UiState.changing] value for the card just scanned. */
         const val SINGLE = -1
         private const val TAG = "Scan"
-        private const val POCKETS_IN_PARALLEL = 3
     }
 }
