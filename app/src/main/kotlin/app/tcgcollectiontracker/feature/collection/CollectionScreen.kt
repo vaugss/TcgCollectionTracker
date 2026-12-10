@@ -149,6 +149,7 @@ fun CollectionScreen(
                     collectorNumber = e.card.collectorNumber,
                     condition = e.owned.condition,
                     finish = e.owned.finish,
+                    finishLabel = stringResource(finishLabel(e.owned.finish, e.card.game)).lowercase(),
                     languageCode = e.owned.language.code,
                     quantity = e.owned.quantity,
                     priceText = e.priceIn(state.currency)?.price?.format(),

@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.addcard
 
+import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.lookupErrorText
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -72,6 +73,7 @@ fun AddCardScreen(onDone: () -> Unit, vm: AddCardViewModel = hiltViewModel()) {
                                 collectorNumber = card.collectorNumber,
                                 condition = Condition.NEAR_MINT,
                                 finish = card.finishes.firstOrNull() ?: Finish.NONFOIL,
+                                finishLabel = stringResource(finishLabel(card.finishes.firstOrNull() ?: Finish.NONFOIL, card.game)).lowercase(),
                                 languageCode = card.lang.code,
                                 quantity = null,
                                 priceText = null,

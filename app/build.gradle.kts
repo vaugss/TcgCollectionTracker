@@ -61,6 +61,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":game:mtg"))
     implementation(project(":game:lorcana"))
+    implementation(project(":game:pokemon"))
     implementation(project(":backend:firebase"))
 
     implementation(libs.androidx.core.ktx)

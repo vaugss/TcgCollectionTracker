@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.scan
 
+import app.tcgcollectiontracker.feature.finishLabel
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -101,6 +102,7 @@ fun ScanResultScreen(
                     collectorNumber = c.card.collectorNumber,
                     condition = Condition.NEAR_MINT,
                     finish = c.card.finishes.minByOrNull { it.ordinal } ?: Finish.NONFOIL,
+                    finishLabel = stringResource(finishLabel(c.card.finishes.minByOrNull { it.ordinal } ?: Finish.NONFOIL, c.card.game)).lowercase(),
                     languageCode = c.card.lang.code,
                     quantity = null,
                     priceText = "${(c.confidence * 100).roundToInt()}%",

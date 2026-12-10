@@ -55,6 +55,10 @@ import app.tcgcollectiontracker.game.lorcana.Lorcast
 import app.tcgcollectiontracker.game.lorcana.LorcastCardDataSource
 import app.tcgcollectiontracker.game.lorcana.LorcastPriceBroker
 import app.tcgcollectiontracker.game.mtg.MtgGame
+import app.tcgcollectiontracker.game.pokemon.PokemonGame
+import app.tcgcollectiontracker.game.pokemon.Tcgdex
+import app.tcgcollectiontracker.game.pokemon.TcgdexCardDataSource
+import app.tcgcollectiontracker.game.pokemon.TcgdexPriceBroker
 import app.tcgcollectiontracker.game.mtg.ScryfallCardDataSource
 import app.tcgcollectiontracker.game.mtg.ScryfallCache
 import app.tcgcollectiontracker.game.mtg.ScryfallClient
@@ -98,15 +102,31 @@ object AppModule {
     )
 
     @Provides @Singleton
-    fun games(scryfall: ScryfallClient, lorcast: LorcastCardDataSource): CardGameRegistry = CardGameRegistry(listOf(
-        MtgGame(ScryfallCardDataSource(scryfall)),
-        LorcanaGame(lorcast),
-    ))
+    fun tcgdex(@ApplicationContext context: Context, http: HttpClient): TcgdexCardDataSource = TcgdexCardDataSource(
+        PacedHttpClient(
+            http, Tcgdex.BASE_URL, USER_AGENT, "TCGdex", Tcgdex.PACING,
+            cache = ResponseCache(File(context.cacheDir, "tcgdex")),
+        ),
+    )
 
     @Provides @Singleton
-    fun priceBrokers(scryfall: ScryfallClient, lorcast: LorcastCardDataSource): List<@JvmSuppressWildcards PriceBroker> = listOf(
+    fun games(scryfall: ScryfallClient, lorcast: LorcastCardDataSource, tcgdex: TcgdexCardDataSource): CardGameRegistry =
+        CardGameRegistry(listOf(
+            MtgGame(ScryfallCardDataSource(scryfall)),
+            PokemonGame(tcgdex),
+            LorcanaGame(lorcast),
+        ))
+
+    @Provides @Singleton
+    fun priceBrokers(
+        scryfall: ScryfallClient,
+        lorcast: LorcastCardDataSource,
+        tcgdex: TcgdexCardDataSource,
+    ): List<@JvmSuppressWildcards PriceBroker> = listOf(
         ScryfallPriceBroker(scryfall, ScryfallPriceBroker.Market.TCGPLAYER_USD),
         ScryfallPriceBroker(scryfall, ScryfallPriceBroker.Market.CARDMARKET_EUR),
+        TcgdexPriceBroker(tcgdex, TcgdexPriceBroker.Market.TCGPLAYER_USD),
+        TcgdexPriceBroker(tcgdex, TcgdexPriceBroker.Market.CARDMARKET_EUR),
         LorcastPriceBroker(lorcast),
     )
 
