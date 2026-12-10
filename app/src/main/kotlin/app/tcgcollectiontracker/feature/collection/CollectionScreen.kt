@@ -139,7 +139,7 @@ fun CollectionScreen(
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp, top = padding.calculateTopPadding())) {
-            item { SummaryHeader(state, vm.currencies, vm::setCurrency) }
+            item { SummaryHeader(state, vm.currencies, vm::setCurrency, priced = vm.availableBrokers.isNotEmpty()) }
             items(entries, key = { it.owned.id }) { e ->
                 CardRow(
                     imageModel = vm.thumbnail(e),
@@ -184,7 +184,13 @@ fun CollectionScreen(
 }
 
 @Composable
-private fun SummaryHeader(state: CollectionViewModel.UiState, currencies: List<String>, onCurrency: (String) -> Unit) {
+private fun SummaryHeader(
+    state: CollectionViewModel.UiState,
+    currencies: List<String>,
+    onCurrency: (String) -> Unit,
+    /** False for a game no price source covers (Flesh and Blood): only the card count then. */
+    priced: Boolean = true,
+) {
     val summary = state.summary ?: return
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -192,7 +198,7 @@ private fun SummaryHeader(state: CollectionViewModel.UiState, currencies: List<S
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (priced) Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.total_value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
@@ -203,9 +209,9 @@ private fun SummaryHeader(state: CollectionViewModel.UiState, currencies: List<S
                 }
                 if (currencies.size > 1) CurrencyChoice(currencies, state.currency, onCurrency)
             }
-            Spacer(Modifier.height(4.dp))
+            if (priced) Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.cards_count, summary.cardCount), style = MaterialTheme.typography.bodySmall)
-            if (summary.unpricedCount > 0) {
+            if (priced && summary.unpricedCount > 0) {
                 Text(
                     stringResource(R.string.unpriced_count, summary.unpricedCount),
                     style = MaterialTheme.typography.bodySmall,

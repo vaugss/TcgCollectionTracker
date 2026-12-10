@@ -54,6 +54,8 @@ import app.tcgcollectiontracker.game.lorcana.LorcanaGame
 import app.tcgcollectiontracker.game.lorcana.Lorcast
 import app.tcgcollectiontracker.game.lorcana.LorcastCardDataSource
 import app.tcgcollectiontracker.game.lorcana.LorcastPriceBroker
+import app.tcgcollectiontracker.game.fab.FabCardDataSource
+import app.tcgcollectiontracker.game.fab.FabGame
 import app.tcgcollectiontracker.game.mtg.MtgGame
 import app.tcgcollectiontracker.game.pokemon.PokemonGame
 import app.tcgcollectiontracker.game.pokemon.Tcgdex
@@ -109,13 +111,23 @@ object AppModule {
         ),
     )
 
+    /** The Flesh and Blood card list, downloaded once and kept with the app's files (not in Android's backup: it can be downloaded again). */
     @Provides @Singleton
-    fun games(scryfall: ScryfallClient, lorcast: LorcastCardDataSource, tcgdex: TcgdexCardDataSource): CardGameRegistry =
-        CardGameRegistry(listOf(
-            MtgGame(ScryfallCardDataSource(scryfall)),
-            PokemonGame(tcgdex),
-            LorcanaGame(lorcast),
-        ))
+    fun fab(@ApplicationContext context: Context, http: HttpClient): FabCardDataSource =
+        FabCardDataSource(http, USER_AGENT, File(context.noBackupFilesDir, "fab"))
+
+    @Provides @Singleton
+    fun games(
+        scryfall: ScryfallClient,
+        lorcast: LorcastCardDataSource,
+        tcgdex: TcgdexCardDataSource,
+        fab: FabCardDataSource,
+    ): CardGameRegistry = CardGameRegistry(listOf(
+        MtgGame(ScryfallCardDataSource(scryfall)),
+        PokemonGame(tcgdex),
+        FabGame(fab),
+        LorcanaGame(lorcast),
+    ))
 
     @Provides @Singleton
     fun priceBrokers(
