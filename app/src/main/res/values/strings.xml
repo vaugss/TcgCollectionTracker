@@ -29,7 +29,7 @@
     <string name="card_back_missing">No back photo stored</string>
     <string name="prices_note">Daily near-mint prices from Scryfall</string>
     <string name="delete_collection">Delete collection</string>
-    <string name="delete_collection_title">Delete %1$s?</string>
+    <string name="delete_collection_title">Delete “%1$s”?</string>
     <plurals name="delete_collection_text">
         <item quantity="one">This removes its %1$d card and their scan photos. This can\'t be undone.</item>
         <item quantity="other">This removes its %1$d cards and their scan photos. This can\'t be undone.</item>

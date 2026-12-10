@@ -28,7 +28,7 @@
     <string name="card_back_missing">Nenhuma foto do verso salva</string>
     <string name="prices_note">Preços diários near-mint do Scryfall</string>
     <string name="delete_collection">Excluir coleção</string>
-    <string name="delete_collection_title">Excluir %1$s?</string>
+    <string name="delete_collection_title">Excluir “%1$s”?</string>
     <plurals name="delete_collection_text">
         <item quantity="one">Isso remove %1$d carta e as fotos escaneadas dela. Não é possível desfazer.</item>
         <item quantity="other">Isso remove %1$d cartas e as fotos escaneadas delas. Não é possível desfazer.</item>

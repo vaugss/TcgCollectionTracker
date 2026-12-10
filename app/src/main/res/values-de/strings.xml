@@ -28,7 +28,7 @@
     <string name="card_back_missing">Kein Foto der Rückseite gespeichert</string>
     <string name="prices_note">Tägliche Near-Mint-Preise von Scryfall</string>
     <string name="delete_collection">Sammlung löschen</string>
-    <string name="delete_collection_title">%1$s löschen?</string>
+    <string name="delete_collection_title">„%1$s“ löschen?</string>
     <plurals name="delete_collection_text">
         <item quantity="one">Damit werden %1$d Karte und ihre Scanfotos entfernt. Das kann nicht rückgängig gemacht werden.</item>
         <item quantity="other">Damit werden %1$d Karten und ihre Scanfotos entfernt. Das kann nicht rückgängig gemacht werden.</item>
