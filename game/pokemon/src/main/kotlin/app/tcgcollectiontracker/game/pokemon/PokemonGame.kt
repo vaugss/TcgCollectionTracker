@@ -5,7 +5,6 @@ import app.tcgcollectiontracker.domain.game.AttributeDef
 import app.tcgcollectiontracker.domain.game.CardGame
 import app.tcgcollectiontracker.domain.game.CardRecognizerHints
 import app.tcgcollectiontracker.domain.game.SymbolBadge
-import app.tcgcollectiontracker.domain.game.WebLink
 import app.tcgcollectiontracker.domain.model.Card
 import app.tcgcollectiontracker.domain.model.Condition
 import app.tcgcollectiontracker.domain.model.Finish
@@ -15,7 +14,6 @@ import app.tcgcollectiontracker.domain.model.Money
 import app.tcgcollectiontracker.domain.model.PriceQuote
 import app.tcgcollectiontracker.domain.pricing.PriceBroker
 import java.math.BigDecimal
-import java.net.URLEncoder
 import java.time.Clock
 import java.time.Instant
 
@@ -59,13 +57,10 @@ class PokemonGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(PokemonAttributes.TYPES, "attr_energy_type", "Type"),
     )
     override val recognizerHints: CardRecognizerHints = PokemonRecognizerHints
-    override val priceSource = "TCGdex"
+    override val priceSource = "TCGplayer, Cardmarket"
 
     /** Energy as the colored discs the cards print, with the type's initial. */
     override fun symbolBadge(token: String): SymbolBadge? = ENERGY[token]
-
-    /** PkmnCards' search for the card's name: it lists every printing, with large scans. */
-    override fun webPage(card: Card) = WebLink("PkmnCards", "https://pkmncards.com/?s=" + URLEncoder.encode(card.name, "UTF-8"))
 
     private companion object {
         val ENERGY = mapOf(

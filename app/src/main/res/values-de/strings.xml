@@ -13,8 +13,8 @@
     <string name="search_empty">Keine Karten gefunden</string>
     <string name="search_error">Kartendatenbank nicht erreichbar</string>
     <plurals name="search_rate_limited">
-        <item quantity="one">Scryfall bittet um weniger Anfragen. In %d Sekunde erneut versuchen.</item>
-        <item quantity="other">Scryfall bittet um weniger Anfragen. In %d Sekunden erneut versuchen.</item>
+        <item quantity="one">Die Kartendatenbank bittet um weniger Anfragen. In %d Sekunde erneut versuchen.</item>
+        <item quantity="other">Die Kartendatenbank bittet um weniger Anfragen. In %d Sekunden erneut versuchen.</item>
     </plurals>
     <string name="retry">Erneut versuchen</string>
     <string name="confirm_add_title">Zur Sammlung hinzufügen</string>
@@ -273,7 +273,6 @@
     <string name="attr_life">Leben</string>
     <string name="attr_intellect">Intellekt</string>
     <string name="attr_print_run">Auflage</string>
-    <string name="open_on_site">Auf %s öffnen</string>
     <string name="symbol_ink">Tinte</string>
     <string name="symbol_exert">erschöpfen</string>
     <string name="symbol_lore">Legende</string>

@@ -13,8 +13,8 @@
     <string name="search_empty">Nenhuma carta encontrada</string>
     <string name="search_error">Não foi possível acessar o banco de cartas</string>
     <plurals name="search_rate_limited">
-        <item quantity="one">O Scryfall pediu para ir mais devagar. Tente de novo em %d segundo.</item>
-        <item quantity="other">O Scryfall pediu para ir mais devagar. Tente de novo em %d segundos.</item>
+        <item quantity="one">O banco de dados de cartas pediu para ir mais devagar. Tente de novo em %d segundo.</item>
+        <item quantity="other">O banco de dados de cartas pediu para ir mais devagar. Tente de novo em %d segundos.</item>
     </plurals>
     <string name="retry">Tentar de novo</string>
     <string name="confirm_add_title">Adicionar à coleção</string>
@@ -273,7 +273,6 @@
     <string name="attr_life">Vida</string>
     <string name="attr_intellect">Intelecto</string>
     <string name="attr_print_run">Edição</string>
-    <string name="open_on_site">Abrir no %s</string>
     <string name="symbol_ink">tinta</string>
     <string name="symbol_exert">exaurir</string>
     <string name="symbol_lore">conhecimento</string>

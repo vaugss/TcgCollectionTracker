@@ -5,10 +5,8 @@ import app.tcgcollectiontracker.domain.game.AttributeDef
 import app.tcgcollectiontracker.domain.game.CardGame
 import app.tcgcollectiontracker.domain.game.CardRecognizerHints
 import app.tcgcollectiontracker.domain.game.SymbolBadge
-import app.tcgcollectiontracker.domain.game.WebLink
 import app.tcgcollectiontracker.domain.model.Card
 import app.tcgcollectiontracker.domain.model.GameId
-import java.net.URLEncoder
 
 object FabAttributes {
     const val TYPE = "type"
@@ -51,12 +49,6 @@ class FabGame(override val cardDataSource: CardDataSource) : CardGame {
 
     /** Resource, power, defense, life, intellect, tap and untap, as small discs. */
     override fun symbolBadge(token: String): SymbolBadge? = SYMBOLS[token]
-
-    /** Fabrary's card search for the name, without the pitch color the app adds. */
-    override fun webPage(card: Card) = WebLink(
-        "Fabrary",
-        "https://fabrary.net/cards?query=" + URLEncoder.encode(card.name.substringBefore(" ("), "UTF-8").replace("+", "%20"),
-    )
 
     private companion object {
         val SYMBOLS = mapOf(

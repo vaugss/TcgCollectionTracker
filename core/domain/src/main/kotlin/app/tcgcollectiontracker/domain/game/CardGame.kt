@@ -29,14 +29,12 @@ interface CardGame {
     /** A symbol with no image drawn as a small colored disc with a letter (Lorcana's lore, a Pokémon energy). */
     fun symbolBadge(token: String): SymbolBadge? = null
 
-    /** Where this game's prices come from, named under them ("Scryfall"); null when it has none. */
+    /**
+     * The markets this game's prices are from, named under them ("TCGplayer, Cardmarket"); null
+     * when it has none. Never the database the app reads them from: the app does not show that.
+     */
     val priceSource: String? get() = null
-
-    /** The card's page on a website players use for this game, for an "Open on …" link. */
-    fun webPage(card: Card): WebLink? = null
 }
-
-data class WebLink(val siteName: String, val url: String)
 
 /** [label] on a disc of [color] (0xAARRGGBB), in [textColor]. */
 data class SymbolBadge(val label: String, val color: Long, val textColor: Long = 0xFFFFFFFF)

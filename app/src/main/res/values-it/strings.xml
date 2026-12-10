@@ -13,8 +13,8 @@
     <string name="search_empty">Nessuna carta trovata</string>
     <string name="search_error">Impossibile raggiungere il database delle carte</string>
     <plurals name="search_rate_limited">
-        <item quantity="one">Scryfall chiede di rallentare. Riprova tra %d secondo.</item>
-        <item quantity="other">Scryfall chiede di rallentare. Riprova tra %d secondi.</item>
+        <item quantity="one">Il database delle carte chiede di rallentare. Riprova tra %d secondo.</item>
+        <item quantity="other">Il database delle carte chiede di rallentare. Riprova tra %d secondi.</item>
     </plurals>
     <string name="retry">Riprova</string>
     <string name="confirm_add_title">Aggiungi alla collezione</string>
@@ -273,7 +273,6 @@
     <string name="attr_life">Vita</string>
     <string name="attr_intellect">Intelletto</string>
     <string name="attr_print_run">Edizione</string>
-    <string name="open_on_site">Apri su %s</string>
     <string name="symbol_ink">inchiostro</string>
     <string name="symbol_exert">esaurire</string>
     <string name="symbol_lore">leggenda</string>

@@ -47,8 +47,6 @@ import app.tcgcollectiontracker.ui.components.CardRow
 import app.tcgcollectiontracker.ui.components.FlipCard
 import app.tcgcollectiontracker.ui.components.SymbolTextView
 import app.tcgcollectiontracker.ui.components.SymbolParagraph
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.ui.platform.LocalUriHandler
 import app.tcgcollectiontracker.feature.rememberSymbolNames
 import app.tcgcollectiontracker.ui.components.format
 import app.tcgcollectiontracker.ui.theme.VaultColors
@@ -302,14 +300,6 @@ private fun CardDetailSheet(
             vm.priceSource(entry)?.let { source ->
                 Text(stringResource(R.string.prices_note, source), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-            }
-            vm.webPage(entry)?.let { page ->
-                val uriHandler = LocalUriHandler.current
-                TextButton(onClick = { runCatching { uriHandler.openUri(page.url) } }) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.open_on_site, page.siteName))
-                }
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

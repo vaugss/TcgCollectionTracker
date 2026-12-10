@@ -59,7 +59,7 @@ class LorcanaGame(override val cardDataSource: CardDataSource) : CardGame {
     /** Lorcast has no symbol images: ink, exert, lore, strength and willpower are drawn as discs. */
     override fun symbolBadge(token: String): SymbolBadge? = BADGES[token.uppercase()]
 
-    override val priceSource = "Lorcast"
+    override val priceSource = "TCGplayer"
 
     private companion object {
         val BADGES = mapOf(

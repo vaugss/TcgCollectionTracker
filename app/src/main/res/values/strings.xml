@@ -14,8 +14,8 @@
     <string name="search_empty">No cards found</string>
     <string name="search_error">Could not reach the card database</string>
     <plurals name="search_rate_limited">
-        <item quantity="one">Scryfall asked us to slow down. Try again in %d second.</item>
-        <item quantity="other">Scryfall asked us to slow down. Try again in %d seconds.</item>
+        <item quantity="one">The card database asked us to slow down. Try again in %d second.</item>
+        <item quantity="other">The card database asked us to slow down. Try again in %d seconds.</item>
     </plurals>
     <string name="retry">Retry</string>
     <string name="confirm_add_title">Add to collection</string>
@@ -274,7 +274,6 @@
     <string name="attr_life">Life</string>
     <string name="attr_intellect">Intellect</string>
     <string name="attr_print_run">Print run</string>
-    <string name="open_on_site">Open on %s</string>
     <string name="symbol_ink">ink</string>
     <string name="symbol_exert">exert</string>
     <string name="symbol_lore">lore</string>

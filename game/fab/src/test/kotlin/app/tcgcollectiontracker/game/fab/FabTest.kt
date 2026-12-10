@@ -131,12 +131,4 @@ class FabTest {
         assertEquals("095", h.parseInfoLine("MST O95")!!.collectorNumber)
         assertNull(h.parseInfoLine("© LSS 2024"))
     }
-
-    @Test fun `links to Fabrary by name`() {
-        val game = FabGame(source(tempDir()).first)
-        val card = app.tcgcollectiontracker.domain.model.CardSnapshot(
-            game = GameId.FAB, printingId = "x", name = "Snatch (Red)", setCode = "WTR", setName = "", collectorNumber = "1",
-        )
-        assertEquals("https://fabrary.net/cards?query=Snatch", game.webPage(card).url)
-    }
 }
