@@ -101,4 +101,9 @@ class RoomSyncStore(private val db: TcgCollectionTrackerDatabase) : SyncStore {
     }
 
     override suspend fun keepUnclaimedLocal() = dao.keepUnclaimedLocal()
+
+    override suspend fun releaseAccount(uid: String) = db.withTransaction {
+        dao.clearTombstones(uid)
+        dao.releaseCollections(uid)
+    }
 }

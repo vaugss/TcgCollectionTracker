@@ -38,4 +38,7 @@ interface SyncStore {
     suspend fun claimUnclaimed(uid: String)
     /** Keeps them on this phone only; the question isn't asked again for them. */
     suspend fun keepUnclaimedLocal()
+
+    /** [uid] is gone (account deleted): its collections stay on this phone, unclaimed again. */
+    suspend fun releaseAccount(uid: String)
 }

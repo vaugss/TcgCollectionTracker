@@ -97,4 +97,10 @@ interface SyncDao {
 
     @Query("UPDATE collections SET local_only = 1 WHERE owner_uid IS NULL")
     suspend fun keepUnclaimedLocal()
+
+    @Query("UPDATE collections SET owner_uid = NULL, local_only = 0, dirty = 1 WHERE owner_uid = :uid")
+    suspend fun releaseCollections(uid: String)
+
+    @Query("DELETE FROM sync_tombstones WHERE owner_uid = :uid")
+    suspend fun clearTombstones(uid: String)
 }

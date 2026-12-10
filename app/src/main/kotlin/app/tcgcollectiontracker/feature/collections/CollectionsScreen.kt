@@ -1,6 +1,7 @@
 package app.tcgcollectiontracker.feature.collections
 
 import androidx.compose.material.icons.filled.AccountCircle
+import app.tcgcollectiontracker.feature.account.SyncStatusIcon
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.clickable
@@ -34,6 +35,8 @@ fun CollectionsScreen(onOpen: (String) -> Unit, onAccount: (() -> Unit)?, vm: Co
             TopAppBar(
                 title = { Text(stringResource(R.string.collections_title)) },
                 actions = {
+                    val syncStatus by vm.syncStatus.collectAsStateWithLifecycle()
+                    if (onAccount != null) SyncStatusIcon(syncStatus, Modifier.padding(end = 4.dp))
                     if (onAccount != null) IconButton(onClick = onAccount) {
                         Icon(Icons.Default.AccountCircle, stringResource(R.string.account_title))
                     }

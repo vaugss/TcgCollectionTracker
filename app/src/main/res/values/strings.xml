@@ -156,7 +156,7 @@
     <string name="sign_out">Sign out</string>
     <string name="delete_account">Delete account</string>
     <string name="delete_account_title">Delete your account?</string>
-    <string name="delete_account_text">Your account and profile are deleted for good. The collections on this phone stay.</string>
+    <string name="delete_account_text">Your account, your profile and the cloud copy of your collections are deleted for good. The collections on this phone stay.</string>
     <string name="not_set">Not set</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
@@ -184,4 +184,18 @@
         <item quantity="one">%d year old</item>
         <item quantity="other">%d years old</item>
     </plurals>
+    <!-- Sync -->
+    <string name="sync_section">Sync</string>
+    <string name="sync_note">Your collections sync with your account, so they\'re on all your devices. Scan photos stay on the phone that took them; other devices show the card\'s picture.</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_syncing">Syncing…</string>
+    <string name="sync_up_to_date">Up to date</string>
+    <string name="sync_up_to_date_at">Up to date · last synced %1$s</string>
+    <string name="sync_offline">Offline: changes will sync when you\'re back online.</string>
+    <string name="sync_offline_last">Offline · last synced %1$s. Changes will sync when you\'re back online.</string>
+    <string name="just_now">just now</string>
+    <string name="upload_local_title">Add your collections to your account?</string>
+    <plurals name="upload_local_text"><item quantity="one">This phone has %d collection that isn\'t in your account yet. Upload it to sync it with your account, or keep it on this phone only.</item><item quantity="other">This phone has %d collections that aren\'t in your account yet. Upload them to sync them with your account, or keep them on this phone only.</item></plurals>
+    <string name="upload_local">Upload</string>
+    <string name="keep_on_phone">Keep on this phone</string>
 </resources>

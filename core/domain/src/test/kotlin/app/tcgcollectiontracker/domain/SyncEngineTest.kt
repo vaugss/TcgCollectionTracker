@@ -61,6 +61,11 @@ class FakeSyncStore : SyncStore {
         collections.replaceAll { _, r -> if (r.owner == null) r.copy(keptLocal = true) else r }
     }
 
+    override suspend fun releaseAccount(uid: String) {
+        collections.replaceAll { _, r -> if (r.owner == uid) r.copy(owner = null, dirty = true) else r }
+        tombstones.clear()
+    }
+
     fun localCollection(c: SyncCollection, owner: String? = "u1") { collections[c.id] = Row(c, owner, dirty = true) }
     fun localEntry(e: SyncEntry, photos: List<String> = emptyList()) { entries[e.id] = Row(e, null, dirty = true, photos) }
 }

@@ -155,7 +155,7 @@
     <string name="sign_out">Sair</string>
     <string name="delete_account">Excluir conta</string>
     <string name="delete_account_title">Excluir sua conta?</string>
-    <string name="delete_account_text">Sua conta e seu perfil são excluídos para sempre. As coleções neste celular continuam.</string>
+    <string name="delete_account_text">Sua conta, seu perfil e a cópia na nuvem das suas coleções são excluídos para sempre. As coleções neste celular continuam.</string>
     <string name="not_set">Não informado</string>
     <string name="show_password">Mostrar senha</string>
     <string name="hide_password">Ocultar senha</string>
@@ -183,4 +183,18 @@
         <item quantity="one">%d ano</item>
         <item quantity="other">%d anos</item>
     </plurals>
+    <!-- Sync -->
+    <string name="sync_section">Sincronização</string>
+    <string name="sync_note">Suas coleções são sincronizadas com sua conta, para você tê-las em todos os seus aparelhos. As fotos dos escaneamentos ficam no celular que as tirou; os outros aparelhos mostram a imagem da carta.</string>
+    <string name="sync_now">Sincronizar agora</string>
+    <string name="sync_syncing">Sincronizando…</string>
+    <string name="sync_up_to_date">Atualizado</string>
+    <string name="sync_up_to_date_at">Atualizado · última sincronização %1$s</string>
+    <string name="sync_offline">Sem conexão: as alterações serão sincronizadas quando você voltar a ficar online.</string>
+    <string name="sync_offline_last">Sem conexão · última sincronização %1$s. As alterações serão sincronizadas quando você voltar a ficar online.</string>
+    <string name="just_now">agora mesmo</string>
+    <string name="upload_local_title">Adicionar suas coleções à sua conta?</string>
+    <plurals name="upload_local_text"><item quantity="one">Este celular tem %d coleção que ainda não está na sua conta. Envie-a para sincronizá-la com sua conta, ou mantenha-a só neste celular.</item><item quantity="other">Este celular tem %d coleções que ainda não estão na sua conta. Envie-as para sincronizá-las com sua conta, ou mantenha-as só neste celular.</item></plurals>
+    <string name="upload_local">Enviar</string>
+    <string name="keep_on_phone">Manter no celular</string>
 </resources>

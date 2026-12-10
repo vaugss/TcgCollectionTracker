@@ -155,7 +155,7 @@
     <string name="sign_out">Esci</string>
     <string name="delete_account">Elimina account</string>
     <string name="delete_account_title">Eliminare l\'account?</string>
-    <string name="delete_account_text">Account e profilo vengono eliminati per sempre. Le collezioni su questo telefono restano.</string>
+    <string name="delete_account_text">Account, profilo e la copia nel cloud delle tue collezioni vengono eliminati per sempre. Le collezioni su questo telefono restano.</string>
     <string name="not_set">Non indicato</string>
     <string name="show_password">Mostra password</string>
     <string name="hide_password">Nascondi password</string>
@@ -183,4 +183,18 @@
         <item quantity="one">%d anno</item>
         <item quantity="other">%d anni</item>
     </plurals>
+    <!-- Sync -->
+    <string name="sync_section">Sincronizzazione</string>
+    <string name="sync_note">Le tue collezioni si sincronizzano con il tuo account, così le hai su tutti i tuoi dispositivi. Le foto delle scansioni restano sul telefono che le ha scattate; gli altri dispositivi mostrano l\'immagine della carta.</string>
+    <string name="sync_now">Sincronizza ora</string>
+    <string name="sync_syncing">Sincronizzazione…</string>
+    <string name="sync_up_to_date">Aggiornato</string>
+    <string name="sync_up_to_date_at">Aggiornato · ultima sincronizzazione %1$s</string>
+    <string name="sync_offline">Offline: le modifiche si sincronizzeranno quando tornerai online.</string>
+    <string name="sync_offline_last">Offline · ultima sincronizzazione %1$s. Le modifiche si sincronizzeranno quando tornerai online.</string>
+    <string name="just_now">poco fa</string>
+    <string name="upload_local_title">Aggiungere le tue collezioni all\'account?</string>
+    <plurals name="upload_local_text"><item quantity="one">Su questo telefono c\'è %d collezione che non è ancora nel tuo account. Caricala per sincronizzarla con il tuo account, o tienila solo su questo telefono.</item><item quantity="other">Su questo telefono ci sono %d collezioni che non sono ancora nel tuo account. Caricale per sincronizzarle con il tuo account, o tienile solo su questo telefono.</item></plurals>
+    <string name="upload_local">Carica</string>
+    <string name="keep_on_phone">Tieni sul telefono</string>
 </resources>

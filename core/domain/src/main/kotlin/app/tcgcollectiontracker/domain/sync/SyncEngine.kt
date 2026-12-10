@@ -124,6 +124,9 @@ class SyncEngine(
 
     suspend fun keepLocalCollections() = store.keepUnclaimedLocal()
 
+    /** After [uid]'s account is deleted, its collections on this phone no longer belong to it. */
+    suspend fun forgetAccount(uid: String) = store.releaseAccount(uid)
+
     internal suspend fun push(uid: String) = pushing.withLock {
         val changes = store.pending(uid)
         if (changes.isEmpty) return@withLock

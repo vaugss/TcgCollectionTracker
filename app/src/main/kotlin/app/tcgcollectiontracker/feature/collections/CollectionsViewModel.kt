@@ -8,6 +8,8 @@ import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.game.CardGameRegistry
 import app.tcgcollectiontracker.domain.model.CardCollection
 import app.tcgcollectiontracker.domain.model.GameId
+import app.tcgcollectiontracker.domain.sync.SyncEngine
+import app.tcgcollectiontracker.domain.sync.SyncStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,7 +23,11 @@ class CollectionsViewModel @Inject constructor(
     private val repository: CollectionRepository,
     private val games: CardGameRegistry,
     private val deleteCollection: DeleteCollection,
+    sync: SyncEngine,
 ) : ViewModel() {
+    /** Shown as a small cloud next to the account icon while signed in. */
+    val syncStatus: StateFlow<SyncStatus> = sync.status
+
     /** A collection waiting for the user to confirm its deletion, with how many cards it holds. */
     data class PendingDelete(val collection: CardCollection, val cardCount: Int)
 
