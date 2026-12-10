@@ -14,6 +14,9 @@ interface CardGame {
     val cardDataSource: CardDataSource
     val recognizerHints: CardRecognizerHints
 
+    /** Game-specific columns for exports, in order; by default the [attributeSchema]. */
+    val exportAttributes: List<AttributeDef> get() = attributeSchema
+
     /** Attributes to show for [card]; a game can derive values that older saved cards lack. */
     fun displayAttributes(card: Card): Map<String, AttrValue> = card.attributes
 

@@ -36,6 +36,9 @@
     </plurals>
     <string name="delete">Delete</string>
     <string name="more_options">More options</string>
+    <string name="export_csv">Export to CSV</string>
+    <string name="export_done">Collection exported</string>
+    <string name="export_failed">Could not export the collection</string>
     <string name="back">Back</string>
     <string name="finish_nonfoil">Non-foil</string>
     <string name="finish_foil">Foil</string>

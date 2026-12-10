@@ -1,6 +1,12 @@
 package app.cardvault.feature.collection
 
+import android.util.Log
+import app.cardvault.domain.export.CsvExporter
 import app.cardvault.domain.usecase.DeleteCollection
+import java.io.OutputStream
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -32,6 +38,7 @@ class CollectionViewModel @Inject constructor(
     private val images: ImageStore,
     private val editCard: EditOwnedCard,
     private val deleteCollection: DeleteCollection,
+    private val csvExporter: CsvExporter,
 ) : ViewModel() {
     private val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
 
@@ -109,6 +116,24 @@ class CollectionViewModel @Inject constructor(
         viewModelScope.launch {
             deleteCollection(collectionId)
             onDone()
+        }
+    }
+
+    /** File name suggested when exporting: the collection's name and today's date. */
+    fun exportFileName(): String {
+        val name = state.value.collection?.name.orEmpty().replace(Regex("""[\\/:*?"<>|]"""), "_").ifBlank { "collection" }
+        return "$name-${LocalDate.now()}.${csvExporter.format.extension}"
+    }
+
+    /** Writes this collection as CSV to [out] (a file the user picked); reports whether it worked. */
+    fun export(out: () -> OutputStream?, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                withContext(Dispatchers.IO) {
+                    checkNotNull(out()) { "Could not open the file" }.use { csvExporter.export(listOf(collectionId), it) }
+                }
+            }.onFailure { Log.w("CollectionExport", "export failed", it) }.isSuccess
+            onDone(ok)
         }
     }
 

@@ -1,8 +1,13 @@
 package app.cardvault.feature.collection
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.platform.LocalContext
 import app.cardvault.feature.collections.DeleteCollectionDialog
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -57,6 +62,16 @@ fun CollectionScreen(
 
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val exported = stringResource(R.string.export_done)
+    val exportFailed = stringResource(R.string.export_failed)
+    // The system file picker decides where the CSV goes.
+    val exportTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) vm.export({ context.contentResolver.openOutputStream(uri) }) { ok ->
+            scope.launch { snackbar.showSnackbar(if (ok) exported else exportFailed) }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -77,6 +92,12 @@ fun CollectionScreen(
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more_options)) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.export_csv)) },
+                                leadingIcon = { Icon(Icons.Default.FileDownload, null) },
+                                enabled = state.collection != null,
+                                onClick = { menu = false; exportTo.launch(vm.exportFileName()) },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete_collection)) },
                                 leadingIcon = { Icon(Icons.Default.Delete, null) },
