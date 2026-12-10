@@ -21,6 +21,7 @@ import app.cardvault.domain.usecase.EditOwnedCard
 import app.cardvault.domain.usecase.RefreshPrices
 import app.cardvault.game.mtg.MtgGame
 import app.cardvault.game.mtg.ScryfallCardDataSource
+import app.cardvault.game.mtg.ScryfallCache
 import app.cardvault.game.mtg.ScryfallClient
 import app.cardvault.game.mtg.ScryfallPriceBroker
 import dagger.Module
@@ -29,6 +30,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.ktor.client.HttpClient
+import java.io.File
 import io.ktor.client.engine.okhttp.OkHttp
 import javax.inject.Singleton
 
@@ -43,8 +45,12 @@ object AppModule {
     fun httpClient(): HttpClient = HttpClient(OkHttp)
 
     @Provides @Singleton
-    fun scryfall(http: HttpClient): ScryfallClient =
-        ScryfallClient(http, userAgent = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)")
+    fun scryfall(@ApplicationContext context: Context, http: HttpClient): ScryfallClient = ScryfallClient(
+        http,
+        userAgent = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)",
+        // Scryfall answers are kept for a day, on disk so they outlive the app.
+        cache = ScryfallCache(File(context.cacheDir, "scryfall")),
+    )
 
     @Provides @Singleton
     fun games(scryfall: ScryfallClient): CardGameRegistry =

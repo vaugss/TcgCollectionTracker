@@ -160,6 +160,34 @@ class ScryfallTest {
         assertEquals("paper", source.fuzzyNamed("sol rng")?.printingId)
     }
 
+    @Test fun `repeated lookups within a day come from the cache`() = runTest {
+        val (source, sent) = pacedClient { path -> if (path.endsWith("/missing")) HttpStatusCode.NotFound to "{}" else HttpStatusCode.OK to fixture("sol_ring.json") }
+        repeat(3) { assertEquals("Sol Ring", source.byId("x")?.name) }
+        repeat(2) { assertNull(source.byId("missing")) }
+        assertEquals(listOf("/cards/x", "/cards/missing"), sent.map { it.first })
+        // A day later Scryfall is asked again.
+        testScheduler.advanceTimeBy(ScryfallCache.DAY_MILLIS)
+        source.byId("x")
+        assertEquals(3, sent.size)
+    }
+
+    @Test fun `the disk cache outlives the client`() = runTest {
+        val dir = kotlin.io.path.createTempDirectory("scryfall").toFile()
+        try {
+            var calls = 0
+            fun newSource(): ScryfallCardDataSource {
+                val engine = MockEngine { calls++; respond(fixture("sol_ring.json"), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) }
+                val now = { testScheduler.currentTime }
+                return ScryfallCardDataSource(ScryfallClient(HttpClient(engine), "t/1", ScryfallClient.Pacing.NONE, now, ScryfallCache(dir, nowMillis = now)))
+            }
+            newSource().printingsOf("Sol Ring")
+            newSource().printingsOf("Sol Ring")
+            assertEquals(1, calls)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun `rate limit surfaces as a card source error`() = runTest {
         // (With pacing switched off the 30 s cool-down is skipped; both tries get the 429.)
         val (c, _) = client { HttpStatusCode.TooManyRequests to "{}" }
