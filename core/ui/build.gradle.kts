@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "app.cardvault.ui"
+    namespace = "app.tcgcollectiontracker.ui"
     // Compose 1.13 and Coil 3.7 require the 37.1+ minor SDK.
     compileSdk {
         version = release(37) {

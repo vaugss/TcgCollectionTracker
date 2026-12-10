@@ -1,0 +1,99 @@
+# Setting up Firebase for accounts
+
+The app builds and runs without Firebase. Debug builds then use **test accounts** kept in memory:
+they disappear when the app closes, and the sign-in screens say so. Release builds hide the
+account icon. When `app/google-services.json` exists, the build switches to Firebase by itself:
+Firebase Auth for signing in, and Firestore for the profile.
+
+Firebase's free Spark plan is enough for this.
+
+## 1. Create the project
+
+1. Open <https://console.firebase.google.com> and choose **Create a project**.
+2. Name it, for example *TCG Collection Tracker*. Google Analytics isn't needed, so you can turn it off.
+
+## 2. Add the Android app
+
+1. On the project overview, choose **Add app → Android**.
+2. **Android package name:** `app.tcgcollectiontracker`. This must be exact.
+3. **App nickname:** anything, for example *TCG Collection Tracker*.
+4. **Debug signing certificate SHA-1:** paste the SHA-1 of this PC's debug key:
+
+   ```
+   DC:8E:FD:F9:1E:C2:99:54:38:C8:5C:36:45:48:F5:3B:4A:9A:C7:53
+   ```
+
+   Google sign-in only works for builds signed with a key whose SHA-1 is registered.
+5. Choose **Register app**. Skip the download for now: download the file after step 3, so it
+   includes Google sign-in.
+6. Optional: in **Project settings → Your apps → app.tcgcollectiontracker → Add fingerprint**, also add the
+   SHA-256:
+
+   ```
+   50:6E:AC:1C:D2:27:A6:BD:A0:E7:61:D3:1A:E1:C6:D4:AC:80:E2:B1:15:B7:FA:8E:A0:85:28:39:ED:42:8D:C6
+   ```
+
+Building on another PC uses that PC's debug key. Print its fingerprints with
+`.\gradlew.bat :app:signingReport` (the `debug` variant) and add them the same way. A release
+signing key, once there is one, needs its fingerprints added too.
+
+## 3. Turn on the sign-in methods
+
+**Build → Authentication → Get started → Sign-in method:**
+
+1. **Email/Password:** enable it and save. Leave *Email link* off.
+2. **Google:** enable it, pick the project support email, and save. This also creates the OAuth
+   *web client* that the app uses for Google sign-in.
+
+## 4. Create the Firestore database
+
+1. Go to **Build → Firestore Database → Create database**.
+2. Pick a location close to the users, for example `eur3 (europe-west)`. It can't be changed later.
+3. Start in **production mode**.
+4. Open the **Rules** tab, replace the rules with the following, and choose **Publish**:
+
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       // Each user can read and write only their own profile (users/{uid}) and anything
+       // under it (the future cloud copy of their collections). Everything else is closed.
+       match /users/{uid}/{document=**} {
+         allow read, write: if request.auth != null && request.auth.uid == uid;
+       }
+     }
+   }
+   ```
+
+The app stores the profile as the document `users/{uid}`, with these fields: `name`, `surname`,
+`birthdate` (`yyyy-MM-dd`), `country` (ISO code such as `BR`), `email`, `createdAt` and `updatedAt`.
+The age isn't stored: the app calculates it from the birth date.
+
+## 5. Download google-services.json
+
+1. Go to **Project settings → General → Your apps → app.tcgcollectiontracker → google-services.json**.
+2. Save it as `app/google-services.json` in this project, next to `app/build.gradle.kts`.
+
+The file is in `.gitignore`. Don't commit it.
+
+If the file was downloaded before Google was enabled in step 3, download it again: the old one
+has no web client, and Google sign-in then reports that it isn't available.
+
+## 6. Build and try it
+
+1. In Android Studio, choose **File → Sync Project with Gradle Files**, then run the app.
+2. Open the account icon on the collections screen. The "Test mode" note should be gone.
+3. Create an account. In the Firebase console you should then see:
+   - the user under **Authentication → Users**;
+   - the profile under **Firestore → users → (that user's uid)**.
+4. Try **Continue with Google**, **Forgot password?** (the email comes from Firebase; check spam),
+   editing the profile, signing out, and deleting the account.
+
+## Troubleshooting
+
+| What you see | Likely cause |
+|---|---|
+| Still says "Test mode" | `app/google-services.json` is missing or in the wrong folder. Sync Gradle after adding it. |
+| "Google sign-in isn't available on this phone" | The SHA-1 of the key that signed the build isn't registered (step 2), or `google-services.json` was downloaded before Google was enabled (step 5). On the emulator, also check a Google account is signed in. |
+| "Something went wrong" on registering, but the user appears under Authentication | The Firestore rules weren't published, or the database wasn't created (step 4). |
+| "For your security, sign in again before deleting your account" | Firebase asks for a recent sign-in before deleting an account. Sign out, sign in, and delete again. |
