@@ -12,6 +12,7 @@ Kotlin, Jetpack Compose, MVVM.
 | `core:data` | Room database, `RoomCollectionRepository`, `FileImageStore` |
 | `core:ui` | Theme and shared components (card row, flip card) |
 | `game:mtg` | Scryfall client, card source, Scryfall price brokers (TCGplayer USD, Cardmarket EUR) |
+| `backend:firebase` | `AuthService` on Firebase Auth, with the profile in Firestore. Used when `app/google-services.json` exists; see [docs/firebase-setup.md](docs/firebase-setup.md) |
 
 All implementation choices are made in `app/src/main/kotlin/app/cardvault/di/AppModule.kt`.
 Adding a game means a new `game:*` module implementing `CardGame`; adding a price source means a
