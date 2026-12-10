@@ -8,6 +8,12 @@ import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.game.CardGameRegistry
 import app.tcgcollectiontracker.domain.model.CardCollection
 import app.tcgcollectiontracker.domain.model.GameId
+import app.tcgcollectiontracker.domain.sync.SyncEngine
+import app.tcgcollectiontracker.domain.export.ExportFormat
+import app.tcgcollectiontracker.domain.export.Exporter
+import app.tcgcollectiontracker.feature.exportTo
+import java.io.OutputStream
+import app.tcgcollectiontracker.domain.sync.SyncStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,7 +27,12 @@ class CollectionsViewModel @Inject constructor(
     private val repository: CollectionRepository,
     private val games: CardGameRegistry,
     private val deleteCollection: DeleteCollection,
+    sync: SyncEngine,
+    private val exporters: List<@JvmSuppressWildcards Exporter>,
 ) : ViewModel() {
+    /** Shown as a small cloud next to the account icon while signed in. */
+    val syncStatus: StateFlow<SyncStatus> = sync.status
+
     /** A collection waiting for the user to confirm its deletion, with how many cards it holds. */
     data class PendingDelete(val collection: CardCollection, val cardCount: Int)
 
@@ -51,6 +62,12 @@ class CollectionsViewModel @Inject constructor(
     }
 
     fun cancelDelete() { _pendingDelete.value = null }
+
+    /** Writes every collection as [format] to [out] (a file the user picked); reports whether it worked. */
+    fun exportAll(format: ExportFormat, out: () -> OutputStream?, onDone: (Boolean) -> Unit) {
+        val ids = groups.value.orEmpty().values.flatten().map { it.id }
+        viewModelScope.launch { onDone(ids.isNotEmpty() && exporters.exportTo(format, ids, out)) }
+    }
 
     fun confirmDelete() {
         val pending = _pendingDelete.value ?: return

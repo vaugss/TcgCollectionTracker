@@ -30,7 +30,7 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(MtgAttributes.MANA_COST, "attr_mana_cost", renderAsSymbols = true),
         AttributeDef(MtgAttributes.CARD_TYPES, "attr_type_line"),
         AttributeDef(MtgAttributes.SUPERTYPES, "attr_supertype"),
-        AttributeDef(MtgAttributes.ORACLE_TEXT, "attr_oracle_text"),
+        AttributeDef(MtgAttributes.ORACLE_TEXT, "attr_oracle_text", textWithSymbols = true),
         AttributeDef(MtgAttributes.POWER, "attr_power"),
         AttributeDef(MtgAttributes.TOUGHNESS, "attr_toughness"),
         AttributeDef(MtgAttributes.LOYALTY, "attr_loyalty"),

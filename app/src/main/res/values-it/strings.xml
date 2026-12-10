@@ -155,7 +155,7 @@
     <string name="sign_out">Esci</string>
     <string name="delete_account">Elimina account</string>
     <string name="delete_account_title">Eliminare l\'account?</string>
-    <string name="delete_account_text">Account e profilo vengono eliminati per sempre. Le collezioni su questo telefono restano.</string>
+    <string name="delete_account_text">Account, profilo e la copia nel cloud delle tue collezioni vengono eliminati per sempre. Le collezioni su questo telefono restano.</string>
     <string name="not_set">Non indicato</string>
     <string name="show_password">Mostra password</string>
     <string name="hide_password">Nascondi password</string>
@@ -183,4 +183,64 @@
         <item quantity="one">%d anno</item>
         <item quantity="other">%d anni</item>
     </plurals>
+    <!-- Sync -->
+    <string name="sync_section">Sincronizzazione</string>
+    <string name="sync_note">Le tue collezioni si sincronizzano con il tuo account, così le hai su tutti i tuoi dispositivi. Le foto delle scansioni restano sul telefono che le ha scattate; gli altri dispositivi mostrano l\'immagine della carta.</string>
+    <string name="sync_now">Sincronizza ora</string>
+    <string name="sync_syncing">Sincronizzazione…</string>
+    <string name="sync_up_to_date">Aggiornato</string>
+    <string name="sync_up_to_date_at">Aggiornato · ultima sincronizzazione %1$s</string>
+    <string name="sync_offline">Offline: le modifiche si sincronizzeranno quando tornerai online.</string>
+    <string name="sync_offline_last">Offline · ultima sincronizzazione %1$s. Le modifiche si sincronizzeranno quando tornerai online.</string>
+    <string name="just_now">poco fa</string>
+    <string name="upload_local_title">Aggiungere le tue collezioni all\'account?</string>
+    <plurals name="upload_local_text"><item quantity="one">Su questo telefono c\'è %d collezione che non è ancora nel tuo account. Caricala per sincronizzarla con il tuo account, o tienila solo su questo telefono.</item><item quantity="other">Su questo telefono ci sono %d collezioni che non sono ancora nel tuo account. Caricale per sincronizzarle con il tuo account, o tienile solo su questo telefono.</item></plurals>
+    <string name="upload_local">Carica</string>
+    <string name="keep_on_phone">Tieni sul telefono</string>
+    <!-- Export -->
+    <string name="export_xlsx">Esporta in Excel</string>
+    <string name="export_json">Esporta in JSON</string>
+    <string name="export_all_csv">Esporta tutto in CSV</string>
+    <string name="export_all_xlsx">Esporta tutto in Excel</string>
+    <string name="export_all_json">Esporta tutto in JSON</string>
+    <string name="export_all_done">Collezioni esportate</string>
+    <string name="export_all_failed">Impossibile esportare le collezioni</string>
+    <string name="export_all_file_name">Collezioni</string>
+    <!-- Backup -->
+    <string name="backup_create">Esegui backup</string>
+    <string name="backup_restore">Ripristina da backup</string>
+    <string name="backup_working">Un momento…</string>
+    <plurals name="backup_done"><item quantity="one">Backup salvato: %d carta</item><item quantity="other">Backup salvato: %d carte</item></plurals>
+    <string name="backup_failed">Impossibile salvare il backup</string>
+    <string name="restore_title">Ripristinare il backup?</string>
+    <string name="restore_text">Backup del %1$s con %2$s e %3$s.\n\nSostituisci elimina prima tutte le collezioni su questo telefono. Unisci le mantiene e aggiunge il backup: le copie della stessa carta nella stessa lingua, finitura e condizione si sommano.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d collezione</item><item quantity="other">%d collezioni</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d carta</item><item quantity="other">%d carte</item></plurals>
+    <string name="restore_replace">Sostituisci</string>
+    <string name="restore_merge">Unisci</string>
+    <plurals name="restore_done"><item quantity="one">%d carta ripristinata</item><item quantity="other">%d carte ripristinate</item></plurals>
+    <string name="restore_not_a_backup">Questo file non è un backup di questa app</string>
+    <string name="restore_too_new">Questo backup proviene da una versione più recente dell\'app. Aggiorna l\'app per ripristinarlo.</string>
+    <string name="restore_damaged">Questo backup è danneggiato o incompleto, quindi non è stato ripristinato nulla</string>
+    <string name="restore_failed">Impossibile ripristinare il backup</string>
+    <!-- Card picture -->
+    <string name="card_flip">Gira</string>
+    <string name="card_rotate">Ruota</string>
+    <string name="card_show_my_photo">La mia foto</string>
+    <string name="card_show_database_image">Immagine della carta</string>
+    <!-- Card symbols, read aloud -->
+    <string name="symbol_tap">TAPpa</string>
+    <string name="symbol_untap">STAPpa</string>
+    <string name="symbol_energy">energia</string>
+    <string name="symbol_snow">neve</string>
+    <string name="symbol_colorless">mana incolore</string>
+    <string name="symbol_white">mana bianco</string>
+    <string name="symbol_blue">mana blu</string>
+    <string name="symbol_black">mana nero</string>
+    <string name="symbol_red">mana rosso</string>
+    <string name="symbol_green">mana verde</string>
+    <string name="symbol_generic">%s mana generico</string>
+    <string name="symbol_hybrid">%1$s o %2$s</string>
+    <string name="symbol_phyrexian">phyrexiano: %s</string>
+    <string name="symbol_chaos">caos</string>
 </resources>

@@ -156,7 +156,7 @@
     <string name="sign_out">Sign out</string>
     <string name="delete_account">Delete account</string>
     <string name="delete_account_title">Delete your account?</string>
-    <string name="delete_account_text">Your account and profile are deleted for good. The collections on this phone stay.</string>
+    <string name="delete_account_text">Your account, your profile and the cloud copy of your collections are deleted for good. The collections on this phone stay.</string>
     <string name="not_set">Not set</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
@@ -184,4 +184,64 @@
         <item quantity="one">%d year old</item>
         <item quantity="other">%d years old</item>
     </plurals>
+    <!-- Sync -->
+    <string name="sync_section">Sync</string>
+    <string name="sync_note">Your collections sync with your account, so they\'re on all your devices. Scan photos stay on the phone that took them; other devices show the card\'s picture.</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_syncing">Syncing…</string>
+    <string name="sync_up_to_date">Up to date</string>
+    <string name="sync_up_to_date_at">Up to date · last synced %1$s</string>
+    <string name="sync_offline">Offline: changes will sync when you\'re back online.</string>
+    <string name="sync_offline_last">Offline · last synced %1$s. Changes will sync when you\'re back online.</string>
+    <string name="just_now">just now</string>
+    <string name="upload_local_title">Add your collections to your account?</string>
+    <plurals name="upload_local_text"><item quantity="one">This phone has %d collection that isn\'t in your account yet. Upload it to sync it with your account, or keep it on this phone only.</item><item quantity="other">This phone has %d collections that aren\'t in your account yet. Upload them to sync them with your account, or keep them on this phone only.</item></plurals>
+    <string name="upload_local">Upload</string>
+    <string name="keep_on_phone">Keep on this phone</string>
+    <!-- Export -->
+    <string name="export_xlsx">Export to Excel</string>
+    <string name="export_json">Export to JSON</string>
+    <string name="export_all_csv">Export all to CSV</string>
+    <string name="export_all_xlsx">Export all to Excel</string>
+    <string name="export_all_json">Export all to JSON</string>
+    <string name="export_all_done">Collections exported</string>
+    <string name="export_all_failed">Could not export the collections</string>
+    <string name="export_all_file_name">Collections</string>
+    <!-- Backup -->
+    <string name="backup_create">Back up</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_working">Working…</string>
+    <plurals name="backup_done"><item quantity="one">Backup saved: %d card</item><item quantity="other">Backup saved: %d cards</item></plurals>
+    <string name="backup_failed">Could not save the backup</string>
+    <string name="restore_title">Restore backup?</string>
+    <string name="restore_text">Backup from %1$s with %2$s and %3$s.\n\nReplace deletes every collection on this phone first. Merge keeps them and adds the backup: copies of the same card in the same language, finish and condition add up.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d collection</item><item quantity="other">%d collections</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d card</item><item quantity="other">%d cards</item></plurals>
+    <string name="restore_replace">Replace</string>
+    <string name="restore_merge">Merge</string>
+    <plurals name="restore_done"><item quantity="one">Restored %d card</item><item quantity="other">Restored %d cards</item></plurals>
+    <string name="restore_not_a_backup">This file isn\'t a backup from this app</string>
+    <string name="restore_too_new">This backup comes from a newer version of the app. Update the app to restore it.</string>
+    <string name="restore_damaged">This backup is damaged or incomplete, so nothing was restored</string>
+    <string name="restore_failed">Could not restore the backup</string>
+    <!-- Card picture -->
+    <string name="card_flip">Flip</string>
+    <string name="card_rotate">Rotate</string>
+    <string name="card_show_my_photo">My photo</string>
+    <string name="card_show_database_image">Card image</string>
+    <!-- Card symbols, read aloud -->
+    <string name="symbol_tap">tap</string>
+    <string name="symbol_untap">untap</string>
+    <string name="symbol_energy">energy</string>
+    <string name="symbol_snow">snow</string>
+    <string name="symbol_colorless">colorless mana</string>
+    <string name="symbol_white">white mana</string>
+    <string name="symbol_blue">blue mana</string>
+    <string name="symbol_black">black mana</string>
+    <string name="symbol_red">red mana</string>
+    <string name="symbol_green">green mana</string>
+    <string name="symbol_generic">%s generic mana</string>
+    <string name="symbol_hybrid">%1$s or %2$s</string>
+    <string name="symbol_phyrexian">Phyrexian %s</string>
+    <string name="symbol_chaos">chaos</string>
 </resources>

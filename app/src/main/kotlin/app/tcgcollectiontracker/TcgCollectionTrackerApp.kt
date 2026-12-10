@@ -6,11 +6,22 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.svg.SvgDecoder
+import app.tcgcollectiontracker.domain.sync.SyncEngine
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import okhttp3.OkHttpClient
 
 @HiltAndroidApp
 class TcgCollectionTrackerApp : Application(), SingletonImageLoader.Factory {
+    @Inject lateinit var sync: SyncEngine
+    @Inject lateinit var appScope: CoroutineScope
+
+    override fun onCreate() {
+        super.onCreate()
+        // Syncs whenever someone is signed in; does nothing otherwise.
+        sync.start(appScope)
+    }
 
     /**
      * Scryfall's image CDN rejects OkHttp's default User-Agent with HTTP 400,

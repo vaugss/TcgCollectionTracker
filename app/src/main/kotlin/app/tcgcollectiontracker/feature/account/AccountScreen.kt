@@ -101,6 +101,8 @@ fun AccountScreen(onBack: () -> Unit, onRegister: () -> Unit, vm: AccountViewMod
         }
     }
     ResetPasswordDialog(state, vm)
+    val toUpload by vm.localToUpload.collectAsStateWithLifecycle()
+    if (toUpload > 0) UploadLocalDialog(toUpload, onUpload = vm::uploadLocalCollections, onKeep = vm::keepLocalCollections)
 }
 
 @Composable
@@ -208,6 +210,8 @@ private fun Profile(profile: UserProfile, state: AccountViewModel.UiState, vm: A
             profile.country?.let { Country(it, Countries.name(it, locale)) }?.let { "${it.flag}  ${it.name}" } ?: notSet,
         )
         Detail(stringResource(R.string.email), profile.email)
+        val syncStatus by vm.syncStatus.collectAsStateWithLifecycle()
+        SyncSection(syncStatus, onSyncNow = vm::syncNow, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         AuthErrorText(state.error, Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = vm::startEditing, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {

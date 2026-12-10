@@ -3,9 +3,11 @@
 The app builds and runs without Firebase. Debug builds then use **test accounts** kept in memory:
 they disappear when the app closes, and the sign-in screens say so. Release builds hide the
 account icon. When `app/google-services.json` exists, the build switches to Firebase by itself:
-Firebase Auth for signing in, and Firestore for the profile.
+Firebase Auth for signing in, and Firestore for the profile and the synced collections.
 
-Firebase's free Spark plan is enough for this.
+Firebase's free Spark plan is enough for this. Scan photos are not uploaded: Cloud Storage for
+Firebase needs the pay-as-you-go Blaze plan for new projects, so photos stay on the phone that
+took them and travel only in backup files.
 
 ## 1. Create the project
 
@@ -88,6 +90,23 @@ has no web client, and Google sign-in then reports that it isn't available.
    - the profile under **Firestore → users → (that user's uid)**.
 4. Try **Continue with Google**, **Forgot password?** (the email comes from Firebase; check spam),
    editing the profile, signing out, and deleting the account.
+5. With collections on the phone, the app asks after signing in whether to upload them. After
+   **Upload**, Firestore shows them under **users → (uid) → collections**, each with its cards in
+   **entries**.
+
+## How sync stores collections
+
+The rules above already cover sync: everything lives under the user's own document.
+
+- `users/{uid}/collections/{collectionId}`: `name`, `game`, `createdAt`, `updatedAt`, `deleted`
+- `users/{uid}/collections/{collectionId}/entries/{entryId}`: one stack of identical copies:
+  `printingId`, `language`, `condition`, `finish`, `quantity`, `addedAt`, `cardName`, `cardJson`
+  (the card's data), `updatedAt`, `deleted`
+
+Times are milliseconds since 1970. When two phones change the same collection or stack, the later
+change wins. Deleting something marks it `deleted` instead of removing the document, so the other
+phones learn about it. Deleting the account deletes all of these documents. Prices are not synced:
+each phone fetches them.
 
 ## Troubleshooting
 

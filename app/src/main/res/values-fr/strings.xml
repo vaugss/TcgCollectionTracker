@@ -155,7 +155,7 @@
     <string name="sign_out">Se déconnecter</string>
     <string name="delete_account">Supprimer le compte</string>
     <string name="delete_account_title">Supprimer votre compte ?</string>
-    <string name="delete_account_text">Votre compte et votre profil sont supprimés définitivement. Les collections sur ce téléphone sont conservées.</string>
+    <string name="delete_account_text">Votre compte, votre profil et la copie en ligne de vos collections sont supprimés définitivement. Les collections sur ce téléphone sont conservées.</string>
     <string name="not_set">Non renseigné</string>
     <string name="show_password">Afficher le mot de passe</string>
     <string name="hide_password">Masquer le mot de passe</string>
@@ -183,4 +183,64 @@
         <item quantity="one">%d an</item>
         <item quantity="other">%d ans</item>
     </plurals>
+    <!-- Sync -->
+    <string name="sync_section">Synchronisation</string>
+    <string name="sync_note">Vos collections sont synchronisées avec votre compte, pour les retrouver sur tous vos appareils. Les photos des scans restent sur le téléphone qui les a prises ; les autres appareils affichent l\'image de la carte.</string>
+    <string name="sync_now">Synchroniser</string>
+    <string name="sync_syncing">Synchronisation…</string>
+    <string name="sync_up_to_date">À jour</string>
+    <string name="sync_up_to_date_at">À jour · dernière synchronisation %1$s</string>
+    <string name="sync_offline">Hors ligne : les modifications seront synchronisées dès que vous serez de nouveau en ligne.</string>
+    <string name="sync_offline_last">Hors ligne · dernière synchronisation %1$s. Les modifications seront synchronisées dès que vous serez de nouveau en ligne.</string>
+    <string name="just_now">à l\'instant</string>
+    <string name="upload_local_title">Ajouter vos collections à votre compte ?</string>
+    <plurals name="upload_local_text"><item quantity="one">Ce téléphone a %d collection qui n\'est pas encore dans votre compte. Envoyez-la pour la synchroniser avec votre compte, ou gardez-la uniquement sur ce téléphone.</item><item quantity="other">Ce téléphone a %d collections qui ne sont pas encore dans votre compte. Envoyez-les pour les synchroniser avec votre compte, ou gardez-les uniquement sur ce téléphone.</item></plurals>
+    <string name="upload_local">Envoyer</string>
+    <string name="keep_on_phone">Garder sur le téléphone</string>
+    <!-- Export -->
+    <string name="export_xlsx">Exporter vers Excel</string>
+    <string name="export_json">Exporter en JSON</string>
+    <string name="export_all_csv">Tout exporter en CSV</string>
+    <string name="export_all_xlsx">Tout exporter vers Excel</string>
+    <string name="export_all_json">Tout exporter en JSON</string>
+    <string name="export_all_done">Collections exportées</string>
+    <string name="export_all_failed">Impossible d\'exporter les collections</string>
+    <string name="export_all_file_name">Collections</string>
+    <!-- Backup -->
+    <string name="backup_create">Sauvegarder</string>
+    <string name="backup_restore">Restaurer une sauvegarde</string>
+    <string name="backup_working">Un instant…</string>
+    <plurals name="backup_done"><item quantity="one">Sauvegarde enregistrée : %d carte</item><item quantity="other">Sauvegarde enregistrée : %d cartes</item></plurals>
+    <string name="backup_failed">Impossible d\'enregistrer la sauvegarde</string>
+    <string name="restore_title">Restaurer la sauvegarde ?</string>
+    <string name="restore_text">Sauvegarde du %1$s avec %2$s et %3$s.\n\nRemplacer supprime d\'abord toutes les collections de ce téléphone. Fusionner les garde et ajoute la sauvegarde : les exemplaires d\'une même carte dans la même langue, la même finition et le même état s\'additionnent.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d collection</item><item quantity="other">%d collections</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d carte</item><item quantity="other">%d cartes</item></plurals>
+    <string name="restore_replace">Remplacer</string>
+    <string name="restore_merge">Fusionner</string>
+    <plurals name="restore_done"><item quantity="one">%d carte restaurée</item><item quantity="other">%d cartes restaurées</item></plurals>
+    <string name="restore_not_a_backup">Ce fichier n\'est pas une sauvegarde de cette application</string>
+    <string name="restore_too_new">Cette sauvegarde vient d\'une version plus récente de l\'application. Mettez l\'application à jour pour la restaurer.</string>
+    <string name="restore_damaged">Cette sauvegarde est endommagée ou incomplète : rien n\'a été restauré</string>
+    <string name="restore_failed">Impossible de restaurer la sauvegarde</string>
+    <!-- Card picture -->
+    <string name="card_flip">Retourner</string>
+    <string name="card_rotate">Pivoter</string>
+    <string name="card_show_my_photo">Ma photo</string>
+    <string name="card_show_database_image">Image de la carte</string>
+    <!-- Card symbols, read aloud -->
+    <string name="symbol_tap">engager</string>
+    <string name="symbol_untap">dégager</string>
+    <string name="symbol_energy">énergie</string>
+    <string name="symbol_snow">neige</string>
+    <string name="symbol_colorless">mana incolore</string>
+    <string name="symbol_white">mana blanc</string>
+    <string name="symbol_blue">mana bleu</string>
+    <string name="symbol_black">mana noir</string>
+    <string name="symbol_red">mana rouge</string>
+    <string name="symbol_green">mana vert</string>
+    <string name="symbol_generic">%s mana générique</string>
+    <string name="symbol_hybrid">%1$s ou %2$s</string>
+    <string name="symbol_phyrexian">phyrexian : %s</string>
+    <string name="symbol_chaos">chaos</string>
 </resources>

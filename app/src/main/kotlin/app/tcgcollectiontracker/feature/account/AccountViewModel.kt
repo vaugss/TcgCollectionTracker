@@ -10,7 +10,10 @@ import app.tcgcollectiontracker.domain.account.AuthException
 import app.tcgcollectiontracker.domain.account.AuthService
 import app.tcgcollectiontracker.domain.account.FieldProblem
 import app.tcgcollectiontracker.domain.account.UserProfile
+import app.tcgcollectiontracker.domain.sync.SyncEngine
+import app.tcgcollectiontracker.domain.sync.SyncStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -27,6 +30,7 @@ import kotlinx.coroutines.launch
 class AccountViewModel @Inject constructor(
     private val auth: AuthService,
     private val google: GoogleSignIn,
+    private val sync: SyncEngine,
 ) : ViewModel() {
 
     sealed interface Session {
@@ -60,6 +64,21 @@ class AccountViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state
+
+    val syncStatus: StateFlow<SyncStatus> = sync.status
+
+    /**
+     * Collections on this phone that aren't in the signed-in account yet and the user hasn't kept
+     * local: when there are some, the screen asks whether to upload them. Zero when signed out
+     * or when the build has no cloud.
+     */
+    val localToUpload: StateFlow<Int> = combine(session, sync.unclaimedCount()) { s, n ->
+        if (s is Session.SignedIn && sync.status.value != SyncStatus.Unavailable) n else 0
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    fun syncNow() = viewModelScope.launch { sync.syncNow() }
+    fun uploadLocalCollections() = viewModelScope.launch { sync.uploadLocalCollections() }
+    fun keepLocalCollections() = viewModelScope.launch { sync.keepLocalCollections() }
 
     fun setEmail(v: String) = _state.update { it.copy(email = v, problems = it.problems - AccountField.EMAIL, error = null) }
     fun setPassword(v: String) = _state.update { it.copy(password = v, problems = it.problems - AccountField.PASSWORD, error = null) }
@@ -116,8 +135,10 @@ class AccountViewModel @Inject constructor(
 
     fun deleteAccount(context: Context) {
         _state.update { it.copy(confirmDelete = false) }
+        val uid = (session.value as? Session.SignedIn)?.profile?.uid ?: return
         run {
             auth.deleteAccount()
+            sync.forgetAccount(uid)
             google.signOut(context)
             _state.value = UiState()
         }

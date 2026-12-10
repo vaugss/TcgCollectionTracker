@@ -155,7 +155,7 @@
     <string name="sign_out">Abmelden</string>
     <string name="delete_account">Konto löschen</string>
     <string name="delete_account_title">Konto löschen?</string>
-    <string name="delete_account_text">Dein Konto und dein Profil werden endgültig gelöscht. Die Sammlungen auf diesem Handy bleiben erhalten.</string>
+    <string name="delete_account_text">Dein Konto, dein Profil und die Cloud-Kopie deiner Sammlungen werden endgültig gelöscht. Die Sammlungen auf diesem Handy bleiben erhalten.</string>
     <string name="not_set">Nicht angegeben</string>
     <string name="show_password">Passwort anzeigen</string>
     <string name="hide_password">Passwort verbergen</string>
@@ -183,4 +183,64 @@
         <item quantity="one">%d Jahr alt</item>
         <item quantity="other">%d Jahre alt</item>
     </plurals>
+    <!-- Sync -->
+    <string name="sync_section">Synchronisierung</string>
+    <string name="sync_note">Deine Sammlungen werden mit deinem Konto synchronisiert und sind so auf all deinen Geräten. Scanfotos bleiben auf dem Handy, das sie aufgenommen hat; andere Geräte zeigen das Kartenbild.</string>
+    <string name="sync_now">Jetzt synchronisieren</string>
+    <string name="sync_syncing">Wird synchronisiert…</string>
+    <string name="sync_up_to_date">Auf dem neuesten Stand</string>
+    <string name="sync_up_to_date_at">Auf dem neuesten Stand · zuletzt synchronisiert %1$s</string>
+    <string name="sync_offline">Offline: Änderungen werden synchronisiert, sobald du wieder online bist.</string>
+    <string name="sync_offline_last">Offline · zuletzt synchronisiert %1$s. Änderungen werden synchronisiert, sobald du wieder online bist.</string>
+    <string name="just_now">gerade eben</string>
+    <string name="upload_local_title">Sammlungen zu deinem Konto hinzufügen?</string>
+    <plurals name="upload_local_text"><item quantity="one">Auf diesem Handy ist %d Sammlung, die noch nicht in deinem Konto ist. Lade sie hoch, um sie mit deinem Konto zu synchronisieren, oder behalte sie nur auf diesem Handy.</item><item quantity="other">Auf diesem Handy sind %d Sammlungen, die noch nicht in deinem Konto sind. Lade sie hoch, um sie mit deinem Konto zu synchronisieren, oder behalte sie nur auf diesem Handy.</item></plurals>
+    <string name="upload_local">Hochladen</string>
+    <string name="keep_on_phone">Auf dem Handy behalten</string>
+    <!-- Export -->
+    <string name="export_xlsx">Als Excel exportieren</string>
+    <string name="export_json">Als JSON exportieren</string>
+    <string name="export_all_csv">Alle als CSV exportieren</string>
+    <string name="export_all_xlsx">Alle als Excel exportieren</string>
+    <string name="export_all_json">Alle als JSON exportieren</string>
+    <string name="export_all_done">Sammlungen exportiert</string>
+    <string name="export_all_failed">Die Sammlungen konnten nicht exportiert werden</string>
+    <string name="export_all_file_name">Sammlungen</string>
+    <!-- Backup -->
+    <string name="backup_create">Sichern</string>
+    <string name="backup_restore">Aus Sicherung wiederherstellen</string>
+    <string name="backup_working">Einen Moment…</string>
+    <plurals name="backup_done"><item quantity="one">Sicherung gespeichert: %d Karte</item><item quantity="other">Sicherung gespeichert: %d Karten</item></plurals>
+    <string name="backup_failed">Die Sicherung konnte nicht gespeichert werden</string>
+    <string name="restore_title">Sicherung wiederherstellen?</string>
+    <string name="restore_text">Sicherung vom %1$s mit %2$s und %3$s.\n\nErsetzen löscht zuerst alle Sammlungen auf diesem Telefon. Zusammenführen behält sie und fügt die Sicherung hinzu: Exemplare derselben Karte in gleicher Sprache, Ausführung und gleichem Zustand werden zusammengezählt.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d Sammlung</item><item quantity="other">%d Sammlungen</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d Karte</item><item quantity="other">%d Karten</item></plurals>
+    <string name="restore_replace">Ersetzen</string>
+    <string name="restore_merge">Zusammenführen</string>
+    <plurals name="restore_done"><item quantity="one">%d Karte wiederhergestellt</item><item quantity="other">%d Karten wiederhergestellt</item></plurals>
+    <string name="restore_not_a_backup">Diese Datei ist keine Sicherung dieser App</string>
+    <string name="restore_too_new">Diese Sicherung stammt von einer neueren App-Version. Aktualisiere die App, um sie wiederherzustellen.</string>
+    <string name="restore_damaged">Diese Sicherung ist beschädigt oder unvollständig, daher wurde nichts wiederhergestellt</string>
+    <string name="restore_failed">Die Sicherung konnte nicht wiederhergestellt werden</string>
+    <!-- Card picture -->
+    <string name="card_flip">Umdrehen</string>
+    <string name="card_rotate">Drehen</string>
+    <string name="card_show_my_photo">Mein Foto</string>
+    <string name="card_show_database_image">Kartenbild</string>
+    <!-- Card symbols, read aloud -->
+    <string name="symbol_tap">tappen</string>
+    <string name="symbol_untap">enttappen</string>
+    <string name="symbol_energy">Energie</string>
+    <string name="symbol_snow">Schnee</string>
+    <string name="symbol_colorless">farbloses Mana</string>
+    <string name="symbol_white">weißes Mana</string>
+    <string name="symbol_blue">blaues Mana</string>
+    <string name="symbol_black">schwarzes Mana</string>
+    <string name="symbol_red">rotes Mana</string>
+    <string name="symbol_green">grünes Mana</string>
+    <string name="symbol_generic">%s generisches Mana</string>
+    <string name="symbol_hybrid">%1$s oder %2$s</string>
+    <string name="symbol_phyrexian">Phyrexanisch: %s</string>
+    <string name="symbol_chaos">Chaos</string>
 </resources>

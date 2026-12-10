@@ -1,11 +1,27 @@
 package app.tcgcollectiontracker.di
 
 import app.tcgcollectiontracker.domain.usecase.MergeDuplicateCopies
+import app.tcgcollectiontracker.backend.firebase.FirestoreSyncBackend
+import app.tcgcollectiontracker.data.RoomSyncStore
+import app.tcgcollectiontracker.domain.sync.SyncBackend
+import app.tcgcollectiontracker.domain.sync.SyncEngine
+import javax.inject.Qualifier
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import app.tcgcollectiontracker.data.DataStorePricePreferences
 import app.tcgcollectiontracker.domain.pricing.PricePreferences
 import kotlinx.coroutines.flow.first
 import app.tcgcollectiontracker.domain.usecase.DeleteCollection
+import app.tcgcollectiontracker.domain.backup.BackupService
 import app.tcgcollectiontracker.domain.export.CsvExporter
+import app.tcgcollectiontracker.domain.export.Exporter
+import app.tcgcollectiontracker.domain.export.JsonExporter
+import app.tcgcollectiontracker.domain.export.XlsxExporter
 import android.annotation.SuppressLint
 import android.content.Context
 import app.tcgcollectiontracker.backend.firebase.FirebaseAuthService
@@ -78,8 +94,33 @@ object AppModule {
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): TcgCollectionTrackerDatabase = TcgCollectionTrackerDatabase.build(context)
 
+    /** Lives as long as the app: sync and other work that outlasts any screen run here. */
     @Provides @Singleton
-    fun collections(db: TcgCollectionTrackerDatabase): CollectionRepository = RoomCollectionRepository(db.collectionDao())
+    fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** The signed-in account's id, or null. */
+    @Provides @Singleton @SignedInUid
+    fun signedInUid(auth: AuthService, scope: CoroutineScope): StateFlow<String?> =
+        auth.currentUser.map { it?.uid }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    @Provides @Singleton
+    fun collections(db: TcgCollectionTrackerDatabase, @SignedInUid uid: StateFlow<String?>): CollectionRepository =
+        RoomCollectionRepository(db.collectionDao(), owner = { uid.value })
+
+    @Provides @Singleton
+    fun syncBackend(): SyncBackend = if (BuildConfig.FIREBASE) FirestoreSyncBackend() else SyncBackend.None
+
+    @Provides @Singleton
+    fun syncEngine(
+        db: TcgCollectionTrackerDatabase,
+        backend: SyncBackend,
+        @SignedInUid uid: StateFlow<String?>,
+        repo: CollectionRepository,
+        images: ImageStore,
+    ): SyncEngine {
+        val merge = MergeDuplicateCopies(repo, images)
+        return SyncEngine(RoomSyncStore(db), backend, uid, images, afterRemoteChange = { ids -> ids.forEach { merge(it) } })
+    }
 
     @Provides @Singleton
     fun images(@ApplicationContext context: Context): ImageStore = FileImageStore(context)
@@ -116,8 +157,16 @@ object AppModule {
     fun deleteCollection(repo: CollectionRepository, images: ImageStore) = DeleteCollection(repo, images)
 
     @Provides
-    fun csvExporter(repo: CollectionRepository, games: CardGameRegistry, prices: PricePreferences) =
-        CsvExporter(repo, games) { prices.currency.first() }
+    fun backupService(repo: CollectionRepository, images: ImageStore, prices: PricePreferences, sync: SyncEngine) =
+        BackupService(repo, images, prices, BuildConfig.VERSION_NAME, exclusive = { restore -> sync.pauseWhile { restore() } })
+
+    /** CSV, Excel and JSON, in the menus' order. */
+    @Provides
+    fun exporters(repo: CollectionRepository, games: CardGameRegistry, prices: PricePreferences): List<Exporter> = listOf(
+        CsvExporter(repo, games) { prices.currency.first() },
+        XlsxExporter(repo, games) { prices.currency.first() },
+        JsonExporter(repo),
+    )
 
     @Provides @Singleton
     fun pricePreferences(@ApplicationContext context: Context): PricePreferences = DataStorePricePreferences(context)
@@ -146,3 +195,8 @@ object AppModule {
     fun refreshPrices(repo: CollectionRepository, brokers: List<@JvmSuppressWildcards PriceBroker>) =
         RefreshPrices(repo, brokers)
 }
+
+/** The signed-in account's id (a StateFlow of String?). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class SignedInUid

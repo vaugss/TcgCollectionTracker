@@ -123,6 +123,19 @@ class ScryfallTest {
         assertEquals(AttrValue.Text("{U}"), card.attributes[MtgAttributes.MANA_COST])
     }
 
+    @Test fun `split and flip cards say how to turn them, double-faced ones don't`() {
+        val split = ScryfallClient.JSON.decodeFromString<ScryfallCard>(
+            """{"id":"s1","name":"Fire // Ice","lang":"en","set":"mh2","set_name":"Modern Horizons 2","collector_number":"290",
+               "layout":"split","image_uris":{"normal":"https://img/split.jpg"},
+               "card_faces":[{"name":"Fire","mana_cost":"{1}{R}"},{"name":"Ice","mana_cost":"{1}{U}"}]}"""
+        )
+        val card = ScryfallMapper.toCard(split)
+        assertEquals(90, card.images.turn)
+        assertNull(card.images.backNormal, "split cards have one face image")
+        assertEquals(0, ScryfallMapper.toCard(ScryfallClient.JSON.decodeFromString(fixture("dfc.json"))).images.turn)
+        assertEquals(listOf(180, -90, 0, 0), listOf("flip", "aftermath", "transform", null).map(ScryfallMapper::turnFor))
+    }
+
     @Test fun `looks up a printing by set and number`() = runTest {
         val (c, seen) = client { HttpStatusCode.OK to fixture("sol_ring.json") }
         val card = ScryfallCardDataSource(c).byPrinting("CMM", "410", Lang.EN)

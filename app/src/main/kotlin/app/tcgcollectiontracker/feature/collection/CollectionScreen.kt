@@ -5,10 +5,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.platform.LocalContext
 import app.tcgcollectiontracker.feature.collections.DeleteCollectionDialog
@@ -24,6 +21,11 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.automirrored.filled.RotateLeft
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,11 +39,15 @@ import app.tcgcollectiontracker.R
 import app.tcgcollectiontracker.domain.model.CollectionEntry
 import app.tcgcollectiontracker.domain.model.display
 import app.tcgcollectiontracker.feature.QuantityStepper
+import app.tcgcollectiontracker.feature.ExportMenuItems
+import app.tcgcollectiontracker.feature.rememberExportPicker
 import app.tcgcollectiontracker.feature.attributeLabel
 import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.ui.components.CardRow
 import app.tcgcollectiontracker.ui.components.FlipCard
 import app.tcgcollectiontracker.ui.components.SymbolTextView
+import app.tcgcollectiontracker.ui.components.SymbolParagraph
+import app.tcgcollectiontracker.feature.rememberSymbolNames
 import app.tcgcollectiontracker.ui.components.format
 import app.tcgcollectiontracker.ui.theme.VaultColors
 
@@ -71,9 +77,9 @@ fun CollectionScreen(
     val context = LocalContext.current
     val exported = stringResource(R.string.export_done)
     val exportFailed = stringResource(R.string.export_failed)
-    // The system file picker decides where the CSV goes.
-    val exportTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) vm.export({ context.contentResolver.openOutputStream(uri) }) { ok ->
+    // The system file picker decides where the export goes.
+    val exportTo = rememberExportPicker { format, uri ->
+        vm.export(format, { context.contentResolver.openOutputStream(uri) }) { ok ->
             scope.launch { snackbar.showSnackbar(if (ok) exported else exportFailed) }
         }
     }
@@ -96,12 +102,10 @@ fun CollectionScreen(
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more_options)) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.export_csv)) },
-                                leadingIcon = { Icon(Icons.Default.FileDownload, null) },
-                                enabled = state.collection != null,
-                                onClick = { menu = false; exportTo.launch(vm.exportFileName()) },
-                            )
+                            ExportMenuItems(enabled = state.collection != null) { format ->
+                                menu = false
+                                exportTo(format, vm.exportFileName(format))
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete_collection)) },
                                 leadingIcon = { Icon(Icons.Default.Delete, null) },
@@ -223,13 +227,7 @@ private fun CardDetailSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FlipCard(
-                front = vm.front(entry),
-                back = vm.back(entry),
-                contentDescription = entry.card.name,
-                noBackLabel = stringResource(R.string.card_back_missing),
-                modifier = Modifier.fillMaxWidth(0.7f),
-            )
+            CardPicture(entry, vm)
             Spacer(Modifier.height(16.dp))
             Text(entry.card.printedName ?: entry.card.name, style = MaterialTheme.typography.titleLarge)
             if (entry.card.printedName != null) {
@@ -261,6 +259,7 @@ private fun CardDetailSheet(
             vm.priceLines(entry).forEach { (source, price) -> DetailLine(source, price) }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
+            val names = rememberSymbolNames()
             vm.details(entry).forEach { (def, value) ->
                 val label = attributeLabel(def.labelKey)?.let { stringResource(it) } ?: def.key
                 if (def.renderAsSymbols) {
@@ -271,6 +270,17 @@ private fun CardDetailSheet(
                             symbolUrl = { vm.symbolUrl(entry, it) },
                             modifier = Modifier.weight(1f),
                             symbolSize = 20.dp,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                } else if (def.textWithSymbols) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(label, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SymbolParagraph(
+                            value.display(),
+                            symbolUrl = { vm.symbolUrl(entry, it) },
+                            symbolName = names,
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -314,6 +324,67 @@ private fun CurrencyChoice(currencies: List<String>, selected: String, onSelect:
                 shape = SegmentedButtonDefaults.itemShape(i, currencies.size),
                 icon = {},
             ) { Text(code) }
+        }
+    }
+}
+
+/**
+ * The card's picture with buttons under it, each shown only when it does something: Flip (a back
+ * to show: the user's scan of the back, or the second face of a double-faced card), Rotate (split,
+ * aftermath and flip cards, as on Scryfall), and, for copies the user scanned, a switch between
+ * their photo and the database's picture. Flip and Rotate act on whichever picture is shown.
+ */
+@Composable
+private fun CardPicture(entry: CollectionEntry, vm: CollectionViewModel) {
+    val hasScan = entry.owned.frontImagePath != null
+    var showScan by remember(entry.owned.id) { mutableStateOf(hasScan) }
+    var flipped by remember(entry.owned.id) { mutableStateOf(false) }
+    var turned by remember(entry.owned.id) { mutableStateOf(false) }
+    val front = if (showScan) vm.front(entry) else entry.card.images.normal
+    val back = if (showScan) vm.back(entry) else entry.card.images.backNormal
+    val turn = entry.card.images.turn
+
+    FlipCard(
+        front = front,
+        back = back,
+        contentDescription = entry.card.name,
+        noBackLabel = stringResource(R.string.card_back_missing),
+        flipped = flipped,
+        onFlip = { flipped = !flipped; turned = false },
+        turn = if (turned && !flipped) turn else 0,
+        modifier = Modifier.fillMaxWidth(0.7f),
+    )
+    if (back == null && turn == 0 && !hasScan) return
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
+        if (back != null) {
+            AssistChip(
+                onClick = { flipped = !flipped; turned = false },
+                label = { Text(stringResource(R.string.card_flip)) },
+                leadingIcon = { Icon(Icons.Default.Autorenew, null, Modifier.size(AssistChipDefaults.IconSize)) },
+            )
+        }
+        if (turn != 0) {
+            AssistChip(
+                onClick = { turned = !turned; flipped = false },
+                label = { Text(stringResource(R.string.card_rotate)) },
+                leadingIcon = {
+                    Icon(
+                        if (turn < 0) Icons.AutoMirrored.Filled.RotateLeft else Icons.AutoMirrored.Filled.RotateRight,
+                        null,
+                        Modifier.size(AssistChipDefaults.IconSize),
+                    )
+                },
+            )
+        }
+        if (hasScan) {
+            AssistChip(
+                onClick = { showScan = !showScan; flipped = false; turned = false },
+                label = { Text(stringResource(if (showScan) R.string.card_show_database_image else R.string.card_show_my_photo)) },
+                leadingIcon = {
+                    Icon(if (showScan) Icons.Default.Image else Icons.Default.PhotoCamera, null, Modifier.size(AssistChipDefaults.IconSize))
+                },
+            )
         }
     }
 }

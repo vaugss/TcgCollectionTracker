@@ -155,7 +155,7 @@
     <string name="sign_out">Cerrar sesión</string>
     <string name="delete_account">Eliminar cuenta</string>
     <string name="delete_account_title">¿Eliminar tu cuenta?</string>
-    <string name="delete_account_text">Tu cuenta y tu perfil se eliminan para siempre. Las colecciones de este teléfono se mantienen.</string>
+    <string name="delete_account_text">Tu cuenta, tu perfil y la copia en la nube de tus colecciones se eliminan para siempre. Las colecciones de este teléfono se mantienen.</string>
     <string name="not_set">Sin indicar</string>
     <string name="show_password">Mostrar contraseña</string>
     <string name="hide_password">Ocultar contraseña</string>
@@ -183,4 +183,64 @@
         <item quantity="one">%d año</item>
         <item quantity="other">%d años</item>
     </plurals>
+    <!-- Sync -->
+    <string name="sync_section">Sincronización</string>
+    <string name="sync_note">Tus colecciones se sincronizan con tu cuenta, así las tienes en todos tus dispositivos. Las fotos de los escaneos se quedan en el teléfono que las hizo; los demás dispositivos muestran la imagen de la carta.</string>
+    <string name="sync_now">Sincronizar ahora</string>
+    <string name="sync_syncing">Sincronizando…</string>
+    <string name="sync_up_to_date">Al día</string>
+    <string name="sync_up_to_date_at">Al día · última sincronización %1$s</string>
+    <string name="sync_offline">Sin conexión: los cambios se sincronizarán cuando vuelvas a estar en línea.</string>
+    <string name="sync_offline_last">Sin conexión · última sincronización %1$s. Los cambios se sincronizarán cuando vuelvas a estar en línea.</string>
+    <string name="just_now">ahora mismo</string>
+    <string name="upload_local_title">¿Añadir tus colecciones a tu cuenta?</string>
+    <plurals name="upload_local_text"><item quantity="one">Este teléfono tiene %d colección que aún no está en tu cuenta. Súbela para sincronizarla con tu cuenta, o déjala solo en este teléfono.</item><item quantity="other">Este teléfono tiene %d colecciones que aún no están en tu cuenta. Súbelas para sincronizarlas con tu cuenta, o déjalas solo en este teléfono.</item></plurals>
+    <string name="upload_local">Subir</string>
+    <string name="keep_on_phone">Dejar en el teléfono</string>
+    <!-- Export -->
+    <string name="export_xlsx">Exportar a Excel</string>
+    <string name="export_json">Exportar a JSON</string>
+    <string name="export_all_csv">Exportar todo a CSV</string>
+    <string name="export_all_xlsx">Exportar todo a Excel</string>
+    <string name="export_all_json">Exportar todo a JSON</string>
+    <string name="export_all_done">Colecciones exportadas</string>
+    <string name="export_all_failed">No se pudieron exportar las colecciones</string>
+    <string name="export_all_file_name">Colecciones</string>
+    <!-- Backup -->
+    <string name="backup_create">Hacer copia de seguridad</string>
+    <string name="backup_restore">Restaurar copia de seguridad</string>
+    <string name="backup_working">Un momento…</string>
+    <plurals name="backup_done"><item quantity="one">Copia guardada: %d carta</item><item quantity="other">Copia guardada: %d cartas</item></plurals>
+    <string name="backup_failed">No se pudo guardar la copia de seguridad</string>
+    <string name="restore_title">¿Restaurar la copia?</string>
+    <string name="restore_text">Copia del %1$s con %2$s y %3$s.\n\nReemplazar borra primero todas las colecciones de este teléfono. Combinar las conserva y añade la copia: los ejemplares de la misma carta en el mismo idioma, acabado y estado se suman.</string>
+    <plurals name="backup_collections_count"><item quantity="one">%d colección</item><item quantity="other">%d colecciones</item></plurals>
+    <plurals name="backup_cards_count"><item quantity="one">%d carta</item><item quantity="other">%d cartas</item></plurals>
+    <string name="restore_replace">Reemplazar</string>
+    <string name="restore_merge">Combinar</string>
+    <plurals name="restore_done"><item quantity="one">%d carta restaurada</item><item quantity="other">%d cartas restauradas</item></plurals>
+    <string name="restore_not_a_backup">Este archivo no es una copia de seguridad de esta app</string>
+    <string name="restore_too_new">Esta copia es de una versión más nueva de la app. Actualiza la app para restaurarla.</string>
+    <string name="restore_damaged">Esta copia está dañada o incompleta, así que no se restauró nada</string>
+    <string name="restore_failed">No se pudo restaurar la copia de seguridad</string>
+    <!-- Card picture -->
+    <string name="card_flip">Voltear</string>
+    <string name="card_rotate">Girar</string>
+    <string name="card_show_my_photo">Mi foto</string>
+    <string name="card_show_database_image">Imagen de la carta</string>
+    <!-- Card symbols, read aloud -->
+    <string name="symbol_tap">girar</string>
+    <string name="symbol_untap">enderezar</string>
+    <string name="symbol_energy">energía</string>
+    <string name="symbol_snow">nevado</string>
+    <string name="symbol_colorless">maná incoloro</string>
+    <string name="symbol_white">maná blanco</string>
+    <string name="symbol_blue">maná azul</string>
+    <string name="symbol_black">maná negro</string>
+    <string name="symbol_red">maná rojo</string>
+    <string name="symbol_green">maná verde</string>
+    <string name="symbol_generic">%s de maná genérico</string>
+    <string name="symbol_hybrid">%1$s o %2$s</string>
+    <string name="symbol_phyrexian">pirexiano: %s</string>
+    <string name="symbol_chaos">caos</string>
 </resources>

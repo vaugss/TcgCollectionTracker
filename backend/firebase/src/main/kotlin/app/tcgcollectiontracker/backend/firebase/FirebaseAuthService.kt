@@ -95,6 +95,11 @@ class FirebaseAuthService internal constructor(
 
     override suspend fun deleteAccount() = mapErrors {
         val user = auth.currentUser ?: throw AuthException(AuthError.REQUIRES_RECENT_LOGIN)
+        // Firebase only deletes a sign-in made in the last few minutes. Ask for a fresh one before
+        // deleting any data, so the synced collections aren't lost with the account left standing.
+        val signedInAt = user.metadata?.lastSignInTimestamp ?: 0
+        if (System.currentTimeMillis() - signedInAt > RECENT_SIGN_IN_MILLIS) throw AuthException(AuthError.REQUIRES_RECENT_LOGIN)
+        FirestoreSyncBackend.deleteAll(db, user.uid)
         // The rules only let a signed-in user touch their document: delete it first, and put it
         // back if Firebase then refuses to delete the sign-in (it wants a recent one).
         val saved = doc(user.uid).get().await().data
@@ -170,6 +175,8 @@ class FirebaseAuthService internal constructor(
     }
 
     private companion object {
+        /** Firebase asks for a new sign-in before deleting an account when the last one is older (5 minutes). */
+        private const val RECENT_SIGN_IN_MILLIS = 4 * 60 * 1000L
         const val USERS = "users"
         const val NAME = "name"
         const val SURNAME = "surname"

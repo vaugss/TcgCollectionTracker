@@ -19,7 +19,8 @@ class MergeDuplicateCopies(
         var merged = 0
         val groups = repository.entries(collectionId).map { it.owned }.groupBy { it.stackKey }.values
         for (group in groups.filter { it.size > 1 }) {
-            val sorted = group.sortedBy { it.addedAt }
+            // Oldest first, then by id: two phones folding the same copies keep the same one.
+            val sorted = group.sortedWith(compareBy({ it.addedAt }, { it.id }))
             var keep = sorted.first()
             val unused = mutableListOf<String>()
             for (other in sorted.drop(1)) {
