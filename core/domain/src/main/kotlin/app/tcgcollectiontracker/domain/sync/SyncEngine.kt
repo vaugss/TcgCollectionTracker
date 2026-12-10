@@ -54,6 +54,7 @@ class SyncEngine(
 
     @Volatile private var uid: String? = null
     private var lastSynced: Long? = null
+    /** Held while pushing, applying remote changes, or while something else must not be synced half-done. */
     private val pushing = Mutex()
 
     /** Follows the signed-in account until [scope] ends. */
@@ -127,6 +128,13 @@ class SyncEngine(
     /** After [uid]'s account is deleted, its collections on this phone no longer belong to it. */
     suspend fun forgetAccount(uid: String) = store.releaseAccount(uid)
 
+    /**
+     * Runs [block] with sync on hold: nothing is pushed and no remote change is applied until it
+     * ends. For work that passes through states the cloud must never see, like a restore that
+     * deletes collections and then puts them back.
+     */
+    suspend fun <T> pauseWhile(block: suspend () -> T): T = pushing.withLock { block() }
+
     internal suspend fun push(uid: String) = pushing.withLock {
         val changes = store.pending(uid)
         if (changes.isEmpty) return@withLock
@@ -135,7 +143,9 @@ class SyncEngine(
     }
 
     /** Stores [snapshot]'s changes locally; returns the ids of the collections that changed. */
-    suspend fun applyRemote(uid: String, snapshot: RemoteSnapshot): Set<String> {
+    suspend fun applyRemote(uid: String, snapshot: RemoteSnapshot): Set<String> = pushing.withLock { applyRemoteLocked(uid, snapshot) }
+
+    private suspend fun applyRemoteLocked(uid: String, snapshot: RemoteSnapshot): Set<String> {
         val unusedPhotos = mutableListOf<String>()
         val changed = mutableSetOf<String>()
         store.transaction {

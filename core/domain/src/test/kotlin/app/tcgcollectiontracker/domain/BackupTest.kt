@@ -37,7 +37,7 @@ class BackupTest {
         val repo = FakeCollectionRepository()
         val images = MemoryImages()
         val prefs = Prefs(currency)
-        val backup = BackupService(repo, images, prefs, "1.2.3") { Instant.parse("2026-12-10T12:00:00Z") }
+        val backup = BackupService(repo, images, prefs, "1.2.3", clock = { Instant.parse("2026-12-10T12:00:00Z") })
 
         /** Everything restore should bring back, with photo contents in place of their paths. */
         suspend fun snapshot() = repo.observeCollections().first().sortedBy { it.id }.map { c ->
@@ -156,5 +156,29 @@ class BackupTest {
         assertEquals(Reason.DAMAGED, reasonFor(zip("manifest.json" to manifest, "data.json" to data.take(data.length / 2))))
         assertEquals(Reason.DAMAGED, reasonFor(zip("manifest.json" to manifest, "data.json" to data)), "its photo is missing")
         assertEquals(Reason.NOT_A_BACKUP, reasonFor(good.copyOf(good.size / 3)), "cut off before the manifest ends")
+    }
+
+    @Test fun `replace runs with sync on hold and removes a restored collection's cards one by one`() = runTest {
+        val old = filledPhone()
+        val bytes = old.backupBytes()
+        val binder = old.repo.observeCollections().first().first { it.name == "Binder" }
+
+        // A second phone with the same Binder, holding a card the backup doesn't have.
+        val fake = FakeCollectionRepository()
+        val removed = mutableListOf<String>()
+        val repo = object : app.tcgcollectiontracker.domain.collection.CollectionRepository by fake {
+            override suspend fun removeCard(ownedId: String) { removed += ownedId; fake.removeCard(ownedId) }
+        }
+        fake.restoreCollection(binder)
+        fake.addCard(OwnedCard("extra", binder.id, "p9", Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 1, null, null, Instant.EPOCH), testCard("p9"))
+        var held = 0
+        val service = BackupService(repo, MemoryImages(), Prefs("EUR"), "1", exclusive = { block -> held++; block() })
+
+        service.restore(service.read { ByteArrayInputStream(bytes) }, RestoreMode.REPLACE)
+
+        assertEquals(1, held, "the whole restore ran with sync on hold")
+        assertEquals(listOf("extra"), removed, "its own deletion mark makes the cloud drop it too")
+        assertNull(fake.entry("extra"))
+        assertEquals(old.repo.entries(binder.id).map { it.owned.id }.sorted(), fake.entries(binder.id).map { it.owned.id }.sorted())
     }
 }

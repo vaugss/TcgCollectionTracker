@@ -91,6 +91,8 @@ class BackupService(
     private val preferences: PricePreferences,
     private val appVersion: String,
     private val clock: () -> Instant = Instant::now,
+    /** Runs a restore with sync on hold (SyncEngine.pauseWhile), so the cloud never sees it half-done. */
+    private val exclusive: suspend (suspend () -> RestoreResult) -> RestoreResult = { it() },
 ) {
     suspend fun backup(out: OutputStream): BackupManifest {
         val photos = linkedMapOf<String, ByteArray>()
@@ -209,12 +211,20 @@ class BackupService(
         }
     }
 
-    suspend fun restore(contents: BackupContents, mode: RestoreMode): RestoreResult {
+    suspend fun restore(contents: BackupContents, mode: RestoreMode): RestoreResult = exclusive { restoreNow(contents, mode) }
+
+    private suspend fun restoreNow(contents: BackupContents, mode: RestoreMode): RestoreResult {
         // Photos first: if the file breaks while reading them, nothing on the phone has changed yet.
         val photos = savePhotos(contents)
         if (mode == RestoreMode.REPLACE) {
+            val restoring = contents.data.collections.map { it.id }.toSet()
             for (c in repository.observeCollections().first()) {
-                val photos = repository.entries(c.id).flatMap { listOfNotNull(it.owned.frontImagePath, it.owned.backImagePath) }
+                val entries = repository.entries(c.id)
+                val photos = entries.flatMap { listOfNotNull(it.owned.frontImagePath, it.owned.backImagePath) }
+                // A collection the backup puts back keeps its id, so its own deletion mark is
+                // cleared again. Remove its cards one by one: each gets a deletion mark, so cards
+                // the backup doesn't have are deleted in the cloud too instead of syncing back.
+                if (c.id in restoring) entries.forEach { repository.removeCard(it.owned.id) }
                 repository.deleteCollection(c.id)
                 photos.distinct().forEach { deleteQuietly(it) }
             }

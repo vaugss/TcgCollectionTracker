@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 /** The local database's sync side, in memory. */
@@ -204,5 +205,22 @@ class SyncEngineTest {
         store.keepUnclaimedLocal()
         store.claimUnclaimed("u1")
         assertNull(store.collections.getValue("c3").owner, "kept local stays local")
+    }
+
+    @Test fun `while sync is paused nothing is pushed and no remote change lands`() = runTest {
+        store.collections["c1"] = FakeSyncStore.Row(collection(), "u1", dirty = true)
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val paused = launch { engine.pauseWhile { release.await() } }
+        testScheduler.runCurrent()
+        val pushing = launch { engine.push("u1") }
+        val applying = launch { engine.applyRemote("u1", RemoteSnapshot(listOf(collection("c2")))) }
+        testScheduler.runCurrent()
+        assertTrue(backend.pushed.isEmpty(), "held back while paused")
+        assertNull(store.collections["c2"], "held back while paused")
+
+        release.complete(Unit)
+        paused.join(); pushing.join(); applying.join()
+        assertEquals(1, backend.pushed.size)
+        assertNotNull(store.collections["c2"])
     }
 }

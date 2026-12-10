@@ -157,8 +157,8 @@ object AppModule {
     fun deleteCollection(repo: CollectionRepository, images: ImageStore) = DeleteCollection(repo, images)
 
     @Provides
-    fun backupService(repo: CollectionRepository, images: ImageStore, prices: PricePreferences) =
-        BackupService(repo, images, prices, BuildConfig.VERSION_NAME)
+    fun backupService(repo: CollectionRepository, images: ImageStore, prices: PricePreferences, sync: SyncEngine) =
+        BackupService(repo, images, prices, BuildConfig.VERSION_NAME, exclusive = { restore -> sync.pauseWhile { restore() } })
 
     /** CSV, Excel and JSON, in the menus' order. */
     @Provides
