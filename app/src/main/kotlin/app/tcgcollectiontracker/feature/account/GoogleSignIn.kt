@@ -33,7 +33,10 @@ class CredentialManagerGoogleSignIn(
     private val webClientId: String?,
 ) : GoogleSignIn {
     override suspend fun idToken(context: Context): String {
-        val clientId = webClientId ?: throw AuthException(AuthError.GOOGLE_UNAVAILABLE)
+        val clientId = webClientId ?: run {
+            Log.w("GoogleSignIn", "No web client ID: enable Google sign-in in Firebase and download google-services.json again")
+            throw AuthException(AuthError.GOOGLE_UNAVAILABLE)
+        }
         val request = GetCredentialRequest.Builder()
             .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
             .build()
