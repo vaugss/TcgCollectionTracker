@@ -101,7 +101,7 @@ object AppModule {
     fun deleteCollection(repo: CollectionRepository, images: ImageStore) = DeleteCollection(repo, images)
 
     @Provides
-    fun csvExporter(repo: CollectionRepository, games: CardGameRegistry) = CsvExporter(repo, games)
+    fun csvExporter(repo: CollectionRepository, games: CardGameRegistry) = CsvExporter(repo, games) { "USD" }
 
     @Provides
     fun refreshPrices(repo: CollectionRepository, brokers: List<@JvmSuppressWildcards PriceBroker>) =

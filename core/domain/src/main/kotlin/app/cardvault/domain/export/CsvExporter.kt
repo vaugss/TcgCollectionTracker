@@ -22,11 +22,13 @@ import java.math.BigDecimal
  *
  * Columns: the collection (only when exporting several), quantity, card and copy details, the
  * game's own [app.cardvault.domain.game.CardGame.exportAttributes] (for Magic, the type line),
- * then the unit price and its currency.
+ * then the unit price and its currency. Prices are in the user's preferred [currency] only; a
+ * card with no price in it has empty price cells rather than one in another currency.
  */
 class CsvExporter(
     private val repository: CollectionRepository,
     private val games: CardGameRegistry,
+    private val currency: suspend () -> String,
 ) : Exporter {
     override val format = ExportFormat.CSV
 
@@ -44,18 +46,19 @@ class CsvExporter(
 
     override suspend fun export(collectionIds: List<String>, out: OutputStream) {
         val collections = collectionIds.mapNotNull { repository.collection(it) }
-        val rows = collections.flatMap { c -> group(c, repository.entries(c.id)) }
-        write(rows, withCollection = collections.size > 1, out)
+        val currency = currency()
+        val rows = collections.flatMap { c -> group(c, repository.entries(c.id), currency) }
+        write(rows, withCollection = collections.size > 1, currency, out)
     }
 
     /** [entries] of [collection] grouped into rows, in name order. */
-    fun group(collection: CardCollection, entries: List<CollectionEntry>): List<Row> =
+    fun group(collection: CardCollection, entries: List<CollectionEntry>, currency: String): List<Row> =
         entries
             .groupBy { e -> GroupKey(collection.id, e.card.game, e.card.printingId, e.owned.language, e.owned.finish, e.owned.condition) }
             .values
             .map { same ->
-                // Same printing, so the same price source; keep the most recent price.
-                val priced = same.filter { it.price != null }.maxByOrNull { it.price!!.fetchedAt }
+                // Same printing, so the same price sources; keep the most recent price.
+                val priced = same.filter { it.priceIn(currency) != null }.maxByOrNull { it.priceIn(currency)!!.fetchedAt }
                 Row(collection, priced ?: same.first(), same.sumOf { it.owned.quantity })
             }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { r: Row -> r.entry.card.name }
@@ -63,7 +66,7 @@ class CsvExporter(
                 .thenBy { it.entry.owned.language.ordinal }.thenBy { it.entry.owned.finish.ordinal }
                 .thenBy { it.entry.owned.condition.ordinal })
 
-    fun write(rows: List<Row>, withCollection: Boolean, out: OutputStream) {
+    fun write(rows: List<Row>, withCollection: Boolean, currency: String, out: OutputStream) {
         // Game columns: every game in the export, each in its own order.
         val attributes: List<AttributeDef> = rows.map { it.entry.card.game }.distinct()
             .filter(games::isSupported)
@@ -81,7 +84,7 @@ class CsvExporter(
             val card = r.entry.card
             val owned = r.entry.owned
             val values = if (games.isSupported(card.game)) games[card.game].displayAttributes(card) else card.attributes
-            val price = r.entry.price
+            val price = r.entry.priceIn(currency)
             text.appendRow(buildList {
                 if (withCollection) add(r.collection.name)
                 add(r.quantity.toString())

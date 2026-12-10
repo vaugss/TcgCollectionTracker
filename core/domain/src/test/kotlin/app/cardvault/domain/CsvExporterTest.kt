@@ -10,17 +10,19 @@ import kotlinx.coroutines.test.runTest
 
 class CsvExporterTest {
     private val repo = FakeCollectionRepository()
-    private val exporter = CsvExporter(repo, CardGameRegistry(emptyList()))
+    private val exporter = CsvExporter(repo, CardGameRegistry(emptyList())) { currency }
+    private var currency = "EUR"
     private var seq = 0
 
     private suspend fun add(
         collection: String, card: Card = testCard(), qty: Int = 1,
         condition: Condition = Condition.NEAR_MINT, finish: Finish = Finish.NONFOIL, lang: Lang = Lang.EN,
-        front: String? = null, price: Long? = null, at: Long = 0,
+        front: String? = null, price: Long? = null, at: Long = 0, usd: Long? = null,
     ): String {
         val id = "o${++seq}"
         repo.addCard(OwnedCard(id, collection, card.printingId, lang, condition, finish, qty, front, null, Instant.EPOCH), card)
-        if (price != null) repo.savePrice(id, PriceQuote("scryfall", Money(price, "EUR"), false, Instant.ofEpochSecond(at)))
+        if (price != null) repo.savePrice(id, PriceQuote("cardmarket", Money(price, "EUR"), false, Instant.ofEpochSecond(at)))
+        if (usd != null) repo.savePrice(id, PriceQuote("tcgplayer", Money(usd, "USD"), false, Instant.ofEpochSecond(at)))
         return id
     }
 
@@ -53,6 +55,17 @@ class CsvExporterTest {
         add(c.id, qty = 1, front = "scan.webp", price = 199, at = 20)
         val row = rows(export(c.id))[1].split(",")
         assertEquals(listOf("3", "1.99", "EUR"), listOf(row[0]) + row.takeLast(2))
+    }
+
+    @Test fun `prices are in the preferred currency, left empty when there is none`() = runTest {
+        val c = repo.createCollection("Binder", GameId.MTG)
+        add(c.id, price = 120, usd = 149)
+        add(c.id, card = testCard("p2"), price = 80)
+        currency = "USD"
+        val body = rows(export(c.id)).drop(1).map { it.split(",").takeLast(2) }
+        assertEquals(listOf(listOf("1.49", "USD"), listOf("", "")), body)
+        currency = "EUR"
+        assertEquals(listOf(listOf("1.20", "EUR"), listOf("0.80", "EUR")), rows(export(c.id)).drop(1).map { it.split(",").takeLast(2) })
     }
 
     @Test fun `fields with commas, quotes and line breaks are quoted`() {

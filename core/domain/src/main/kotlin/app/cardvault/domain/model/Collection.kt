@@ -37,9 +37,13 @@ data class StackKey(
     val finish: Finish,
 )
 
-/** What the collection list shows: the owned copy, its card data and the last known price. */
+/** What the collection list shows: the owned copy, its card data and its last known prices, by broker id. */
 data class CollectionEntry(
     val owned: OwnedCard,
     val card: Card,
-    val price: PriceQuote?,
-)
+    val prices: Map<String, PriceQuote> = emptyMap(),
+) {
+    /** The most recent price in [currency], or null when no source priced it in that currency. */
+    fun priceIn(currency: String): PriceQuote? =
+        prices.values.filter { it.price.currency == currency }.maxByOrNull { it.fetchedAt }
+}

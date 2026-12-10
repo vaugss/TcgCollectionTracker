@@ -24,8 +24,9 @@ interface CollectionRepository {
     suspend fun findStack(key: StackKey): OwnedCard?
     suspend fun addCard(owned: OwnedCard, card: Card)
     suspend fun updateCard(owned: OwnedCard)
-    /** Points a stack at another printing (the wrong card was picked); its cached price is dropped. */
+    /** Points a stack at another printing (the wrong card was picked); its cached prices are dropped. */
     suspend fun replacePrinting(ownedId: String, card: Card)
     suspend fun removeCard(ownedId: String)
+    /** Stores [quote] as the card's price from its broker, replacing that broker's previous one. */
     suspend fun savePrice(ownedId: String, quote: PriceQuote)
 }

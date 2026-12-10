@@ -22,6 +22,7 @@ import app.cardvault.domain.storage.ImageStore
 import app.cardvault.domain.usecase.CollectionValue
 import app.cardvault.domain.usecase.EditOwnedCard
 import app.cardvault.domain.usecase.RefreshPrices
+import app.cardvault.ui.components.format
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
@@ -56,12 +57,19 @@ class CollectionViewModel @Inject constructor(
     val state: StateFlow<UiState> = combine(
         collection, repository.observeEntries(collectionId), refreshState,
     ) { c, entries, (refreshing, count) ->
-        UiState(c, entries, CollectionValue.of(entries), refreshing, count)
+        UiState(c, entries, CollectionValue.of(entries, currency), refreshing, count)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
-    /** Brokers for this collection's game; the first one is the default. */
+    /** The currency the list and total show. */
+    val currency: String get() = brokers.first().currency
+
+    /** Brokers for this collection's game, in the order their prices are listed. */
     val availableBrokers: List<PriceBroker>
         get() = state.value.collection?.let { c -> brokers.filter { c.game in it.supportedGames } }.orEmpty()
+
+    /** [entry]'s prices with their source's name, one per broker that priced it. */
+    fun priceLines(entry: CollectionEntry): List<Pair<String, String>> =
+        availableBrokers.mapNotNull { b -> entry.prices[b.id]?.let { b.displayName to it.price.format() } }
 
     /** Image for a {symbol} in [entry]'s card text, or null to show it as text. */
     fun symbolUrl(entry: CollectionEntry, token: String): String? =
@@ -91,11 +99,11 @@ class CollectionViewModel @Inject constructor(
     fun back(entry: CollectionEntry): Any? =
         entry.owned.backImagePath?.let { File(images.absolutePath(it)) } ?: entry.card.images.backNormal
 
-    fun refresh(brokerId: String) {
+    fun refresh() {
         if (refreshState.value.first) return
         viewModelScope.launch {
             refreshState.value = true to null
-            val result = runCatching { refreshPrices(collectionId, brokerId) }.getOrNull()
+            val result = runCatching { refreshPrices(collectionId) }.getOrNull()
             refreshState.value = false to (result?.priced ?: 0)
         }
     }

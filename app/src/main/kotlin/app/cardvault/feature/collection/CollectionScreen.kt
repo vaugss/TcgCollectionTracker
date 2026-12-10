@@ -81,11 +81,10 @@ fun CollectionScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
-                    val broker = vm.availableBrokers.firstOrNull()
                     if (state.refreshing) {
                         CircularProgressIndicator(Modifier.size(24.dp).padding(end = 4.dp), strokeWidth = 2.dp)
-                    } else if (broker != null) {
-                        IconButton(onClick = { vm.refresh(broker.id) }) {
+                    } else if (vm.availableBrokers.isNotEmpty()) {
+                        IconButton(onClick = vm::refresh) {
                             Icon(Icons.Default.Refresh, stringResource(R.string.refresh_prices))
                         }
                     }
@@ -141,7 +140,7 @@ fun CollectionScreen(
                     finish = e.owned.finish,
                     languageCode = e.owned.language.code,
                     quantity = e.owned.quantity,
-                    priceText = e.price?.price?.format(),
+                    priceText = e.priceIn(vm.currency)?.price?.format(),
                     onClick = { selectedId = e.owned.id },
                     nameDecoration = vm.headlineSymbols(e)?.let { cost ->
                         { SymbolTextView(cost, symbolUrl = { vm.symbolUrl(e, it) }, symbolSize = 15.dp) }
@@ -183,7 +182,7 @@ private fun SummaryHeader(state: CollectionViewModel.UiState) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.total_value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                summary.totals.joinToString("  ·  ") { it.format() }.ifEmpty { "—" },
+                summary.total?.format() ?: "—",
                 style = MaterialTheme.typography.titleLarge,
                 color = VaultColors.Positive,
             )
@@ -249,7 +248,7 @@ private fun CardDetailSheet(
                     dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.cancel)) } },
                 )
             }
-            entry.price?.let { DetailLine(it.brokerId, it.price.format()) }
+            vm.priceLines(entry).forEach { (source, price) -> DetailLine(source, price) }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
             vm.details(entry).forEach { (def, value) ->

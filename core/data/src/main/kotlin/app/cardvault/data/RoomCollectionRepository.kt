@@ -3,6 +3,8 @@ package app.cardvault.data
 import app.cardvault.data.db.CollectionDao
 import app.cardvault.data.db.CollectionEntity
 import app.cardvault.data.db.OwnedCardEntity
+import app.cardvault.data.db.OwnedWithPrices
+import app.cardvault.data.db.PriceEntity
 import app.cardvault.domain.collection.CollectionRepository
 import app.cardvault.domain.model.*
 import java.time.Clock
@@ -63,7 +65,7 @@ class RoomCollectionRepository(
     }
 
     override suspend fun updateCard(owned: OwnedCard) {
-        val current = dao.ownedById(owned.id) ?: return
+        val current = dao.ownedById(owned.id)?.owned ?: return
         dao.updateOwned(
             current.copy(
                 language = owned.language.name,
@@ -84,8 +86,15 @@ class RoomCollectionRepository(
     override suspend fun removeCard(ownedId: String) = dao.deleteOwned(ownedId)
 
     override suspend fun savePrice(ownedId: String, quote: PriceQuote) = dao.savePrice(
-        ownedId, quote.price.amountMinor, quote.price.currency, quote.brokerId,
-        quote.conditionSpecific, quote.fetchedAt.toEpochMilli(), quote.url,
+        PriceEntity(
+            ownedCardId = ownedId,
+            brokerId = quote.brokerId,
+            amountMinor = quote.price.amountMinor,
+            currency = quote.price.currency,
+            conditionSpecific = quote.conditionSpecific,
+            fetchedAt = quote.fetchedAt.toEpochMilli(),
+            url = quote.url,
+        )
     )
 
     private fun CollectionEntity.toDomain() =
@@ -104,16 +113,16 @@ class RoomCollectionRepository(
         addedAt = Instant.ofEpochMilli(addedAt),
     )
 
-    private fun OwnedCardEntity.toEntry(): CollectionEntry {
-        val price = if (priceMinor != null && priceCurrency != null && priceBroker != null) {
-            PriceQuote(
-                brokerId = priceBroker,
-                price = Money(priceMinor, priceCurrency),
-                conditionSpecific = priceConditionSpecific ?: false,
-                fetchedAt = Instant.ofEpochMilli(priceFetchedAt ?: 0),
-                url = priceUrl,
+    private fun OwnedWithPrices.toEntry(): CollectionEntry {
+        val quotes = prices.associate { p ->
+            p.brokerId to PriceQuote(
+                brokerId = p.brokerId,
+                price = Money(p.amountMinor, p.currency),
+                conditionSpecific = p.conditionSpecific,
+                fetchedAt = Instant.ofEpochMilli(p.fetchedAt),
+                url = p.url,
             )
-        } else null
-        return CollectionEntry(toOwned(), json.decodeFromString(CardSnapshot.serializer(), cardJson), price)
+        }
+        return CollectionEntry(owned.toOwned(), json.decodeFromString(CardSnapshot.serializer(), owned.cardJson), quotes)
     }
 }
