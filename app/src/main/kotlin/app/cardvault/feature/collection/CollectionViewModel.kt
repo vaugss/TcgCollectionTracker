@@ -1,5 +1,6 @@
 package app.cardvault.feature.collection
 
+import app.cardvault.domain.pricing.PricePreferences
 import android.util.Log
 import app.cardvault.domain.export.CsvExporter
 import app.cardvault.domain.usecase.DeleteCollection
@@ -40,6 +41,7 @@ class CollectionViewModel @Inject constructor(
     private val editCard: EditOwnedCard,
     private val deleteCollection: DeleteCollection,
     private val csvExporter: CsvExporter,
+    private val pricePreferences: PricePreferences,
 ) : ViewModel() {
     private val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
 
@@ -49,19 +51,25 @@ class CollectionViewModel @Inject constructor(
         val summary: CollectionValue.Summary? = null,
         val refreshing: Boolean = false,
         val lastRefreshCount: Int? = null,
+        /** The currency the list and the total are in. */
+        val currency: String = "USD",
     )
 
     private val collection = flow { emit(repository.collection(collectionId)) }
     private val refreshState = MutableStateFlow(false to (null as Int?))
 
     val state: StateFlow<UiState> = combine(
-        collection, repository.observeEntries(collectionId), refreshState,
-    ) { c, entries, (refreshing, count) ->
-        UiState(c, entries, CollectionValue.of(entries, currency), refreshing, count)
+        collection, repository.observeEntries(collectionId), refreshState, pricePreferences.currency,
+    ) { c, entries, (refreshing, count), currency ->
+        UiState(c, entries, CollectionValue.of(entries, currency), refreshing, count, currency)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
-    /** The currency the list and total show. */
-    val currency: String get() = brokers.first().currency
+    /** Currencies this collection's game has prices in (for Magic: USD and EUR), to choose from. */
+    val currencies: List<String> get() = availableBrokers.map { it.currency }.distinct()
+
+    fun setCurrency(currency: String) {
+        viewModelScope.launch { pricePreferences.setCurrency(currency) }
+    }
 
     /** Brokers for this collection's game, in the order their prices are listed. */
     val availableBrokers: List<PriceBroker>

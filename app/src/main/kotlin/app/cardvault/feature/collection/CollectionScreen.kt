@@ -1,5 +1,10 @@
 package app.cardvault.feature.collection
 
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Delete
@@ -128,7 +133,7 @@ fun CollectionScreen(
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp, top = padding.calculateTopPadding())) {
-            item { SummaryHeader(state) }
+            item { SummaryHeader(state, vm.currencies, vm::setCurrency) }
             items(entries, key = { it.owned.id }) { e ->
                 CardRow(
                     imageModel = vm.thumbnail(e),
@@ -140,7 +145,7 @@ fun CollectionScreen(
                     finish = e.owned.finish,
                     languageCode = e.owned.language.code,
                     quantity = e.owned.quantity,
-                    priceText = e.priceIn(vm.currency)?.price?.format(),
+                    priceText = e.priceIn(state.currency)?.price?.format(),
                     onClick = { selectedId = e.owned.id },
                     nameDecoration = vm.headlineSymbols(e)?.let { cost ->
                         { SymbolTextView(cost, symbolUrl = { vm.symbolUrl(e, it) }, symbolSize = 15.dp) }
@@ -172,7 +177,7 @@ fun CollectionScreen(
 }
 
 @Composable
-private fun SummaryHeader(state: CollectionViewModel.UiState) {
+private fun SummaryHeader(state: CollectionViewModel.UiState, currencies: List<String>, onCurrency: (String) -> Unit) {
     val summary = state.summary ?: return
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -180,12 +185,17 @@ private fun SummaryHeader(state: CollectionViewModel.UiState) {
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.total_value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                summary.total?.format() ?: "—",
-                style = MaterialTheme.typography.titleLarge,
-                color = VaultColors.Positive,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.total_value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        summary.total?.format() ?: "—",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = VaultColors.Positive,
+                    )
+                }
+                if (currencies.size > 1) CurrencyChoice(currencies, state.currency, onCurrency)
+            }
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.cards_count, summary.cardCount), style = MaterialTheme.typography.bodySmall)
             if (summary.unpricedCount > 0) {
@@ -288,5 +298,22 @@ private fun DetailLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(label, Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Normal)
+    }
+}
+
+/** Switches the list, the total and exports between the currencies there are prices in. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CurrencyChoice(currencies: List<String>, selected: String, onSelect: (String) -> Unit) {
+    val label = stringResource(R.string.price_currency)
+    SingleChoiceSegmentedButtonRow(Modifier.semantics { contentDescription = label }) {
+        currencies.forEachIndexed { i, code ->
+            SegmentedButton(
+                selected = code == selected,
+                onClick = { onSelect(code) },
+                shape = SegmentedButtonDefaults.itemShape(i, currencies.size),
+                icon = {},
+            ) { Text(code) }
+        }
     }
 }

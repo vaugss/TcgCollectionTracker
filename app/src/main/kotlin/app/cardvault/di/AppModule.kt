@@ -1,5 +1,8 @@
 package app.cardvault.di
 
+import app.cardvault.data.DataStorePricePreferences
+import app.cardvault.domain.pricing.PricePreferences
+import kotlinx.coroutines.flow.first
 import app.cardvault.domain.usecase.DeleteCollection
 import app.cardvault.domain.export.CsvExporter
 import android.content.Context
@@ -101,7 +104,11 @@ object AppModule {
     fun deleteCollection(repo: CollectionRepository, images: ImageStore) = DeleteCollection(repo, images)
 
     @Provides
-    fun csvExporter(repo: CollectionRepository, games: CardGameRegistry) = CsvExporter(repo, games) { "USD" }
+    fun csvExporter(repo: CollectionRepository, games: CardGameRegistry, prices: PricePreferences) =
+        CsvExporter(repo, games) { prices.currency.first() }
+
+    @Provides @Singleton
+    fun pricePreferences(@ApplicationContext context: Context): PricePreferences = DataStorePricePreferences(context)
 
     @Provides
     fun refreshPrices(repo: CollectionRepository, brokers: List<@JvmSuppressWildcards PriceBroker>) =

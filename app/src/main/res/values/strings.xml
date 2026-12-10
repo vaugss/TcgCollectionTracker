@@ -32,6 +32,7 @@
     <string name="remove">Remove</string>
     <string name="card_back_missing">No back photo stored</string>
     <string name="prices_note">Daily near-mint prices from Scryfall</string>
+    <string name="price_currency">Price currency</string>
     <string name="delete_collection">Delete collection</string>
     <string name="delete_collection_title">Delete “%1$s”?</string>
     <plurals name="delete_collection_text">

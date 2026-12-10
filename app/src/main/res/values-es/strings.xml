@@ -31,6 +31,7 @@
     <string name="remove">Quitar</string>
     <string name="card_back_missing">No hay foto del reverso</string>
     <string name="prices_note">Precios diarios near-mint de Scryfall</string>
+    <string name="price_currency">Moneda de los precios</string>
     <string name="delete_collection">Eliminar colección</string>
     <string name="delete_collection_title">¿Eliminar «%1$s»?</string>
     <plurals name="delete_collection_text">
