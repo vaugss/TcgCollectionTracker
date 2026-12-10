@@ -197,4 +197,13 @@
     <plurals name="upload_local_text"><item quantity="one">Su questo telefono c\'è %d collezione che non è ancora nel tuo account. Caricala per sincronizzarla con il tuo account, o tienila solo su questo telefono.</item><item quantity="other">Su questo telefono ci sono %d collezioni che non sono ancora nel tuo account. Caricale per sincronizzarle con il tuo account, o tienile solo su questo telefono.</item></plurals>
     <string name="upload_local">Carica</string>
     <string name="keep_on_phone">Tieni sul telefono</string>
+    <!-- Export -->
+    <string name="export_xlsx">Esporta in Excel</string>
+    <string name="export_json">Esporta in JSON</string>
+    <string name="export_all_csv">Esporta tutto in CSV</string>
+    <string name="export_all_xlsx">Esporta tutto in Excel</string>
+    <string name="export_all_json">Esporta tutto in JSON</string>
+    <string name="export_all_done">Collezioni esportate</string>
+    <string name="export_all_failed">Impossibile esportare le collezioni</string>
+    <string name="export_all_file_name">Collezioni</string>
 </resources>

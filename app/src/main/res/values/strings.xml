@@ -198,4 +198,13 @@
     <plurals name="upload_local_text"><item quantity="one">This phone has %d collection that isn\'t in your account yet. Upload it to sync it with your account, or keep it on this phone only.</item><item quantity="other">This phone has %d collections that aren\'t in your account yet. Upload them to sync them with your account, or keep them on this phone only.</item></plurals>
     <string name="upload_local">Upload</string>
     <string name="keep_on_phone">Keep on this phone</string>
+    <!-- Export -->
+    <string name="export_xlsx">Export to Excel</string>
+    <string name="export_json">Export to JSON</string>
+    <string name="export_all_csv">Export all to CSV</string>
+    <string name="export_all_xlsx">Export all to Excel</string>
+    <string name="export_all_json">Export all to JSON</string>
+    <string name="export_all_done">Collections exported</string>
+    <string name="export_all_failed">Could not export the collections</string>
+    <string name="export_all_file_name">Collections</string>
 </resources>

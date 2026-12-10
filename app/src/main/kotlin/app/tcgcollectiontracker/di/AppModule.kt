@@ -18,6 +18,9 @@ import app.tcgcollectiontracker.domain.pricing.PricePreferences
 import kotlinx.coroutines.flow.first
 import app.tcgcollectiontracker.domain.usecase.DeleteCollection
 import app.tcgcollectiontracker.domain.export.CsvExporter
+import app.tcgcollectiontracker.domain.export.Exporter
+import app.tcgcollectiontracker.domain.export.JsonExporter
+import app.tcgcollectiontracker.domain.export.XlsxExporter
 import android.annotation.SuppressLint
 import android.content.Context
 import app.tcgcollectiontracker.backend.firebase.FirebaseAuthService
@@ -152,9 +155,13 @@ object AppModule {
     @Provides
     fun deleteCollection(repo: CollectionRepository, images: ImageStore) = DeleteCollection(repo, images)
 
+    /** CSV, Excel and JSON, in the menus' order. */
     @Provides
-    fun csvExporter(repo: CollectionRepository, games: CardGameRegistry, prices: PricePreferences) =
-        CsvExporter(repo, games) { prices.currency.first() }
+    fun exporters(repo: CollectionRepository, games: CardGameRegistry, prices: PricePreferences): List<Exporter> = listOf(
+        CsvExporter(repo, games) { prices.currency.first() },
+        XlsxExporter(repo, games) { prices.currency.first() },
+        JsonExporter(repo),
+    )
 
     @Provides @Singleton
     fun pricePreferences(@ApplicationContext context: Context): PricePreferences = DataStorePricePreferences(context)

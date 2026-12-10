@@ -197,4 +197,13 @@
     <plurals name="upload_local_text"><item quantity="one">Auf diesem Handy ist %d Sammlung, die noch nicht in deinem Konto ist. Lade sie hoch, um sie mit deinem Konto zu synchronisieren, oder behalte sie nur auf diesem Handy.</item><item quantity="other">Auf diesem Handy sind %d Sammlungen, die noch nicht in deinem Konto sind. Lade sie hoch, um sie mit deinem Konto zu synchronisieren, oder behalte sie nur auf diesem Handy.</item></plurals>
     <string name="upload_local">Hochladen</string>
     <string name="keep_on_phone">Auf dem Handy behalten</string>
+    <!-- Export -->
+    <string name="export_xlsx">Als Excel exportieren</string>
+    <string name="export_json">Als JSON exportieren</string>
+    <string name="export_all_csv">Alle als CSV exportieren</string>
+    <string name="export_all_xlsx">Alle als Excel exportieren</string>
+    <string name="export_all_json">Alle als JSON exportieren</string>
+    <string name="export_all_done">Sammlungen exportiert</string>
+    <string name="export_all_failed">Die Sammlungen konnten nicht exportiert werden</string>
+    <string name="export_all_file_name">Sammlungen</string>
 </resources>

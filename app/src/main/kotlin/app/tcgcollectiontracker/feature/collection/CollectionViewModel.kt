@@ -2,7 +2,9 @@ package app.tcgcollectiontracker.feature.collection
 
 import app.tcgcollectiontracker.domain.pricing.PricePreferences
 import android.util.Log
-import app.tcgcollectiontracker.domain.export.CsvExporter
+import app.tcgcollectiontracker.domain.export.ExportFormat
+import app.tcgcollectiontracker.domain.export.Exporter
+import app.tcgcollectiontracker.feature.exportTo
 import app.tcgcollectiontracker.domain.usecase.DeleteCollection
 import java.io.OutputStream
 import java.time.LocalDate
@@ -40,7 +42,7 @@ class CollectionViewModel @Inject constructor(
     private val images: ImageStore,
     private val editCard: EditOwnedCard,
     private val deleteCollection: DeleteCollection,
-    private val csvExporter: CsvExporter,
+    private val exporters: List<@JvmSuppressWildcards Exporter>,
     private val pricePreferences: PricePreferences,
 ) : ViewModel() {
     private val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
@@ -136,21 +138,12 @@ class CollectionViewModel @Inject constructor(
     }
 
     /** File name suggested when exporting: the collection's name and today's date. */
-    fun exportFileName(): String {
-        val name = state.value.collection?.name.orEmpty().replace(Regex("""[\\/:*?"<>|]"""), "_").ifBlank { "collection" }
-        return "$name-${LocalDate.now()}.${csvExporter.format.extension}"
-    }
+    fun exportFileName(format: ExportFormat): String =
+        app.tcgcollectiontracker.feature.exportFileName(state.value.collection?.name.orEmpty(), format)
 
-    /** Writes this collection as CSV to [out] (a file the user picked); reports whether it worked. */
-    fun export(out: () -> OutputStream?, onDone: (Boolean) -> Unit) {
-        viewModelScope.launch {
-            val ok = runCatching {
-                withContext(Dispatchers.IO) {
-                    checkNotNull(out()) { "Could not open the file" }.use { csvExporter.export(listOf(collectionId), it) }
-                }
-            }.onFailure { Log.w("CollectionExport", "export failed", it) }.isSuccess
-            onDone(ok)
-        }
+    /** Writes this collection as [format] to [out] (a file the user picked); reports whether it worked. */
+    fun export(format: ExportFormat, out: () -> OutputStream?, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(exporters.exportTo(format, listOf(collectionId), out)) }
     }
 
     fun remove(entry: CollectionEntry) {

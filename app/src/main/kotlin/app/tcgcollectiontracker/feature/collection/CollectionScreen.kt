@@ -5,10 +5,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.platform.LocalContext
 import app.tcgcollectiontracker.feature.collections.DeleteCollectionDialog
@@ -37,6 +34,8 @@ import app.tcgcollectiontracker.R
 import app.tcgcollectiontracker.domain.model.CollectionEntry
 import app.tcgcollectiontracker.domain.model.display
 import app.tcgcollectiontracker.feature.QuantityStepper
+import app.tcgcollectiontracker.feature.ExportMenuItems
+import app.tcgcollectiontracker.feature.rememberExportPicker
 import app.tcgcollectiontracker.feature.attributeLabel
 import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.ui.components.CardRow
@@ -71,9 +70,9 @@ fun CollectionScreen(
     val context = LocalContext.current
     val exported = stringResource(R.string.export_done)
     val exportFailed = stringResource(R.string.export_failed)
-    // The system file picker decides where the CSV goes.
-    val exportTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) vm.export({ context.contentResolver.openOutputStream(uri) }) { ok ->
+    // The system file picker decides where the export goes.
+    val exportTo = rememberExportPicker { format, uri ->
+        vm.export(format, { context.contentResolver.openOutputStream(uri) }) { ok ->
             scope.launch { snackbar.showSnackbar(if (ok) exported else exportFailed) }
         }
     }
@@ -96,12 +95,10 @@ fun CollectionScreen(
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more_options)) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.export_csv)) },
-                                leadingIcon = { Icon(Icons.Default.FileDownload, null) },
-                                enabled = state.collection != null,
-                                onClick = { menu = false; exportTo.launch(vm.exportFileName()) },
-                            )
+                            ExportMenuItems(enabled = state.collection != null) { format ->
+                                menu = false
+                                exportTo(format, vm.exportFileName(format))
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete_collection)) },
                                 leadingIcon = { Icon(Icons.Default.Delete, null) },

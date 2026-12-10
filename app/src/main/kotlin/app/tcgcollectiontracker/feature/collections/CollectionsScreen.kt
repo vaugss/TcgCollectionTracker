@@ -2,6 +2,14 @@ package app.tcgcollectiontracker.feature.collections
 
 import androidx.compose.material.icons.filled.AccountCircle
 import app.tcgcollectiontracker.feature.account.SyncStatusIcon
+import app.tcgcollectiontracker.feature.ExportMenuItems
+import app.tcgcollectiontracker.feature.exportFileName
+import app.tcgcollectiontracker.feature.rememberExportPicker
+import app.tcgcollectiontracker.domain.export.ExportFormat
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.clickable
@@ -29,8 +37,21 @@ fun CollectionsScreen(onOpen: (String) -> Unit, onAccount: (() -> Unit)?, vm: Co
     val groups by vm.groups.collectAsStateWithLifecycle()
     val pendingDelete by vm.pendingDelete.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val exported = stringResource(R.string.export_all_done)
+    val exportFailed = stringResource(R.string.export_all_failed)
+    val exportTo = rememberExportPicker { format, uri ->
+        vm.exportAll(format, { context.contentResolver.openOutputStream(uri) }) { ok ->
+            scope.launch { snackbar.showSnackbar(if (ok) exported else exportFailed) }
+        }
+    }
+    val allName = stringResource(R.string.export_all_file_name)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.collections_title)) },
@@ -39,6 +60,18 @@ fun CollectionsScreen(onOpen: (String) -> Unit, onAccount: (() -> Unit)?, vm: Co
                     if (onAccount != null) SyncStatusIcon(syncStatus, Modifier.padding(end = 4.dp))
                     if (onAccount != null) IconButton(onClick = onAccount) {
                         Icon(Icons.Default.AccountCircle, stringResource(R.string.account_title))
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more_options)) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            ExportMenuItems(
+                                enabled = !groups.isNullOrEmpty(),
+                                labelFor = { f -> EXPORT_ALL_LABELS.getValue(f) },
+                            ) { format ->
+                                menu = false
+                                exportTo(format, exportFileName(allName, format))
+                            }
+                        }
                     }
                 },
             )
@@ -156,3 +189,9 @@ private fun NewCollectionDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+private val EXPORT_ALL_LABELS = mapOf(
+    ExportFormat.CSV to R.string.export_all_csv,
+    ExportFormat.XLSX to R.string.export_all_xlsx,
+    ExportFormat.JSON to R.string.export_all_json,
+)
