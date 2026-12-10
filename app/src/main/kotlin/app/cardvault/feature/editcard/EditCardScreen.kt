@@ -1,5 +1,6 @@
 package app.cardvault.feature.editcard
 
+import app.cardvault.lookupErrorText
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -87,7 +88,7 @@ fun EditCardScreen(onDone: () -> Unit, vm: EditCardViewModel = hiltViewModel()) 
             when (val r = searchResults) {
                 Lookup.Idle -> Unit
                 Lookup.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
-                Lookup.Error -> item { Text(stringResource(R.string.search_error), Modifier.padding(16.dp)) }
+                is Lookup.Error -> item { Text(lookupErrorText(r.slowDownSeconds), Modifier.padding(16.dp)) }
                 is Lookup.Found -> if (r.cards.isEmpty()) {
                     item { Text(stringResource(R.string.search_empty), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } else items(r.cards, key = { "s" + it.printingId }) { result ->
@@ -134,8 +135,8 @@ private fun Printings(lookup: Lookup, selectedId: String, onPick: (Card) -> Unit
     when (lookup) {
         Lookup.Idle -> Unit
         Lookup.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        Lookup.Error -> Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.search_error), style = MaterialTheme.typography.bodySmall)
+        is Lookup.Error -> Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(lookupErrorText(lookup.slowDownSeconds), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
         is Lookup.Found -> PrintingCarousel(lookup.cards, selectedId, onPick)

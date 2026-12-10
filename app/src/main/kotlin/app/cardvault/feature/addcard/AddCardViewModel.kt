@@ -37,7 +37,8 @@ class AddCardViewModel @Inject constructor(
         data object Idle : Results
         data object Loading : Results
         data class Found(val cards: List<Card>) : Results
-        data object Error : Results
+        /** [slowDownSeconds]: Scryfall asked to slow down; it can be tried again after that long. */
+        data class Error(val slowDownSeconds: Int? = null) : Results
     }
 
     val query = MutableStateFlow("")
@@ -49,8 +50,8 @@ class AddCardViewModel @Inject constructor(
                 emit(Results.Loading)
                 val game = repository.collection(collectionId)?.game
                 val source = game?.takeIf(games::isSupported)?.let { games[it].cardDataSource }
-                if (source == null) { emit(Results.Error); return@flow }
-                emit(runCatching { Results.Found(source.search(q).cards) }.getOrElse { logLookupFailure("search", it); Results.Error })
+                if (source == null) { emit(Results.Error()); return@flow }
+                emit(runCatching { Results.Found(source.search(q).cards) }.getOrElse { Results.Error(logLookupFailure("search", it)) })
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Results.Idle)

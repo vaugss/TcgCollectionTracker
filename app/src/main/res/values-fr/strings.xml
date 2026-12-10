@@ -12,6 +12,10 @@
     <string name="search_hint">Rechercher des cartes par nom</string>
     <string name="search_empty">Aucune carte trouvée</string>
     <string name="search_error">Impossible de joindre la base de cartes</string>
+    <plurals name="search_rate_limited">
+        <item quantity="one">Scryfall demande de ralentir. Réessayez dans %d seconde.</item>
+        <item quantity="other">Scryfall demande de ralentir. Réessayez dans %d secondes.</item>
+    </plurals>
     <string name="retry">Réessayer</string>
     <string name="confirm_add_title">Ajouter à la collection</string>
     <string name="language">Langue</string>

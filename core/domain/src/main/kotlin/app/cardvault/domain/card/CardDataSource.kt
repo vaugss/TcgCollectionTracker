@@ -21,4 +21,8 @@ interface CardDataSource {
 data class CardPage(val cards: List<Card>, val total: Int, val hasMore: Boolean)
 
 /** Thrown when a card source is unreachable or rate limited; callers show a retry. */
-class CardSourceException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class CardSourceException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** The card source asked us to slow down and still refused after waiting; it can be tried again after [retryAfterMillis]. */
+class CardSourceRateLimitedException(val retryAfterMillis: Long) :
+    CardSourceException("Rate limited by the card source; try again in ${retryAfterMillis / 1000} s")

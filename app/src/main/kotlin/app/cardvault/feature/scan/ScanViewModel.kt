@@ -101,7 +101,8 @@ class ScanViewModel @Inject constructor(
         data object Idle : Lookup
         data object Loading : Lookup
         data class Found(val cards: List<Card>) : Lookup
-        data object Error : Lookup
+        /** [slowDownSeconds]: Scryfall asked to slow down; it can be tried again after that long. */
+        data class Error(val slowDownSeconds: Int? = null) : Lookup
     }
 
     data class UiState(
@@ -125,7 +126,7 @@ class ScanViewModel @Inject constructor(
             val src = source
             if (q.length < 2 || src == null) flowOf<Lookup>(Lookup.Idle) else flow<Lookup> {
                 emit(Lookup.Loading)
-                emit(runCatching { Lookup.Found(src.search(q).cards) }.getOrElse { logLookupFailure("search", it); Lookup.Error })
+                emit(runCatching { Lookup.Found(src.search(q).cards) }.getOrElse { Lookup.Error(logLookupFailure("search", it)) })
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Lookup.Idle)

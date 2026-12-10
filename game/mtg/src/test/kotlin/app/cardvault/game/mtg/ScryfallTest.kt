@@ -1,6 +1,7 @@
 package app.cardvault.game.mtg
 
 import app.cardvault.domain.card.CardSourceException
+import app.cardvault.domain.card.CardSourceRateLimitedException
 import app.cardvault.domain.model.*
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -9,6 +10,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class ScryfallTest {
@@ -19,11 +23,83 @@ class ScryfallTest {
         val engine = MockEngine { req ->
             seen += req.url.encodedPath + (req.url.encodedQuery.takeIf { it.isNotEmpty() }?.let { "?$it" } ?: "")
             assertEquals("TcgCollectionTrackerTest/1.0", req.headers[HttpHeaders.UserAgent])
-            assertEquals("application/json", req.headers[HttpHeaders.Accept])
+            assertEquals("application/json;q=0.9,*/*;q=0.8", req.headers[HttpHeaders.Accept])
             val (status, body) = handler(req.url.encodedPath)
             respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
         }
-        return ScryfallClient(HttpClient(engine), "TcgCollectionTrackerTest/1.0", minIntervalMillis = 0) to seen
+        return ScryfallClient(HttpClient(engine), "TcgCollectionTrackerTest/1.0", ScryfallClient.Pacing.NONE) to seen
+    }
+
+    /** A client on Scryfall's real pacing in virtual time; records when each request went out. */
+    private fun TestScope.pacedClient(
+        handler: (path: String) -> Pair<HttpStatusCode, String>,
+    ): Pair<ScryfallCardDataSource, MutableList<Pair<String, Long>>> {
+        val sent = mutableListOf<Pair<String, Long>>()
+        val engine = MockEngine { req ->
+            sent += req.url.encodedPath to testScheduler.currentTime
+            val (status, body) = handler(req.url.encodedPath)
+            respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val client = ScryfallClient(HttpClient(engine), "TcgCollectionTrackerTest/1.0", nowMillis = { testScheduler.currentTime })
+        return ScryfallCardDataSource(client) to sent
+    }
+
+    private val emptyList = """{"object":"list","total_cards":0,"has_more":false,"data":[]}"""
+
+    private fun gaps(sent: List<Pair<String, Long>>) = sent.zipWithNext { a, b -> b.second - a.second }
+
+    @Test fun `searches go out at least 750 ms apart`() = runTest {
+        val (source, sent) = pacedClient { HttpStatusCode.OK to emptyList }
+        repeat(3) { source.search("bolt $it") }
+        assertEquals(3, sent.size)
+        assertEquals(listOf(750L, 750L), gaps(sent))
+    }
+
+    @Test fun `card lookups go out at least 150 ms apart`() = runTest {
+        val (source, sent) = pacedClient { HttpStatusCode.OK to fixture("sol_ring.json") }
+        repeat(3) { source.byId("id$it") }
+        assertEquals(listOf(150L, 150L), gaps(sent))
+    }
+
+    @Test fun `mixed lookups keep both limits`() = runTest {
+        val (source, sent) = pacedClient { path -> HttpStatusCode.OK to if (path.startsWith("/cards/search")) emptyList else fixture("sol_ring.json") }
+        source.search("a")      // t = 0
+        source.byId("x")        // 150 ms after anything
+        source.search("b")      // 750 ms after the last search
+        source.byId("y")        // 150 ms after that
+        assertEquals(listOf(0L, 150L, 750L, 900L), sent.map { it.second })
+    }
+
+    @Test fun `parallel callers queue instead of bursting`() = runTest {
+        val (source, sent) = pacedClient { HttpStatusCode.OK to emptyList }
+        (1..4).map { async { source.search("q$it") } }.awaitAll()
+        assertEquals(listOf(750L, 750L, 750L), gaps(sent))
+    }
+
+    @Test fun `a 429 waits 45 seconds (Scryfall's 30 with margin) and tries once more`() = runTest {
+        var calls = 0
+        val (source, sent) = pacedClient { calls++; if (calls == 1) HttpStatusCode.TooManyRequests to "{}" else HttpStatusCode.OK to fixture("sol_ring.json") }
+        assertEquals("Sol Ring", source.byId("x")?.name)
+        assertEquals(2, sent.size)
+        assertEquals(45_000L, sent[1].second - sent[0].second)
+        // Nothing else goes out during the cool-down either: later calls simply follow.
+    }
+
+    @Test fun `a second 429 gives up with a rate-limited error`() = runTest {
+        val (source, sent) = pacedClient { HttpStatusCode.TooManyRequests to "{}" }
+        val e = assertFailsWith<CardSourceRateLimitedException> { source.search("bolt") }
+        assertEquals(2, sent.size)
+        assertEquals(45_000L, e.retryAfterMillis)
+    }
+
+    @Test fun `no request is sent during the cool-down`() = runTest {
+        var calls = 0
+        val (source, sent) = pacedClient { path -> calls++; if (calls == 1) HttpStatusCode.TooManyRequests to "{}" else HttpStatusCode.OK to fixture("sol_ring.json") }
+        val first = async { source.byId("x") }
+        val second = async { source.byId("y") }
+        first.await(); second.await()
+        assertEquals(3, sent.size)
+        assertTrue(sent.drop(1).all { it.second >= 45_000 }, "sent $sent")
     }
 
     @Test fun `maps a single-faced card`() {
@@ -85,6 +161,7 @@ class ScryfallTest {
     }
 
     @Test fun `rate limit surfaces as a card source error`() = runTest {
+        // (With pacing switched off the 30 s cool-down is skipped; both tries get the 429.)
         val (c, _) = client { HttpStatusCode.TooManyRequests to "{}" }
         assertFailsWith<CardSourceException> { ScryfallCardDataSource(c).byId("x") }
     }

@@ -12,6 +12,10 @@
     <string name="search_hint">Karten nach Name suchen</string>
     <string name="search_empty">Keine Karten gefunden</string>
     <string name="search_error">Kartendatenbank nicht erreichbar</string>
+    <plurals name="search_rate_limited">
+        <item quantity="one">Scryfall bittet um weniger Anfragen. In %d Sekunde erneut versuchen.</item>
+        <item quantity="other">Scryfall bittet um weniger Anfragen. In %d Sekunden erneut versuchen.</item>
+    </plurals>
     <string name="retry">Erneut versuchen</string>
     <string name="confirm_add_title">Zur Sammlung hinzufügen</string>
     <string name="language">Sprache</string>

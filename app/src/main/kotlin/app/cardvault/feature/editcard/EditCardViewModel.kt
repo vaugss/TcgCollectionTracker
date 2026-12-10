@@ -37,7 +37,8 @@ class EditCardViewModel @Inject constructor(
         data object Idle : Lookup
         data object Loading : Lookup
         data class Found(val cards: List<Card>) : Lookup
-        data object Error : Lookup
+        /** [slowDownSeconds]: Scryfall asked to slow down; it can be tried again after that long. */
+        data class Error(val slowDownSeconds: Int? = null) : Lookup
     }
 
     data class UiState(
@@ -61,7 +62,7 @@ class EditCardViewModel @Inject constructor(
             val src = source
             if (q.length < 2 || src == null) flowOf<Lookup>(Lookup.Idle) else flow<Lookup> {
                 emit(Lookup.Loading)
-                emit(runCatching { Lookup.Found(src.search(q).cards) }.getOrElse { logLookupFailure("search", it); Lookup.Error })
+                emit(runCatching { Lookup.Found(src.search(q).cards) }.getOrElse { Lookup.Error(logLookupFailure("search", it)) })
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Lookup.Idle)
@@ -100,7 +101,7 @@ class EditCardViewModel @Inject constructor(
         printingsJob?.cancel()
         printingsJob = viewModelScope.launch {
             _state.update { it.copy(printings = Lookup.Loading) }
-            val result = runCatching { Lookup.Found(src.printingsOf(name)) }.getOrElse { logLookupFailure("printings", it); Lookup.Error }
+            val result = runCatching { Lookup.Found(src.printingsOf(name)) }.getOrElse { Lookup.Error(logLookupFailure("printings", it)) }
             _state.update { it.copy(printings = result) }
         }
     }

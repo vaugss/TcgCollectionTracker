@@ -1,5 +1,6 @@
 package app.cardvault.feature.scan
 
+import app.cardvault.lookupErrorText
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -175,10 +176,10 @@ fun ChangeMatchSheet(
                     )
                 }
             }
-            when (searchResults) {
+            when (val r = searchResults) {
                 Lookup.Idle -> Unit
                 Lookup.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
-                Lookup.Error -> item { Text(stringResource(R.string.search_error), Modifier.padding(16.dp)) }
+                is Lookup.Error -> item { Text(lookupErrorText(r.slowDownSeconds), Modifier.padding(16.dp)) }
                 is Lookup.Found -> if (searchResults.cards.isEmpty()) {
                     item { Text(stringResource(R.string.search_empty), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } else items(searchResults.cards, key = { "s" + it.printingId }) { c ->
