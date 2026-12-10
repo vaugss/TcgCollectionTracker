@@ -42,6 +42,11 @@ class FabGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(FabAttributes.ARTIST, "attr_artist"),
         AttributeDef(FabAttributes.RELEASED, "attr_released"),
     )
+    override val exportAttributes = listOf(
+        AttributeDef(FabAttributes.TYPE, "attr_type_line", "Type"),
+        AttributeDef(FabAttributes.PITCH, "attr_pitch", "Pitch"),
+        AttributeDef(FabAttributes.PRINT_RUN, "attr_print_run", "Print run"),
+    )
     override val recognizerHints: CardRecognizerHints = FabRecognizerHints
 
     /** Resource, power, defense, life, intellect, tap and untap, as small discs. */

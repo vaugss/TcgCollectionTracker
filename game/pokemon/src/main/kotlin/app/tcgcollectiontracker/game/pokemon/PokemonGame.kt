@@ -54,6 +54,10 @@ class PokemonGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(PokemonAttributes.ARTIST, "attr_artist"),
         AttributeDef(PokemonAttributes.RELEASED, "attr_released"),
     )
+    override val exportAttributes = listOf(
+        AttributeDef(PokemonAttributes.CATEGORY, "attr_category", "Category"),
+        AttributeDef(PokemonAttributes.TYPES, "attr_energy_type", "Type"),
+    )
     override val recognizerHints: CardRecognizerHints = PokemonRecognizerHints
     override val priceSource = "TCGdex"
 

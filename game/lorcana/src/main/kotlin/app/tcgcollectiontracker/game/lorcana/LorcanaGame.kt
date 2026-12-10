@@ -50,6 +50,10 @@ class LorcanaGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(LorcanaAttributes.ARTIST, "attr_artist"),
         AttributeDef(LorcanaAttributes.RELEASED, "attr_released"),
     )
+    override val exportAttributes = listOf(
+        AttributeDef(LorcanaAttributes.INK, "attr_ink", "Ink"),
+        AttributeDef(LorcanaAttributes.TYPE, "attr_type_line", "Type"),
+    )
     override val recognizerHints: CardRecognizerHints = LorcanaRecognizerHints
 
     /** Lorcast has no symbol images: ink, exert, lore, strength and willpower are drawn as discs. */

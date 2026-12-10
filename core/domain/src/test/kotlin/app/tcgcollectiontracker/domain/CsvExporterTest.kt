@@ -1,7 +1,11 @@
 package app.tcgcollectiontracker.domain
 
 import app.tcgcollectiontracker.domain.export.CsvExporter
+import app.tcgcollectiontracker.domain.card.CardDataSource
+import app.tcgcollectiontracker.domain.game.AttributeDef
+import app.tcgcollectiontracker.domain.game.CardGame
 import app.tcgcollectiontracker.domain.game.CardGameRegistry
+import app.tcgcollectiontracker.domain.game.CardRecognizerHints
 import app.tcgcollectiontracker.domain.model.*
 import java.io.ByteArrayOutputStream
 import java.time.Instant
@@ -82,5 +86,30 @@ class CsvExporterTest {
         val csv = export(a.id, b.id)
         assertTrue(csv.startsWith("﻿Collection,Quantity,Name"))
         assertEquals(listOf("Binder,1", "\"Deck, red\",2"), rows(csv).drop(1).map { it.substringBefore(",Sol Ring") })
+    }
+
+    @Test fun `games share a column of the same name, each filling it from its own attribute`() = runTest {
+        fun game(id: GameId, vararg keys: Pair<String, String>) = object : CardGame {
+            override val id = id
+            override val displayName = id.name
+            override val attributeSchema = keys.map { (key, column) -> AttributeDef(key, key, column) }
+            override val cardDataSource: CardDataSource get() = error("not used")
+            override val recognizerHints: CardRecognizerHints get() = error("not used")
+        }
+        val games = CardGameRegistry(listOf(
+            game(GameId.MTG, "type_line" to "Type"),
+            game(GameId.LORCANA, "ink" to "Ink", "type" to "Type"),
+        ))
+        val exporter = CsvExporter(repo, games) { "EUR" }
+        val magic = repo.createCollection("Magic", GameId.MTG)
+        val lorcana = repo.createCollection("Lorcana", GameId.LORCANA)
+        add(magic.id, testCard("m").copy(attributes = mapOf("type_line" to AttrValue.Text("Artifact"))))
+        add(lorcana.id, testCard("l", GameId.LORCANA, setOf(Finish.COLD_FOIL)).copy(
+            name = "Elsa", attributes = mapOf("ink" to AttrValue.Text("Amethyst"), "type" to AttrValue.Text("Character")),
+        ), finish = Finish.COLD_FOIL)
+        val csv = rows(ByteArrayOutputStream().also { exporter.export(listOf(magic.id, lorcana.id), it) }.toString(Charsets.UTF_8))
+        assertTrue(csv[0].endsWith("Condition,Type,Ink,Price,Currency"), csv[0])
+        assertTrue(csv[1].endsWith(",Artifact,,,"), csv[1])
+        assertTrue(csv[2].contains(",cold_foil,") && csv[2].endsWith(",Character,Amethyst,,"), csv[2])
     }
 }

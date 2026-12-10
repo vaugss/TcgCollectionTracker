@@ -70,21 +70,25 @@ class ExportTable(private val repository: CollectionRepository, private val game
                 .thenBy { it.entry.owned.condition.ordinal })
 
     fun table(rows: List<Row>, withCollection: Boolean, currency: String): Table {
-        // Game columns: every game in the export, each in its own order.
-        val attributes: List<AttributeDef> = rows.map { it.entry.card.game }.distinct()
+        // Game columns: every game in the export, each in its own order. Games share a column of
+        // the same name ("Type"), each filling it from its own attribute.
+        val columns: List<String> = rows.map { it.entry.card.game }.distinct()
             .filter(games::isSupported)
             .flatMap { games[it].exportAttributes }
-            .distinctBy { it.exportColumn }
+            .map { it.exportColumn }
+            .distinct()
         val header = buildList {
             if (withCollection) add("Collection")
             addAll(listOf("Quantity", "Name", "Set code", "Set name", "Collector number", "Language", "Finish", "Condition"))
-            addAll(attributes.map { it.exportColumn })
+            addAll(columns)
             addAll(listOf("Price", "Currency"))
         }
         val body = rows.map { r ->
             val card = r.entry.card
             val owned = r.entry.owned
             val values = if (games.isSupported(card.game)) games[card.game].displayAttributes(card) else card.attributes
+            val defs: Map<String, AttributeDef> =
+                if (games.isSupported(card.game)) games[card.game].exportAttributes.associateBy { it.exportColumn } else emptyMap()
             val price = r.entry.priceIn(currency)?.price
             buildList<Cell> {
                 if (withCollection) add(Cell.Text(r.collection.name))
@@ -96,7 +100,7 @@ class ExportTable(private val repository: CollectionRepository, private val game
                 add(Cell.Text(owned.language.code))
                 add(Cell.Text(owned.finish.name.lowercase()))
                 add(Cell.Text(owned.condition.code))
-                addAll(attributes.map { def -> Cell.Text(values[def.key]?.display().orEmpty()) })
+                addAll(columns.map { column -> Cell.Text(defs[column]?.let { values[it.key] }?.display().orEmpty()) })
                 add(price?.let { Cell.Number(BigDecimal.valueOf(it.amountMinor, 2), money = true) } ?: Cell.Text(""))
                 add(Cell.Text(price?.currency.orEmpty()))
             }
