@@ -1,5 +1,10 @@
 package app.tcgcollectiontracker.domain.backup
 
+import app.tcgcollectiontracker.domain.model.GameId
+import app.tcgcollectiontracker.domain.limits.StoredData
+import app.tcgcollectiontracker.domain.limits.Limits
+import app.tcgcollectiontracker.domain.limits.LimitExceededException
+import app.tcgcollectiontracker.domain.limits.CopyLimits
 import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.export.CollectionJson
 import app.tcgcollectiontracker.domain.export.CollectionsJson
@@ -56,6 +61,8 @@ class BackupException(val reason: Reason, cause: Throwable? = null) : Exception(
         TOO_NEW,
         /** Our manifest, but the data is missing or broken. */
         DAMAGED,
+        /** Restoring it would take a collection or a card game past its card limit. */
+        OVER_LIMIT,
     }
 }
 
@@ -145,11 +152,20 @@ class BackupService(
         val names = mutableSetOf<String>()
         try {
             ZipInputStream(open()).use { zip ->
+                var count = 0
+                var total = 0L
                 while (true) {
                     val entry = zip.nextEntry ?: break
+                    // Zip bombs: too many entries, or too much data once unpacked.
+                    if (++count > MAX_ENTRIES) throw BackupException(BackupException.Reason.DAMAGED)
                     if (entry.isDirectory) continue
                     names += entry.name
-                    if (entry.name == MANIFEST || entry.name == DATA) files[entry.name] = zip.readLimited(MAX_JSON)
+                    total += if (entry.name == MANIFEST || entry.name == DATA) {
+                        zip.readLimited(MAX_JSON).also { files[entry.name] = it }.size.toLong()
+                    } else {
+                        zip.skipLimited(MAX_PHOTO)
+                    }
+                    if (total > MAX_TOTAL) throw BackupException(BackupException.Reason.DAMAGED)
                 }
             }
         } catch (e: BackupException) {
@@ -174,6 +190,8 @@ class BackupService(
             CollectionsJson.json.decodeFromString(BackupData.serializer(), bytes.toString(Charsets.UTF_8)).also { check(it) }
         } catch (e: BackupException) {
             throw e
+        } catch (e: LimitExceededException) {
+            throw BackupException(BackupException.Reason.OVER_LIMIT, e)
         } catch (e: Exception) {
             throw BackupException(BackupException.Reason.DAMAGED, e)
         }
@@ -184,6 +202,19 @@ class BackupService(
 
     private fun BackupData.photoNames(): Set<String> =
         collections.flatMap { c -> c.entries.flatMap { listOfNotNull(it.frontImage, it.backImage) } }.toSet()
+
+    /** Reads past the current entry, counting its bytes; throws when it is larger than [max]. */
+    private fun ZipInputStream.skipLimited(max: Int): Long {
+        val buffer = ByteArray(64 * 1024)
+        var size = 0L
+        while (true) {
+            val n = read(buffer)
+            if (n < 0) break
+            size += n
+            if (size > max) throw BackupException(BackupException.Reason.DAMAGED)
+        }
+        return size
+    }
 
     private fun ZipInputStream.readLimited(max: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream()
@@ -197,21 +228,78 @@ class BackupService(
         return out.toByteArray()
     }
 
-    /** Throws when the data would fail to restore: bad times, prices, quantities or repeated ids. */
+    /**
+     * Throws when the data would fail to restore or breaks a limit: bad times or prices, repeated
+     * or malformed ids, texts that are too long, photo names that aren't ours, quantities or
+     * totals over the limits.
+     */
     private fun check(data: BackupData) {
         val collectionIds = data.collections.map { it.id }
         val entryIds = data.collections.flatMap { c -> c.entries.map { it.id } }
         require(collectionIds.toSet().size == collectionIds.size && entryIds.toSet().size == entryIds.size) { "repeated ids" }
+        require((collectionIds + entryIds).all(StoredData::isId)) { "malformed id" }
+        val perGame = mutableMapOf<GameId, Long>()
         for (c in data.collections) {
+            require(c.name.length <= Limits.COLLECTION_NAME) { "collection name too long" }
             c.toCollection()
+            var copies = 0L
             for (e in c.entries) {
+                require(e.quantity in 1..Limits.STACK_QUANTITY) { "quantity out of range" }
+                require(e.card.game == c.game) { "card of another game" }
+                StoredData.checkCard(e.card)
+                listOfNotNull(e.frontImage, e.backImage).forEach { require(PHOTO_NAME.matches(it)) { "unexpected photo name" } }
                 e.toOwned(c.id)
                 e.prices.forEach { it.toQuote(e.card.game) }
+                copies += e.quantity
             }
+            if (copies > Limits.COLLECTION_COPIES) throw LimitExceededException(LimitExceededException.Limit.COLLECTION_COPIES, 0)
+            perGame[c.game] = (perGame[c.game] ?: 0L) + copies
+        }
+        if (perGame.values.any { it > Limits.GAME_COPIES }) throw LimitExceededException(LimitExceededException.Limit.GAME_COPIES, 0)
+    }
+
+    /**
+     * Throws [LimitExceededException] before anything changes when restoring would take a
+     * collection or a game past its limit (counting what stays on the phone when merging).
+     */
+    private suspend fun checkLimits(contents: BackupContents, mode: RestoreMode) {
+        val perCollection = mutableMapOf<String, Long>()
+        val perGame = mutableMapOf<GameId, Long>()
+        if (mode == RestoreMode.MERGE) {
+            for (c in repository.observeCollections().first()) {
+                val copies = repository.copiesInCollection(c.id).toLong()
+                perCollection[c.id] = copies
+                perGame[c.game] = (perGame[c.game] ?: 0L) + copies
+            }
+        }
+        for (c in contents.data.collections) {
+            for (e in c.entries) {
+                if (mode == RestoreMode.MERGE && repository.entry(e.id) != null) continue
+                if (mode == RestoreMode.MERGE) {
+                    val stack = repository.findStack(e.toOwned(c.id, front = null, back = null).stackKey)
+                    if (stack != null) CopyLimits.checkStack(stack.quantity, e.quantity)
+                }
+                perCollection[c.id] = (perCollection[c.id] ?: 0L) + e.quantity
+                perGame[c.game] = (perGame[c.game] ?: 0L) + e.quantity
+            }
+        }
+        perCollection.values.maxOrNull()?.takeIf { it > Limits.COLLECTION_COPIES }?.let {
+            throw LimitExceededException(LimitExceededException.Limit.COLLECTION_COPIES, 0)
+        }
+        perGame.values.maxOrNull()?.takeIf { it > Limits.GAME_COPIES }?.let {
+            throw LimitExceededException(LimitExceededException.Limit.GAME_COPIES, 0)
         }
     }
 
-    suspend fun restore(contents: BackupContents, mode: RestoreMode): RestoreResult = exclusive { restoreNow(contents, mode) }
+    /** Restores [contents]; throws [BackupException] with [BackupException.Reason.OVER_LIMIT] before changing anything when it wouldn't fit. */
+    suspend fun restore(contents: BackupContents, mode: RestoreMode): RestoreResult = exclusive {
+        try {
+            checkLimits(contents, mode)
+        } catch (e: LimitExceededException) {
+            throw BackupException(BackupException.Reason.OVER_LIMIT, e)
+        }
+        restoreNow(contents, mode)
+    }
 
     private suspend fun restoreNow(contents: BackupContents, mode: RestoreMode): RestoreResult {
         // Photos first: if the file breaks while reading them, nothing on the phone has changed yet.
@@ -299,6 +387,10 @@ class BackupService(
         const val DATA = "data.json"
         /** Far above any real collection; they guard against zip bombs. */
         const val MAX_JSON = 256 * 1024 * 1024
-        const val MAX_PHOTO = 64 * 1024 * 1024
+        const val MAX_PHOTO = 32 * 1024 * 1024
+        const val MAX_ENTRIES = 500_000
+        const val MAX_TOTAL = 8L * 1024 * 1024 * 1024
+        /** The only photo names a backup holds: photos/<stack id>-front|back.<image type>. */
+        private val PHOTO_NAME = Regex("""photos/[A-Za-z0-9_-]{1,64}-(front|back)\.(webp|jpg|jpeg|png)""")
     }
 }

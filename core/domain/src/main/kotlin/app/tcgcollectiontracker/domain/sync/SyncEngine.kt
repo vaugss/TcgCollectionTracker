@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.domain.sync
 
+import app.tcgcollectiontracker.domain.limits.StoredData
 import app.tcgcollectiontracker.domain.storage.ImageStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -149,7 +150,9 @@ class SyncEngine(
         val unusedPhotos = mutableListOf<String>()
         val changed = mutableSetOf<String>()
         store.transaction {
+            // Anything the cloud holds that this app couldn't have written is left out.
             for (remote in snapshot.collections) {
+                if (!StoredData.isValid(remote)) continue
                 val tombstone = store.tombstoneAt(remote.id)
                 val action = SyncMerge.decide(store.collectionUpdatedAt(remote.id), tombstone, remote.updatedAt, remote.deleted)
                 when (action) {
@@ -161,6 +164,7 @@ class SyncEngine(
                 changed += remote.id
             }
             for (remote in snapshot.entries) {
+                if (!StoredData.isValid(remote)) continue
                 // Entries of a collection this phone doesn't have (deleted, or not arrived) wait.
                 if (store.collectionUpdatedAt(remote.collectionId) == null) continue
                 val tombstone = store.tombstoneAt(remote.id)

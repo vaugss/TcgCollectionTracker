@@ -106,7 +106,7 @@ class SyncEngineTest {
 
     private fun entry(id: String = "e1", collection: String = "c1", qty: Int = 1, at: Long = 1, deleted: Boolean = false) =
         SyncEntry(id, collection, "p1", "EN", "NEAR_MINT", "NONFOIL", qty, addedAt = 0, updatedAt = at,
-            cardJson = "{}", cardName = "Sol Ring", deleted = deleted)
+            cardJson = CARD_JSON, cardName = "Sol Ring", deleted = deleted)
 
     @Test fun `remote collections and entries arrive, collections first`() = runTest {
         // The entry is listed before its collection could have been stored: it must still land.
@@ -224,3 +224,5 @@ class SyncEngineTest {
         assertNotNull(store.collections["c2"])
     }
 }
+
+private val CARD_JSON = kotlinx.serialization.json.Json.encodeToString(app.tcgcollectiontracker.domain.model.CardSnapshot.serializer(), testCard())
