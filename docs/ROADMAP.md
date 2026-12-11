@@ -79,6 +79,8 @@ is, and each game's own breakdowns. The architecture document with PlantUML diag
   allow-list; release builds drop verbose, debug and info logs, the lookup log is debug-only.
 - A test fails the build if raw or string-built SQL appears; lint security checks are errors;
   CodeQL and Dependabot configured; `SECURITY.md`.
+- CodeQL runs on demand only: its Kotlin extractor doesn't support Kotlin 2.5 yet. Put the push,
+  pull request and weekly triggers back once a CodeQL release does.
 
 - Scanned set codes and numbers must look printed before a lookup; App Check in the app (Play
   Integrity in release builds, a debug token in debug builds); rules tests for the Firestore

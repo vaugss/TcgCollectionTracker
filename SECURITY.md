@@ -21,5 +21,8 @@ you used. You'll get an answer within a week.
 
 ## How the app protects it
 
+CodeQL runs on demand only until it supports Kotlin 2.5, which the app uses; it goes back to
+every pull request then.
+
 The measures and the limits they enforce are listed in phase 5 of the
 [roadmap](docs/ROADMAP.md#5-secure-coding--in-progress).

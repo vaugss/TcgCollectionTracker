@@ -1,12 +1,12 @@
-# Static security analysis of the Kotlin code on every pull request, and weekly.
+# Static security analysis of the Kotlin code.
+#
+# On demand only for now: CodeQL's Kotlin extractor supports Kotlin below 2.4.30 and the app uses
+# 2.5.0, so the analysis fails. Once a CodeQL release supports Kotlin 2.5, restore the triggers:
+#   push: { branches: [master] }, pull_request:, schedule: [{ cron: "17 4 * * 1" }]
 name: CodeQL
 
 on:
-  push:
-    branches: [master]
-  pull_request:
-  schedule:
-    - cron: "17 4 * * 1"
+  workflow_dispatch:
 
 jobs:
   analyze:
