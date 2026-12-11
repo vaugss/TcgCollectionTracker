@@ -1,6 +1,8 @@
 package app.tcgcollectiontracker.feature
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import app.tcgcollectiontracker.R
 import app.tcgcollectiontracker.domain.model.Finish
 import app.tcgcollectiontracker.domain.model.GameId
@@ -58,3 +60,72 @@ fun finishLabel(finish: Finish, game: GameId? = null): Int = when (finish) {
     Finish.COLD_FOIL -> R.string.finish_cold_foil
     Finish.GOLD_FOIL -> R.string.finish_gold_foil
 }
+
+/** The game's name for its color and cost sorts, when it isn't a card field's own label. */
+@StringRes
+fun sortLabelRes(labelKey: String): Int? = when (labelKey) {
+    "sort_color" -> R.string.sort_color
+    "sort_energy_type" -> R.string.sort_energy_type
+    "sort_ink" -> R.string.sort_ink
+    "sort_pitch" -> R.string.sort_pitch
+    "sort_mana_value" -> R.string.sort_mana_value
+    else -> null
+}
+
+/** Title of a dashboard breakdown. */
+@StringRes
+fun breakdownLabelRes(labelKey: String): Int? = when (labelKey) {
+    "breakdown_colors" -> R.string.breakdown_colors
+    "breakdown_card_types" -> R.string.breakdown_card_types
+    "breakdown_energy_types" -> R.string.breakdown_energy_types
+    "breakdown_card_category" -> R.string.breakdown_card_category
+    "breakdown_inks" -> R.string.breakdown_inks
+    "breakdown_pitch" -> R.string.breakdown_pitch
+    "breakdown_class" -> R.string.breakdown_class
+    "breakdown_sets" -> R.string.breakdown_sets
+    else -> null
+}
+
+/** Groups the app has a translated name for (colors, rarities, card types). */
+@StringRes
+private fun groupLabelRes(key: String): Int? = when (key) {
+    "white" -> R.string.group_white
+    "blue" -> R.string.group_blue
+    "black" -> R.string.group_black
+    "red" -> R.string.group_red
+    "green" -> R.string.group_green
+    "yellow" -> R.string.group_yellow
+    "multicolor" -> R.string.group_multicolor
+    "colorless" -> R.string.group_colorless
+    "land" -> R.string.group_land
+    "other" -> R.string.group_other
+    "none" -> R.string.group_none
+    "generic" -> R.string.group_generic
+    "common" -> R.string.group_common
+    "uncommon" -> R.string.group_uncommon
+    "rare" -> R.string.group_rare
+    "mythic" -> R.string.group_mythic
+    "creature" -> R.string.group_creature
+    "planeswalker" -> R.string.group_planeswalker
+    "battle" -> R.string.group_battle
+    "instant" -> R.string.group_instant
+    "sorcery" -> R.string.group_sorcery
+    "artifact" -> R.string.group_artifact
+    "enchantment" -> R.string.group_enchantment
+    "trainer" -> R.string.group_trainer
+    "energy" -> R.string.group_energy
+    "character" -> R.string.group_character
+    "action" -> R.string.group_action
+    "item" -> R.string.group_item
+    "location" -> R.string.group_location
+    else -> null
+}
+
+/**
+ * A dashboard group's name: translated when the app knows it, else as the card data writes it
+ * ("Fire", "Super rare", "Pokémon"), each word capitalized. Set names are kept as they are.
+ */
+@Composable
+fun groupLabel(key: String, keepCase: Boolean = false): String =
+    groupLabelRes(key)?.let { stringResource(it) }
+        ?: if (keepCase) key else key.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase() } }

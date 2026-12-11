@@ -222,6 +222,10 @@ object AppModule {
     @Provides @Singleton
     fun pricePreferences(@ApplicationContext context: Context): PricePreferences = DataStorePricePreferences(context)
 
+    @Provides @Singleton
+    fun sortPreferences(@ApplicationContext context: Context): app.tcgcollectiontracker.domain.collection.SortPreferences =
+        app.tcgcollectiontracker.data.DataStoreSortPreferences(context)
+
     /**
      * Firebase when the build has its config (BuildConfig.FIREBASE, set from app/google-services.json);
      * otherwise test accounts kept in memory, so the screens still work.
