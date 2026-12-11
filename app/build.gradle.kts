@@ -35,6 +35,17 @@ android {
         noCompress += "tflite"
     }
 
+    lint {
+        // Security findings fail the build instead of being warnings.
+        error += setOf(
+            "TrustAllX509TrustManager", "BadHostnameVerifier", "SetJavaScriptEnabled",
+            "UnsafeDynamicallyLoadedCode", "HardcodedDebugMode", "ExportedService",
+            "ExportedContentProvider", "ExportedReceiver", "WorldReadableFiles",
+            "WorldWriteableFiles", "InsecureBaseConfiguration", "AllowBackup",
+            "PackagedPrivateKey", "UnsafeProtectedBroadcastReceiver", "UseCheckPermission",
+        )
+    }
+
     buildTypes {
         debug {
             buildConfigField("boolean", "ACCOUNTS", "true")
