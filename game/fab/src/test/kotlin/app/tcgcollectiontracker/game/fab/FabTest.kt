@@ -131,4 +131,13 @@ class FabTest {
         assertEquals("095", h.parseInfoLine("MST O95")!!.collectorNumber)
         assertNull(h.parseInfoLine("© LSS 2024"))
     }
+
+    @Test fun `sorts and charts by pitch, class and cost`() = runTest {
+        val src = source(tempDir()).first
+        val snatch = src.search("snatch").cards
+        assertEquals(setOf("red", "yellow", "blue"), snatch.mapNotNull { FabTraits.colorGroup(it) }.toSet())
+        assertEquals(setOf("generic"), snatch.mapNotNull { FabTraits.heroClass(it) }.toSet())
+        assertEquals(0.0, FabTraits.cost(snatch.first()))
+        assert(FabTraits.rarityRank("Fabled") > FabTraits.rarityRank("Majestic"))
+    }
 }

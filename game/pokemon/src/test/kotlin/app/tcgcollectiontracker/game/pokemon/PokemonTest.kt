@@ -134,4 +134,13 @@ class PokemonTest {
         assertEquals("TG05", h.parseInfoLine("TG05/TG30")!!.collectorNumber)
         assertNull(h.parseInfoLine("weakness resistance retreat"))
     }
+
+    @Test fun `sorts and charts by energy type, HP and category`() = runTest {
+        val (src, _) = source(rest = mapOf("en/cards/sv03.5-025" to fixture("pikachu_151.json")))
+        val card = src.byId("sv03.5-025")!!
+        assertEquals("lightning", PokemonTraits.colorGroup(card))
+        assertEquals(60.0, PokemonTraits.cost(card))
+        assertEquals("pokémon", PokemonTraits.category(card))
+        assert(PokemonTraits.rarityRank("Special illustration rare") > PokemonTraits.rarityRank("Double rare"))
+    }
 }
