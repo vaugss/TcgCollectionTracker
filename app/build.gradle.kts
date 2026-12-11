@@ -35,6 +35,17 @@ android {
         noCompress += "tflite"
     }
 
+    lint {
+        // Security findings fail the build instead of being warnings.
+        error += setOf(
+            "TrustAllX509TrustManager", "BadHostnameVerifier", "SetJavaScriptEnabled",
+            "UnsafeDynamicallyLoadedCode", "HardcodedDebugMode", "ExportedService",
+            "ExportedContentProvider", "ExportedReceiver", "WorldReadableFiles",
+            "WorldWriteableFiles", "InsecureBaseConfiguration", "AllowBackup",
+            "PackagedPrivateKey", "UnsafeProtectedBroadcastReceiver", "UseCheckPermission",
+        )
+    }
+
     buildTypes {
         debug {
             buildConfigField("boolean", "ACCOUNTS", "true")
@@ -64,6 +75,10 @@ dependencies {
     implementation(project(":game:pokemon"))
     implementation(project(":game:fab"))
     implementation(project(":backend:firebase"))
+    // App Check: Play Integrity proves requests come from this app; debug builds use a debug token.
+    implementation(platform(libs.firebase.bom))
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

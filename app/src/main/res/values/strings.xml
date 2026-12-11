@@ -364,4 +364,14 @@
         <item quantity="one">Your top card holds %2$s of the value</item>
         <item quantity="other">Your top %1$d cards hold %2$s of the value</item>
     </plurals>
+    <string name="limit_title">Limit reached</string>
+    <string name="limit_collection">A collection holds up to %1$s cards. %2$s more fit in this one.</string>
+    <string name="limit_collection_full">A collection holds up to %1$s cards, and this one is full.</string>
+    <string name="limit_game">You can keep up to %1$s cards of one game across its collections. %2$s more fit.</string>
+    <string name="limit_game_full">You can keep up to %1$s cards of one game across its collections, and that is reached.</string>
+    <string name="limit_stack">One entry holds up to %1$s copies. %2$s more fit in this one.</string>
+    <string name="text_limit">Up to %d characters</string>
+    <string name="error_too_long">Too long</string>
+    <string name="error_password_long">At most %d characters</string>
+    <string name="restore_over_limit">This backup would take a collection past %1$s cards or a game past %2$s, so nothing was restored</string>
 </resources>

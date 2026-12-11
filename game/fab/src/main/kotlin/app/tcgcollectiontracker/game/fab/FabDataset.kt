@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.game.fab
 
+import app.tcgcollectiontracker.domain.limits.TextInput
+import app.tcgcollectiontracker.domain.limits.Limits
 import app.tcgcollectiontracker.domain.card.CardDataSource
 import app.tcgcollectiontracker.domain.card.CardPage
 import app.tcgcollectiontracker.domain.card.CardSourceException
@@ -258,6 +260,7 @@ class FabCardDataSource(
 
     /** Every word of [query] in the name, punctuation and accents aside; newest first. */
     override suspend fun search(query: String, page: Int): CardPage {
+        val query = TextInput.clean(query, Limits.SEARCH)
         val words = normalized(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return CardPage(emptyList(), 0, false)
         val idx = index()

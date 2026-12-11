@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.editcard
 
+import app.tcgcollectiontracker.feature.LimitDialog
+import app.tcgcollectiontracker.feature.CardSearchField
 import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.lookupErrorText
 import androidx.compose.foundation.layout.*
@@ -35,6 +37,8 @@ import coil3.compose.AsyncImage
 fun EditCardScreen(onDone: () -> Unit, vm: EditCardViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
+    val limit by vm.limit.collectAsStateWithLifecycle()
+    LimitDialog(limit) { vm.limit.value = null }
     val searchResults by vm.searchResults.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -76,14 +80,7 @@ fun EditCardScreen(onDone: () -> Unit, vm: EditCardViewModel = hiltViewModel()) 
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     CopyOptionsEditor(options, card.finishes, card.game, vm::setOptions)
                     SectionLabel(R.string.wrong_card)
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { vm.query.value = it },
-                        placeholder = { Text(stringResource(R.string.search_hint)) },
-                        leadingIcon = { Icon(Icons.Default.Search, null) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    CardSearchField(query, { vm.query.value = it })
                 }
             }
             when (val r = searchResults) {

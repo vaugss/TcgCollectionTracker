@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.scan
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.tcgcollectiontracker.domain.limits.LimitExceededException
 import app.tcgcollectiontracker.logLookupFailure
 import android.graphics.Bitmap
 import android.util.Log
@@ -162,6 +164,9 @@ class ScanViewModel @Inject constructor(
      * Adds the confirmed single card with its scans, then goes back to the camera for the next
      * card.
      */
+    /** Cards that didn't fit, to explain in a dialog; null when there is nothing to say. */
+    val limit = MutableStateFlow<LimitExceededException?>(null)
+
     fun addSingle(options: CopyOptions, onAdded: (Card) -> Unit) {
         val r = _state.value.stage as? Stage.SingleResult ?: return
         val card = r.selected ?: return
@@ -183,12 +188,12 @@ class ScanViewModel @Inject constructor(
                         backImagePath = back,
                     )
                 )
-            }.onFailure { Log.w(TAG, "add failed", it) }.isSuccess
+            }.onFailure { Log.w(TAG, "add failed", it); if (it is LimitExceededException) limit.value = it }.isSuccess
             if (ok) {
                 runCatching { mergeDuplicates(collectionId) }
                 onAdded(card)
                 retake()
-            } else updateSingle { it.copy(saving = false, error = true) }
+            } else updateSingle { it.copy(saving = false, error = limit.value == null) }
         }
     }
 
@@ -281,9 +286,9 @@ class ScanViewModel @Inject constructor(
                     _state.update { it.copy(session = it.session.remove(row.id)) }
                 }
                 mergeDuplicates(collectionId)
-            }.onFailure { Log.w(TAG, "adding the session failed", it) }.isSuccess
+            }.onFailure { Log.w(TAG, "adding the session failed", it); if (it is LimitExceededException) limit.value = it }.isSuccess
             if (ok) onDone(added)
-            else _state.update { it.copy(stage = Stage.Review(saving = false, error = true)) }
+            else _state.update { it.copy(stage = Stage.Review(saving = false, error = limit.value == null)) }
         }
     }
 

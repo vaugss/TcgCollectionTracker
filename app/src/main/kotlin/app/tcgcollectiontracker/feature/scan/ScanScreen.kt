@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.scan
 
+import app.tcgcollectiontracker.feature.LimitDialog
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -77,6 +78,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ScanScreen(onBack: () -> Unit, vm: ScanViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val limit by vm.limit.collectAsStateWithLifecycle()
+    LimitDialog(limit) { vm.limit.value = null }
     val context = LocalContext.current
     val resources = LocalResources.current
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()

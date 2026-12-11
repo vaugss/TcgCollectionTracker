@@ -362,4 +362,14 @@
         <item quantity="one">Votre meilleure carte fait %2$s de la valeur</item>
         <item quantity="other">Vos %1$d meilleures cartes font %2$s de la valeur</item>
     </plurals>
+    <string name="limit_title">Limite atteinte</string>
+    <string name="limit_collection">Une collection contient au plus %1$s cartes. Celle-ci peut encore en recevoir %2$s.</string>
+    <string name="limit_collection_full">Une collection contient au plus %1$s cartes, et celle-ci est pleine.</string>
+    <string name="limit_game">Vous pouvez garder au plus %1$s cartes d’un même jeu, toutes collections confondues. Il en reste %2$s.</string>
+    <string name="limit_game_full">Vous pouvez garder au plus %1$s cartes d’un même jeu, toutes collections confondues, et c’est atteint.</string>
+    <string name="limit_stack">Une ligne contient au plus %1$s exemplaires. Il en reste %2$s.</string>
+    <string name="text_limit">%d caractères au maximum</string>
+    <string name="error_too_long">Trop long</string>
+    <string name="error_password_long">%d caractères au maximum</string>
+    <string name="restore_over_limit">Cette sauvegarde ferait dépasser %1$s cartes à une collection ou %2$s à un jeu, donc rien n’a été restauré</string>
 </resources>

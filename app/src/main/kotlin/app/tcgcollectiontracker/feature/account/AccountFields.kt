@@ -1,5 +1,8 @@
 package app.tcgcollectiontracker.feature.account
 
+import app.tcgcollectiontracker.feature.limitSupportingText
+import app.tcgcollectiontracker.feature.limited
+import app.tcgcollectiontracker.domain.limits.Limits
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +61,8 @@ import java.time.format.FormatStyle
 @Composable
 fun fieldProblemText(problem: FieldProblem): String = when (problem) {
     FieldProblem.REQUIRED -> stringResource(R.string.error_required)
+    FieldProblem.TOO_LONG -> stringResource(R.string.error_too_long)
+    FieldProblem.PASSWORD_TOO_LONG -> stringResource(R.string.error_password_long, AccountValidation.MAX_PASSWORD)
     FieldProblem.INVALID_EMAIL -> stringResource(R.string.error_email)
     FieldProblem.PASSWORD_TOO_SHORT -> pluralStringResource(R.plurals.error_password_short, AccountValidation.MIN_PASSWORD, AccountValidation.MIN_PASSWORD)
     FieldProblem.PASSWORD_NEEDS_LETTER_AND_DIGIT -> stringResource(R.string.error_password_mix)
@@ -101,10 +106,11 @@ fun AccountTextField(
     imeAction: ImeAction = ImeAction.Next,
     hint: String? = null,
     enabled: Boolean = true,
+    maxLength: Int = Limits.PERSON_NAME,
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(limited(it, maxLength)) },
         label = { Text(label) },
         isError = problem != null,
         supportingText = (problem?.let { fieldProblemText(it) } ?: hint)?.let { text -> { Text(text) } },
@@ -128,10 +134,12 @@ fun PasswordField(
     var visible by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        // Not cleaned (a password is taken as typed), only stopped at the longest allowed.
+        onValueChange = { onValueChange(it.take(AccountValidation.MAX_PASSWORD)) },
         label = { Text(label) },
         isError = problem != null,
-        supportingText = (problem?.let { fieldProblemText(it) } ?: hint)?.let { text -> { Text(text) } },
+        supportingText = (problem?.let { fieldProblemText(it) } ?: hint)?.let { text -> { Text(text) } }
+            ?: limitSupportingText(value, AccountValidation.MAX_PASSWORD),
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),

@@ -1,5 +1,8 @@
 package app.tcgcollectiontracker.game.mtg
 
+import app.tcgcollectiontracker.domain.limits.StoredData
+import app.tcgcollectiontracker.domain.limits.TextInput
+import app.tcgcollectiontracker.domain.limits.Limits
 import app.tcgcollectiontracker.domain.card.CardDataSource
 import app.tcgcollectiontracker.domain.card.CardPage
 import app.tcgcollectiontracker.domain.model.Card
@@ -10,6 +13,7 @@ class ScryfallCardDataSource(private val client: ScryfallClient) : CardDataSourc
     override val game = GameId.MTG
 
     override suspend fun search(query: String, page: Int): CardPage {
+        val query = TextInput.clean(query, Limits.SEARCH)
         if (query.isBlank()) return CardPage(emptyList(), 0, false)
         val list = client.search(query.trim(), page) ?: return CardPage(emptyList(), 0, false)
         val cards = list.data.filter { it.isPaper }.map(ScryfallMapper::toCard)
@@ -23,8 +27,9 @@ class ScryfallCardDataSource(private val client: ScryfallClient) : CardDataSourc
     override suspend fun byId(printingId: String): Card? = client.card(printingId)?.takeIf { it.isPaper }?.let(ScryfallMapper::toCard)
 
     override suspend fun fuzzyNamed(name: String): Card? {
+        val name = TextInput.clean(name, Limits.SEARCH)
         if (name.isBlank()) return null
-        val named = client.named(name.trim())
+        val named = client.named(name)
         return when {
             named == null -> search(name).cards.firstOrNull()
             named.isPaper -> ScryfallMapper.toCard(named)
@@ -34,7 +39,7 @@ class ScryfallCardDataSource(private val client: ScryfallClient) : CardDataSourc
     }
 
     override suspend fun printingsOf(name: String): List<Card> {
-        val escaped = name.replace("\"", "")
+        val escaped = TextInput.clean(name, StoredData.CARD_NAME).replace("\"", "")
         return search("!\"$escaped\"").cards
     }
 }

@@ -86,7 +86,7 @@ class CardRecognizer(
         if (read.letters < MIN_LETTERS) return RecognitionResult(null, null, emptyList(), needsReview = true, looksEmpty = true)
 
         val found = LinkedHashMap<String, Card>()
-        val info = read.info
+        val info = read.info?.let(::plausible)
         if (info?.setCode != null && info.collectorNumber != null) {
             val lang = info.langCode?.let(Lang::fromCode)?.takeIf { it != Lang.OTHER }
             val exact = runCatching { source.byPrinting(info.setCode, info.collectorNumber, lang) }.getOrNull()
@@ -180,6 +180,19 @@ class CardRecognizer(
     private fun number(s: String) = s.trimStart('0').lowercase()
 
     companion object {
+        /** What a printed set code, collector number or language code can look like in any game. */
+        private val PRINTED_CODE = Regex("""[A-Za-z0-9★]{1,8}""")
+
+        /**
+         * Read text is untrusted: keeps only set codes, numbers and language codes shaped like
+         * printed ones before they go into a lookup (each game's parser should already ensure it).
+         */
+        internal fun plausible(info: InfoLine) = InfoLine(
+            setCode = info.setCode?.takeIf(PRINTED_CODE::matches),
+            collectorNumber = info.collectorNumber?.takeIf(PRINTED_CODE::matches),
+            langCode = info.langCode?.takeIf(PRINTED_CODE::matches),
+        )
+
         private const val MIN_LETTERS = 4
         /** How far down a card turned sideways its split halves' names reach (fraction of height). */
         private const val SIDE_NAME_BAND = 0.16f

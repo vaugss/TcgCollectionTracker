@@ -31,6 +31,22 @@ class LorcanaTest {
         return LorcastCardDataSource(http) to seen
     }
 
+    @Test fun `values from a scan or a backup stay one path segment`() = runTest {
+        val (src, seen) = source { _, _ -> HttpStatusCode.NotFound to "{}" }
+        src.byId("../../admin?x=1")
+        src.byPrinting("1/../2", "7#a")
+        assertEquals(listOf("/v0/cards/..%2F..%2Fadmin%3Fx%3D1?", "/v0/cards/1%2F..%2F2/7%23a?"), seen)
+        assertNull(src.byId(".."))
+        assertEquals(2, seen.size, "nothing sent for an unusable id")
+    }
+
+    @Test fun `search text is cut at 100 characters`() = runTest {
+        val (src, seen) = source { _, _ -> HttpStatusCode.OK to """{"results":[]}""" }
+        src.search("elsa".repeat(40) + "\u0000")
+        val q = java.net.URLDecoder.decode(seen.single().substringAfter("q=").substringBefore("&"), "UTF-8")
+        assertEquals(100, q.length)
+    }
+
     @Test fun `maps a Lorcast card with its name and version, stats and symbols`() = runTest {
         val (src, seen) = source { _, _ -> HttpStatusCode.OK to fixture("elsa.json") }
         val card = src.byPrinting("1", "0207")!!

@@ -69,9 +69,9 @@ class ResponseCache(
         }
     }
 
-    private fun file(key: String): File? = dir?.let { File(it, sha1(key) + ".json") }
+    private fun file(key: String): File? = dir?.let { File(it, digest(key) + ".json") }
 
-    private fun sha1(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+    private fun digest(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
     companion object {
         const val DAY_MILLIS = 24L * 60 * 60 * 1000

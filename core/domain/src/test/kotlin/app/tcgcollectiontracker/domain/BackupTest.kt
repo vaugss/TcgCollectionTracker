@@ -181,4 +181,49 @@ class BackupTest {
         assertNull(fake.entry("extra"))
         assertEquals(old.repo.entries(binder.id).map { it.owned.id }.sorted(), fake.entries(binder.id).map { it.owned.id }.sorted())
     }
+
+    private fun parts(bytes: ByteArray): Map<String, String> {
+        val out = mutableMapOf<String, String>()
+        ZipInputStream(ByteArrayInputStream(bytes)).use { z -> while (true) { val e = z.nextEntry ?: break; out[e.name] = z.readBytes().toString(Charsets.ISO_8859_1) } }
+        return out
+    }
+
+    @Test fun `photo names that aren't ours, and texts over the limits, make a backup damaged`() = runTest {
+        val p = parts(filledPhone().backupBytes())
+        val manifest = p.getValue("manifest.json")
+        val data = p.getValue("data.json")
+        val photo = p.keys.first { it.startsWith("photos/") }
+        fun with(d: String, name: String = photo) = zip("manifest.json" to manifest, "data.json" to d, name to "x")
+        assertEquals(Reason.DAMAGED, reasonFor(with(data.replace(photo, "../../evil.webp"), "../../evil.webp")))
+        assertEquals(Reason.DAMAGED, reasonFor(with(data.replace(photo, photo.replace(".webp", ".exe")), photo.replace(".webp", ".exe"))))
+        assertEquals(Reason.DAMAGED, reasonFor(with(data.replace("\"Binder\"", "\"" + "B".repeat(61) + "\""))))
+        assertEquals(Reason.DAMAGED, reasonFor(with(data.replace("\"quantity\": 3", "\"quantity\": 10000"))))
+    }
+
+    @Test fun `a backup over the card limits is refused before anything changes`() = runTest {
+        val p = parts(filledPhone().backupBytes())
+        val photo = p.keys.first { it.startsWith("photos/") }
+        val big = p.getValue("data.json").replace("\"quantity\": 3", "\"quantity\": 9999").replace("\"quantity\": 1,", "\"quantity\": 9999,")
+        assertEquals(Reason.OVER_LIMIT, reasonFor(zip("manifest.json" to p.getValue("manifest.json"), "data.json" to big, photo to "x")))
+
+        // Fits on its own, but not merged into a phone whose Binder is nearly full.
+        val bytes = filledPhone().backupBytes()
+        val phone = Phone()
+        val contents = phone.backup.read { ByteArrayInputStream(bytes) }
+        val binder = contents.data.collections.first { it.name == "Binder" }
+        phone.repo.restoreCollection(CardCollection(binder.id, "Binder", GameId.MTG, Instant.EPOCH))
+        phone.add(binder.id, card = testCard("big"), qty = 9_999)
+        val e = assertFailsWith<BackupException> { phone.backup.restore(contents, RestoreMode.MERGE) }
+        assertEquals(Reason.OVER_LIMIT, e.reason)
+        assertEquals(9_999, phone.repo.copiesInCollection(binder.id), "nothing was added")
+        assertTrue(phone.images.files.size == 0, "no photo was copied")
+        // Replacing instead fits.
+        phone.backup.restore(contents, RestoreMode.REPLACE)
+    }
+
+    @Test fun `too many zip entries are refused`() = runTest {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z -> repeat(BackupService.MAX_ENTRIES + 1) { z.putNextEntry(ZipEntry("f$it")); z.closeEntry() } }
+        assertEquals(Reason.DAMAGED, reasonFor(out.toByteArray()))
+    }
 }

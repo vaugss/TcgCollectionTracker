@@ -25,8 +25,8 @@ class CsvExporter(
         val rows = collections.flatMap { table.rows(it, currency) }
         val t = table.table(rows, withCollection = collections.size > 1, currency)
         val text = StringBuilder("﻿")
-        text.appendRow(t.header)
-        t.rows.forEach { row -> text.appendRow(row.map { it.text }) }
+        text.appendRow(t.header.map(::safeText))
+        t.rows.forEach { row -> text.appendRow(row.map { if (it is Cell.Text) safeText(it.text) else it.text }) }
         out.write(text.toString().toByteArray(Charsets.UTF_8))
         out.flush()
     }
@@ -34,6 +34,16 @@ class CsvExporter(
     companion object {
         /** Money as a plain decimal with a point ("12.34"), which spreadsheets read as a number. */
         fun decimal(m: Money): String = BigDecimal.valueOf(m.amountMinor, 2).toPlainString()
+
+        /**
+         * Text that a spreadsheet would run as a formula (starting with =, +, -, @, a tab or a
+         * carriage return) gets a leading apostrophe, so a card or collection name can't become
+         * a formula when the file is opened (CSV formula injection). Numbers are left alone.
+         */
+        fun safeText(value: String): String =
+            if (value.isNotEmpty() && value[0] in FORMULA_START) "'$value" else value
+
+        private val FORMULA_START = charArrayOf('=', '+', '-', '@', '\t', '\r')
 
         /** One CSV field: quoted when it holds a comma, quote or line break, with quotes doubled. */
         fun field(value: String): String =

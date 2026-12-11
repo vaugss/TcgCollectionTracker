@@ -1,15 +1,15 @@
 # Roadmap
 
 The plan in phases, what each one delivered, and the decisions taken on the way. Phases 1–4 are
-built; 5 and 6 are next. Diagrams of how the app is built are in [ARCHITECTURE.md](ARCHITECTURE.md).
+built; 5 is under way and 6 comes last. Diagrams of how the app is built are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | # | Phase | Status |
 | --- | --- | --- |
 | 1 | Foundation | Done (PR #1, #2) |
 | 2 | Scanning | Done (PR #3, #5) |
 | 3 | Accounts and data | Done (PR #4, #6, #7) |
-| 4 | More card games, sorting and dashboards | Games done (PR #8); sorting, dashboards and the architecture document done on `feat/sorting-and-dashboards`, waiting to merge |
-| 5 | Secure coding | Next |
+| 4 | More card games, sorting and dashboards | Done (PR #8, #9) |
+| 5 | Secure coding | In progress on `feat/secure-coding` |
 | 6 | Play Store publication | Last |
 
 ## 1. Foundation — done
@@ -29,12 +29,12 @@ on-device image model), a confirm popup that asks only on close calls.
 Google and email sign-in with a profile, cloud sync through Firestore, CSV / Excel / JSON export
 of one or all collections, backup to a zip and restore (replace or merge), euro or dollar prices.
 
-## 4. More card games, sorting and dashboards — games done; the rest waiting to merge
+## 4. More card games, sorting and dashboards — done
 
 Pokémon TCG, Disney Lorcana and Flesh and Blood next to Magic: collections, search, scanning,
 prices where the source has them, export columns per game (merged, PR #8).
 
-Then, on `feat/sorting-and-dashboards`: sort a collection by date added, name, set and number, price, rarity, the game's colour and its
+Then (PR #9): sort a collection by date added, name, set and number, price, rarity, the game's colour and its
 cost, either way, remembered per collection. Dashboards per collection and per game: copies,
 unique cards, value, cards per rarity, the five most expensive cards, how concentrated the value
 is, and each game's own breakdowns. The architecture document with PlantUML diagrams.
@@ -61,7 +61,42 @@ is, and each game's own breakdowns. The architecture document with PlantUML diag
 - **Documentation**: diagrams are PlantUML sources rendered to SVG with a local jar
   (`tools/render-diagrams.ps1`).
 
-## 5. Secure coding — next
+## 5. Secure coding — in progress
+
+**Done on `feat/secure-coding`:**
+- The limits below, in the fields (they stop at the limit and say so), in the use cases (adding,
+  scanning, editing) and in backup restore; going over shows how many cards still fit. Typed text
+  is trimmed, NFC-normalised and stripped of control, invisible and bidi characters.
+- A stored card name may be up to 200 characters, because real card names exist that are longer
+  than 100 (the longest Magic card name has 141); typed and searched names stop at 100.
+- Values put in a URL path are encoded as one path segment; a Magic search can't step out of the
+  paper-only filter; CSV cells can't start a formula.
+- Backups: entry count and unpacked size capped, photo names must be the app's own, every field
+  checked; totals checked before anything changes. Sync skips records the app couldn't have
+  written.
+- Firestore rules with field validation in `backend/firebase/firestore.rules`.
+- HTTPS only (network security config), timeouts and a 64 MB answer cap, an image host
+  allow-list; release builds drop verbose, debug and info logs, the lookup log is debug-only.
+- A test fails the build if raw or string-built SQL appears; lint security checks are errors;
+  CodeQL and Dependabot configured; `SECURITY.md`.
+- CodeQL runs on demand only: its Kotlin extractor doesn't support Kotlin 2.5 yet. Put the push,
+  pull request and weekly triggers back once a CodeQL release does.
+
+- Scanned set codes and numbers must look printed before a lookup; App Check in the app (Play
+  Integrity in release builds, a debug token in debug builds); rules tests for the Firestore
+  emulator in `backend/firebase/rules-test`.
+
+**Proposed: no database encryption.** The database holds collections and card data, no
+passwords, payment data or tokens; it sits in the app's private storage, which other apps can't read
+and which Android encrypts on nearly every phone (required for phones launched with Android 10 or
+later; the app supports 8 and up), and it is left out of Android's cloud backup. Encrypting it again (SQLCipher) would add a key to manage and slow the app
+down for little gain. To be revisited if the app ever stores something sensitive.
+
+**Left for later in this phase:** the console steps in
+[firebase-setup.md](firebase-setup.md#7-protect-the-project-before-publishing) (App Check
+enforcement, email enumeration protection, password policy, API key restrictions), running the
+rules tests (they download the Firestore emulator), and a MobSF scan of the release APK.
+
 
 Goal: make the app harder to attack or misuse, following the OWASP Mobile Application Security
 Verification Standard (MASVS) as the checklist. Each item ends with tests where it can.

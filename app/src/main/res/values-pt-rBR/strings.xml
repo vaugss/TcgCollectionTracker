@@ -362,4 +362,14 @@
         <item quantity="one">Sua carta principal vale %2$s do total</item>
         <item quantity="other">Suas %1$d cartas principais valem %2$s do total</item>
     </plurals>
+    <string name="limit_title">Limite atingido</string>
+    <string name="limit_collection">Uma coleção comporta até %1$s cartas. Cabem mais %2$s nesta.</string>
+    <string name="limit_collection_full">Uma coleção comporta até %1$s cartas, e esta está cheia.</string>
+    <string name="limit_game">Você pode ter até %1$s cartas de um jogo somando as coleções. Cabem mais %2$s.</string>
+    <string name="limit_game_full">Você pode ter até %1$s cartas de um jogo somando as coleções, e isso já foi atingido.</string>
+    <string name="limit_stack">Uma entrada comporta até %1$s cópias. Cabem mais %2$s.</string>
+    <string name="text_limit">Até %d caracteres</string>
+    <string name="error_too_long">Muito longo</string>
+    <string name="error_password_long">No máximo %d caracteres</string>
+    <string name="restore_over_limit">Este backup deixaria uma coleção com mais de %1$s cartas ou um jogo com mais de %2$s, então nada foi restaurado</string>
 </resources>

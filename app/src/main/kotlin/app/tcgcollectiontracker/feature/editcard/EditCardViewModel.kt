@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.editcard
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.tcgcollectiontracker.domain.limits.LimitExceededException
 import app.tcgcollectiontracker.logLookupFailure
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -106,6 +108,9 @@ class EditCardViewModel @Inject constructor(
         }
     }
 
+    /** Cards that didn't fit, to explain in a dialog; null when there is nothing to say. */
+    val limit = MutableStateFlow<LimitExceededException?>(null)
+
     fun save(onDone: () -> Unit) {
         val s = _state.value
         val card = s.card ?: return
@@ -120,8 +125,8 @@ class EditCardViewModel @Inject constructor(
                         newPrinting = card.takeIf { it.printingId != s.originalPrintingId },
                     )
                 )
-            }.isSuccess
-            _state.update { it.copy(saving = false, error = !ok) }
+            }.onFailure { if (it is LimitExceededException) limit.value = it }.isSuccess
+            _state.update { it.copy(saving = false, error = !ok && limit.value == null) }
             if (ok) onDone()
         }
     }

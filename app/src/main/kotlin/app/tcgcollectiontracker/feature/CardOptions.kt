@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature
 
+import app.tcgcollectiontracker.domain.limits.Limits
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,11 +52,11 @@ fun CopyOptionsEditor(
 
 /** − n + control. [onChange] receives the new value; values below [min] are not offered. */
 @Composable
-fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit, min: Int = 1) {
+fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit, min: Int = 1, max: Int = Limits.STACK_QUANTITY) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { if (quantity > min) onChange(quantity - 1) }, enabled = quantity > min) { Text("−") }
         Text("$quantity", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
-        OutlinedButton(onClick = { onChange(quantity + 1) }) { Text("+") }
+        OutlinedButton(onClick = { if (quantity < max) onChange(quantity + 1) }, enabled = quantity < max) { Text("+") }
     }
 }
 

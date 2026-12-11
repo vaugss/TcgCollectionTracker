@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.di
 
+import app.tcgcollectiontracker.NetworkSafety.safeTimeouts
+import app.tcgcollectiontracker.NetworkSafety
 import app.tcgcollectiontracker.domain.usecase.MergeDuplicateCopies
 import app.tcgcollectiontracker.backend.firebase.FirestoreSyncBackend
 import app.tcgcollectiontracker.data.RoomSyncStore
@@ -85,7 +87,12 @@ object AppModule {
     private val USER_AGENT = "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)"
 
     @Provides @Singleton
-    fun httpClient(): HttpClient = HttpClient(OkHttp)
+    fun httpClient(): HttpClient = HttpClient(OkHttp) {
+        engine {
+            config { safeTimeouts() }
+            addInterceptor(NetworkSafety.responseSize)
+        }
+    }
 
     @Provides @Singleton
     fun scryfall(@ApplicationContext context: Context, http: HttpClient): ScryfallClient = ScryfallClient(

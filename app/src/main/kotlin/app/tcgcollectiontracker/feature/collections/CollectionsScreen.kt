@@ -1,5 +1,8 @@
 package app.tcgcollectiontracker.feature.collections
 
+import app.tcgcollectiontracker.domain.limits.Limits
+import app.tcgcollectiontracker.feature.limitSupportingText
+import app.tcgcollectiontracker.feature.limited
 import androidx.compose.material.icons.filled.BarChart
 
 import androidx.compose.material.icons.filled.AccountCircle
@@ -187,8 +190,9 @@ private fun NewCollectionDialog(
             Column {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = limited(it, Limits.COLLECTION_NAME) },
                     label = { Text(stringResource(R.string.collection_name)) },
+                    supportingText = limitSupportingText(name, Limits.COLLECTION_NAME),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -13,7 +13,8 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 internal fun logLookupFailure(what: String, error: Throwable): Int? {
     if (error is CancellationException) throw error
-    Log.w("CardLookup", "$what failed: ${error.message}", error)
+    // Debug builds only: the message can hold the address of the lookup, with what was typed.
+    if (BuildConfig.DEBUG) Log.w("CardLookup", "$what failed: ${error.message}", error)
     return (error as? CardSourceRateLimitedException)?.let { ((it.retryAfterMillis + 999) / 1000).toInt().coerceAtLeast(1) }
 }
 

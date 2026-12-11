@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.addcard
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.tcgcollectiontracker.domain.limits.LimitExceededException
 import app.tcgcollectiontracker.logLookupFailure
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -41,6 +43,9 @@ class AddCardViewModel @Inject constructor(
         data class Error(val slowDownSeconds: Int? = null) : Results
     }
 
+    /** Cards that didn't fit, to explain in a dialog; null when there is nothing to say. */
+    val limit = MutableStateFlow<LimitExceededException?>(null)
+
     val query = MutableStateFlow("")
     private val retry = MutableStateFlow(0)
 
@@ -60,8 +65,12 @@ class AddCardViewModel @Inject constructor(
 
     fun add(card: Card, lang: Lang, condition: Condition, finish: Finish, quantity: Int, onDone: () -> Unit) {
         viewModelScope.launch {
-            addCard(AddCardToCollection.Request(collectionId, card, lang, condition, finish, quantity))
-            onDone()
+            try {
+                addCard(AddCardToCollection.Request(collectionId, card, lang, condition, finish, quantity))
+                onDone()
+            } catch (e: LimitExceededException) {
+                limit.value = e
+            }
         }
     }
 }

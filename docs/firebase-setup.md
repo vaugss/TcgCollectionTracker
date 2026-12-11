@@ -52,20 +52,16 @@ signing key, once there is one, needs its fingerprints added too.
 1. Go to **Build → Firestore Database → Create database**.
 2. Pick a location close to the users, for example `eur3 (europe-west)`. It can't be changed later.
 3. Start in **production mode**.
-4. Open the **Rules** tab, replace the rules with the following, and choose **Publish**:
+4. Open the **Rules** tab, replace the rules with the contents of
+   [backend/firebase/firestore.rules](../backend/firebase/firestore.rules), and choose **Publish**.
+   They let each user reach only `users/{uid}` and what is under it, and check every write: only
+   the fields the app writes, their types and sizes (collection name up to 60 characters, card
+   name up to 200, card data up to 64 KB), known games, languages, conditions and finishes, and 1
+   to 9 999 copies per stack. Document ids must look like the app's own (letters, digits, `-`,
+   `_`). Publish them again whenever that file changes.
 
-   ```
-   rules_version = '2';
-   service cloud.firestore {
-     match /databases/{database}/documents {
-       // Each user can read and write only their own profile (users/{uid}) and anything
-       // under it (the future cloud copy of their collections). Everything else is closed.
-       match /users/{uid}/{document=**} {
-         allow read, write: if request.auth != null && request.auth.uid == uid;
-       }
-     }
-   }
-   ```
+   The rules can't add up quantities, so the limits of 10 000 cards per collection and 200 000 per
+   card game are enforced by the app (every way in: adding, scanning, editing, restoring).
 
 The app stores the profile as the document `users/{uid}`, with these fields: `name`, `surname`,
 `birthdate` (`yyyy-MM-dd`), `country` (ISO code such as `BR`), `email`, `createdAt` and `updatedAt`.
@@ -93,6 +89,24 @@ has no web client, and Google sign-in then reports that it isn't available.
 5. With collections on the phone, the app asks after signing in whether to upload them. After
    **Upload**, Firestore shows them under **users → (uid) → collections**, each with its cards in
    **entries**.
+
+## 7. Protect the project (before publishing)
+
+1. **Authentication → Settings → User actions:** turn on **Email enumeration protection**, so
+   sign-in and password reset don't reveal whether an email has an account.
+2. **Authentication → Settings → Password policy:** require at least 8 characters, as the app does
+   (the app also stops at 32).
+3. **App Check → Apps → app.tcgcollectiontracker:** register **Play Integrity** (it needs the app's
+   SHA-256 signing fingerprints, including Play's app signing key once the app is on Play). For
+   debug builds, run the app once, copy the debug token from Logcat (tag
+   `DebugAppCheckProvider`) and add it under **Manage debug tokens**. Watch the App Check metrics
+   for a few days, then **Enforce** it for Cloud Firestore and Authentication.
+4. **Google Cloud console → APIs & Services → Credentials:** restrict the Android API key from
+   `google-services.json` to Android apps with the package `app.tcgcollectiontracker` and its
+   SHA-1 fingerprints, and to the Firebase APIs it uses.
+
+The rules have tests that run against the Firestore emulator: see
+[backend/firebase/rules-test](../backend/firebase/rules-test/README.md).
 
 ## How sync stores collections
 

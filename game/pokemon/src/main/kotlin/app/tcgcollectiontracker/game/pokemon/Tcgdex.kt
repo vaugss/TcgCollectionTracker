@@ -1,5 +1,8 @@
 package app.tcgcollectiontracker.game.pokemon
 
+import app.tcgcollectiontracker.domain.limits.TextInput
+import app.tcgcollectiontracker.domain.limits.Limits
+import app.tcgcollectiontracker.domain.net.UrlPath
 import app.tcgcollectiontracker.domain.card.CardDataSource
 import app.tcgcollectiontracker.domain.card.CardPage
 import app.tcgcollectiontracker.domain.model.AttrValue
@@ -194,6 +197,7 @@ class TcgdexCardDataSource(private val http: PacedHttpClient) : CardDataSource {
      * request (a day's cache), sorted newest first, and paged here.
      */
     override suspend fun search(query: String, page: Int): CardPage {
+        val query = TextInput.clean(query, Limits.SEARCH)
         if (query.isBlank()) return CardPage(emptyList(), 0, false)
         // TCGdex matches the name as one string ("professor research" finds nothing): ask for the
         // longest word, then keep the cards whose name has every word, punctuation and accents aside.
@@ -210,6 +214,7 @@ class TcgdexCardDataSource(private val http: PacedHttpClient) : CardDataSource {
 
     /** The card named exactly so ("Pikachu", not "Pikachu ex"), else the newest whose name has the words. */
     override suspend fun fuzzyNamed(name: String): Card? {
+        val name = TextInput.clean(name, Limits.SEARCH)
         val all = matching(name)
         val n = normalized(name)
         return all.firstOrNull { normalized(it.name) == n } ?: all.firstOrNull()
@@ -235,7 +240,7 @@ class TcgdexCardDataSource(private val http: PacedHttpClient) : CardDataSource {
         val setId = setIdFor(setCode) ?: return null
         val n = collectorNumber.trim()
         for (local in listOf(n, n.trimStart('0').padStart(3, '0'), n.trimStart('0')).distinct()) {
-            raw("en/sets/$setId/$local")?.let { return TcgdexMapper.toCard(it, sets()[setId]) }
+            UrlPath.of("en/sets", setId, local)?.let { raw(it) }?.let { return TcgdexMapper.toCard(it, sets()[setId]) }
         }
         return null
     }
@@ -250,14 +255,14 @@ class TcgdexCardDataSource(private val http: PacedHttpClient) : CardDataSource {
             .filter { it.id !in known && it.tcgOnline == null && it.serie?.id != Tcgdex.DIGITAL_SERIE && (it.releaseDate ?: "") >= "2022-09" }
             .sortedByDescending { it.releaseDate }
         for (s in newer) {
-            val details = http.get("en/sets/${s.id}")?.let { Tcgdex.JSON.decodeFromString<TcgdexSet>(it) }
+            val details = UrlPath.of("en/sets", s.id)?.let { http.get(it) }?.let { Tcgdex.JSON.decodeFromString<TcgdexSet>(it) }
             if (details?.abbreviation?.official.equals(code, true)) return s.id
         }
         return null
     }
 
     override suspend fun byId(printingId: String): Card? =
-        raw("en/cards/$printingId")?.let { TcgdexMapper.toCard(it, sets()[it.set.id]) }
+        UrlPath.of("en/cards", printingId)?.let { raw(it) }?.let { TcgdexMapper.toCard(it, sets()[it.set.id]) }
 
     internal suspend fun raw(path: String): TcgdexCard? = http.get(path)?.let { Tcgdex.JSON.decodeFromString<TcgdexCard>(it) }
 

@@ -1,9 +1,11 @@
 package app.tcgcollectiontracker.domain.account
 
+import app.tcgcollectiontracker.domain.limits.TextInput
+import app.tcgcollectiontracker.domain.limits.Limits
 import java.time.LocalDate
 
 /** What is wrong with a field of the sign-in or registration forms. */
-enum class FieldProblem { REQUIRED, INVALID_EMAIL, PASSWORD_TOO_SHORT, PASSWORD_NEEDS_LETTER_AND_DIGIT, PASSWORDS_DIFFER, BIRTHDATE_IN_FUTURE, BIRTHDATE_TOO_OLD, UNKNOWN_COUNTRY }
+enum class FieldProblem { REQUIRED, TOO_LONG, INVALID_EMAIL, PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_NEEDS_LETTER_AND_DIGIT, PASSWORDS_DIFFER, BIRTHDATE_IN_FUTURE, BIRTHDATE_TOO_OLD, UNKNOWN_COUNTRY }
 
 enum class AccountField { NAME, SURNAME, BIRTHDATE, COUNTRY, EMAIL, PASSWORD, CONFIRM_PASSWORD }
 
@@ -20,20 +22,23 @@ data class RegistrationForm(
 
 /** The checks the forms run before anything is sent, so the user sees every problem at once. */
 object AccountValidation {
-    const val MIN_PASSWORD = 8
+    const val MIN_PASSWORD = Limits.PASSWORD_MIN
+    const val MAX_PASSWORD = Limits.PASSWORD_MAX
     const val MAX_AGE = 120
     private val EMAIL = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]{2,}$""")
 
     fun email(email: String): FieldProblem? = when {
         email.isBlank() -> FieldProblem.REQUIRED
+        email.trim().length > Limits.EMAIL -> FieldProblem.TOO_LONG
         !EMAIL.matches(email.trim()) -> FieldProblem.INVALID_EMAIL
         else -> null
     }
 
-    /** At least [MIN_PASSWORD] characters, with a letter and a digit. */
+    /** [MIN_PASSWORD] to [MAX_PASSWORD] characters, with a letter and a digit. */
     fun newPassword(password: String): FieldProblem? = when {
         password.isEmpty() -> FieldProblem.REQUIRED
         password.length < MIN_PASSWORD -> FieldProblem.PASSWORD_TOO_SHORT
+        password.length > MAX_PASSWORD -> FieldProblem.PASSWORD_TOO_LONG
         password.none(Char::isLetter) || password.none(Char::isDigit) -> FieldProblem.PASSWORD_NEEDS_LETTER_AND_DIGIT
         else -> null
     }
@@ -53,15 +58,26 @@ object AccountValidation {
 
     fun required(text: String): FieldProblem? = if (text.isBlank()) FieldProblem.REQUIRED else null
 
+    /** A name or surname: required, at most [Limits.PERSON_NAME] characters once cleaned. */
+    fun personName(text: String): FieldProblem? = when {
+        text.isBlank() -> FieldProblem.REQUIRED
+        text.trim().length > Limits.PERSON_NAME -> FieldProblem.TOO_LONG
+        else -> null
+    }
+
     /** Sign-in only checks the email looks like one and a password was typed. */
     fun signIn(email: String, password: String): Map<AccountField, FieldProblem> = buildMap {
         email(email)?.let { put(AccountField.EMAIL, it) }
-        if (password.isEmpty()) put(AccountField.PASSWORD, FieldProblem.REQUIRED)
+        when {
+            password.isEmpty() -> put(AccountField.PASSWORD, FieldProblem.REQUIRED)
+            // Longer than any password this app lets anyone set: no use sending it.
+            password.length > MAX_PASSWORD -> put(AccountField.PASSWORD, FieldProblem.PASSWORD_TOO_LONG)
+        }
     }
 
     fun registration(form: RegistrationForm, countries: Set<String>, today: LocalDate = LocalDate.now()): Map<AccountField, FieldProblem> = buildMap {
-        required(form.name)?.let { put(AccountField.NAME, it) }
-        required(form.surname)?.let { put(AccountField.SURNAME, it) }
+        personName(form.name)?.let { put(AccountField.NAME, it) }
+        personName(form.surname)?.let { put(AccountField.SURNAME, it) }
         birthdate(form.birthdate, today)?.let { put(AccountField.BIRTHDATE, it) }
         country(form.country, countries)?.let { put(AccountField.COUNTRY, it) }
         email(form.email)?.let { put(AccountField.EMAIL, it) }
@@ -74,16 +90,16 @@ object AccountValidation {
 
     /** The profile fields of an existing account (no email or password: those aren't edited here). */
     fun profile(profile: UserProfile, countries: Set<String>, today: LocalDate = LocalDate.now()): Map<AccountField, FieldProblem> = buildMap {
-        required(profile.name)?.let { put(AccountField.NAME, it) }
-        required(profile.surname)?.let { put(AccountField.SURNAME, it) }
+        personName(profile.name)?.let { put(AccountField.NAME, it) }
+        personName(profile.surname)?.let { put(AccountField.SURNAME, it) }
         birthdate(profile.birthdate, today)?.let { put(AccountField.BIRTHDATE, it) }
         country(profile.country, countries)?.let { put(AccountField.COUNTRY, it) }
     }
 
     /** The form as a new account, trimmed; call only once [registration] finds nothing wrong. */
     fun toNewAccount(form: RegistrationForm) = NewAccount(
-        name = form.name.trim(),
-        surname = form.surname.trim(),
+        name = TextInput.clean(form.name, Limits.PERSON_NAME),
+        surname = TextInput.clean(form.surname, Limits.PERSON_NAME),
         birthdate = requireNotNull(form.birthdate),
         country = requireNotNull(form.country).uppercase(),
         email = form.email.trim(),

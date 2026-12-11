@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.domain.usecase
 
+import app.tcgcollectiontracker.domain.limits.LimitExceededException
+import app.tcgcollectiontracker.domain.limits.CopyLimits
 import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.model.Card
 import app.tcgcollectiontracker.domain.model.Condition
@@ -34,7 +36,15 @@ class AddCardToCollection(
         val backImagePath: String? = null,
     )
 
-    suspend operator fun invoke(request: Request): OwnedCard {
+    /** Throws [LimitExceededException] (after discarding the request's photos) when the cards don't fit. */
+    suspend operator fun invoke(request: Request): OwnedCard = try {
+        add(request)
+    } catch (e: LimitExceededException) {
+        listOfNotNull(request.frontImagePath, request.backImagePath).forEach { discardImage(it) }
+        throw e
+    }
+
+    private suspend fun add(request: Request): OwnedCard {
         require(request.quantity > 0) { "quantity must be positive" }
         val collection = repository.collection(request.collectionId)
             ?: throw IllegalArgumentException("Unknown collection ${request.collectionId}")
@@ -45,8 +55,11 @@ class AddCardToCollection(
             "${request.card.name} (${request.card.setCode}) has no ${request.finish} printing"
         }
 
+        val limits = CopyLimits(repository)
         val key = StackKey(request.collectionId, request.card.printingId, request.language, request.condition, request.finish)
         repository.findStack(key)?.let { existing ->
+            CopyLimits.checkStack(existing.quantity, request.quantity)
+            limits.check(request.collectionId, collection.game, request.quantity)
             val takePhotos = existing.frontImagePath == null && existing.backImagePath == null
             val updated = existing.copy(
                 quantity = existing.quantity + request.quantity,
@@ -58,6 +71,8 @@ class AddCardToCollection(
             return updated
         }
 
+        CopyLimits.checkStack(0, request.quantity)
+        limits.check(request.collectionId, collection.game, request.quantity)
         val owned = OwnedCard(
             id = newId(),
             collectionId = request.collectionId,
