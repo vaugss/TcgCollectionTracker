@@ -77,6 +77,12 @@ interface CollectionDao {
         deletePrices(id)
     }
 
+    @Query("SELECT COALESCE(SUM(quantity), 0) FROM owned_cards WHERE collection_id = :collectionId")
+    suspend fun copiesInCollection(collectionId: String): Int
+
+    @Query("SELECT COALESCE(SUM(o.quantity), 0) FROM owned_cards o JOIN collections c ON c.id = o.collection_id WHERE c.game = :game")
+    suspend fun copiesInGame(game: String): Int
+
     @Query("DELETE FROM owned_cards WHERE id = :id")
     suspend fun deleteOwned(id: String)
 

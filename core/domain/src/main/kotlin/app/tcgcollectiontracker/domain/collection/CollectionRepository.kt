@@ -31,4 +31,10 @@ interface CollectionRepository {
     suspend fun removeCard(ownedId: String)
     /** Stores [quote] as the card's price from its broker, replacing that broker's previous one. */
     suspend fun savePrice(ownedId: String, quote: PriceQuote)
+
+    /** Copies (sum of quantities) in collection [collectionId]. */
+    suspend fun copiesInCollection(collectionId: String): Int
+
+    /** Copies (sum of quantities) in every collection of [game]. */
+    suspend fun copiesInGame(game: GameId): Int
 }

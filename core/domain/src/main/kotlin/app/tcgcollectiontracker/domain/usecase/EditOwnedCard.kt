@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.domain.usecase
 
+import app.tcgcollectiontracker.domain.limits.CopyLimits
 import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.model.Card
 import app.tcgcollectiontracker.domain.model.Condition
@@ -31,6 +32,9 @@ class EditOwnedCard(private val repository: CollectionRepository) {
         val collection = repository.collection(current.owned.collectionId)
             ?: throw IllegalArgumentException("Unknown collection ${current.owned.collectionId}")
 
+        CopyLimits.checkStack(0, request.quantity)
+        CopyLimits(repository).check(collection.id, collection.game, request.quantity - current.owned.quantity)
+
         val card = request.newPrinting ?: current.card
         require(card.game == collection.game) {
             "A ${card.game} card cannot go into a ${collection.game} collection"
@@ -54,6 +58,7 @@ class EditOwnedCard(private val repository: CollectionRepository) {
         val hasScans = edited.frontImagePath != null || edited.backImagePath != null
         val other = if (hasScans) null else repository.findStack(edited.stackKey)?.takeIf { it.id != edited.id }
         if (other != null) {
+            CopyLimits.checkStack(other.quantity, edited.quantity)
             val merged = other.copy(quantity = other.quantity + edited.quantity)
             repository.updateCard(merged)
             repository.removeCard(edited.id)

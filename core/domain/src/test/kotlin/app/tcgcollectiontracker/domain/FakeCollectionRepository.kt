@@ -55,6 +55,13 @@ class FakeCollectionRepository : CollectionRepository {
         prices[ownedId] = prices[ownedId].orEmpty() + (quote.brokerId to quote)
     }
 
+    override suspend fun copiesInCollection(collectionId: String) =
+        owned.value.filter { it.collectionId == collectionId }.sumOf { it.quantity }
+    override suspend fun copiesInGame(game: GameId): Int {
+        val ids = collections.value.filter { it.game == game }.map { it.id }.toSet()
+        return owned.value.filter { it.collectionId in ids }.sumOf { it.quantity }
+    }
+
     private fun entry(o: OwnedCard) = CollectionEntry(o, cards.getValue(o.printingId), prices[o.id].orEmpty())
 }
 
