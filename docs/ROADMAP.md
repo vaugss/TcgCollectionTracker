@@ -66,14 +66,39 @@ is, and each game's own breakdowns. The architecture document with PlantUML diag
 Goal: make the app harder to attack or misuse, following the OWASP Mobile Application Security
 Verification Standard (MASVS) as the checklist. Each item ends with tests where it can.
 
-**Input validation**
-- Search: trim, drop control characters and limit to **100 characters** (the field stops there,
-  and the use case enforces it again); ignore empty queries; debounce typing.
-- Every text the user types gets a length limit and a check: collection name (e.g. 60), profile
-  name and surname, email, password (8–128), quantity (1–9 999).
-- Text read by the scanner is treated as untrusted: set code and collector number must match the
-  game's pattern before they are used in a lookup.
-- Query parameters always go through the HTTP client's URL encoding, never string concatenation.
+**Limits** (enforced in the domain use cases, so every screen, import, sync and backup path gets
+them; the fields stop at the same lengths, and going over shows a clear message)
+
+| What | Limit |
+| --- | --- |
+| Search text and card name | 100 characters |
+| Password | 8–32 characters |
+| Cards in one collection | 10 000 copies |
+| Cards in one card game (all its collections together) | 200 000 copies |
+
+- Search: trimmed, control characters dropped, empty queries ignored, typing debounced.
+- Other typed text gets a length limit and a check too: collection name, profile name and
+  surname, email; quantity per stack 1–9 999.
+- Adding, scanning, restoring a backup or receiving a sync that would go over a collection or game
+  limit is refused with a message saying how many cards fit; a restore checks the totals before it
+  changes anything.
+- Text read by the scanner is untrusted: set code and collector number must match the game's
+  pattern before they are used in a lookup.
+
+**Injection**
+- SQL: checked on 2026-12-11 — every database query is a Room `@Query` with bound parameters and
+  the migrations are fixed SQL, so typed text never becomes SQL. Rule to keep: no `@RawQuery`, no
+  SQL built from strings; a lint check or test fails the build if one appears.
+- URL paths: some lookups put a value into the URL path as text (Lorcana and Pokémon set code,
+  number and printing id; Magic card id). These values can come from the scanner, a backup or
+  sync, so they will be encoded as path segments (or checked against a strict pattern), and
+  query parameters keep going through the HTTP client's encoding.
+- Spreadsheet formulas: CSV cells starting with `=`, `+`, `-`, `@`, tab or carriage return get a
+  leading `'` so a card or collection name can't run as a formula when the file is opened in Excel
+  (the XLSX export already writes plain text cells).
+- XML: the XLSX writer already escapes markup and drops characters XML can't hold; kept under test.
+- Firestore: documents are written as typed fields by id, never as query strings; the security
+  rules below also check types and sizes.
 
 **Network**
 - HTTPS only: a network security config that forbids clear text traffic.
