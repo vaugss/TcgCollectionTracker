@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.collection
 
+import app.tcgcollectiontracker.feature.LimitDialog
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -65,6 +66,8 @@ fun CollectionScreen(
     vm: CollectionViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val limit by vm.limit.collectAsStateWithLifecycle()
+    LimitDialog(limit) { vm.limit.value = null }
     // Track the open card by id so the sheet shows live values (e.g. after a quantity change).
     var selectedId by rememberSaveable { mutableStateOf(vm.initialCard) }
     val selected = selectedId?.let { id -> state.entries?.firstOrNull { it.owned.id == id } }

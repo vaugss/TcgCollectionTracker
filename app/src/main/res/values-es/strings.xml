@@ -362,4 +362,14 @@
         <item quantity="one">Tu carta principal reúne el %2$s del valor</item>
         <item quantity="other">Tus %1$d cartas principales reúnen el %2$s del valor</item>
     </plurals>
+    <string name="limit_title">Límite alcanzado</string>
+    <string name="limit_collection">Una colección admite hasta %1$s cartas. En esta caben %2$s más.</string>
+    <string name="limit_collection_full">Una colección admite hasta %1$s cartas y esta está llena.</string>
+    <string name="limit_game">Puedes guardar hasta %1$s cartas de un juego entre todas sus colecciones. Caben %2$s más.</string>
+    <string name="limit_game_full">Puedes guardar hasta %1$s cartas de un juego entre todas sus colecciones, y ya está completo.</string>
+    <string name="limit_stack">Una entrada admite hasta %1$s copias. Caben %2$s más.</string>
+    <string name="text_limit">Hasta %d caracteres</string>
+    <string name="error_too_long">Demasiado largo</string>
+    <string name="error_password_long">Como máximo %d caracteres</string>
+    <string name="restore_over_limit">Esta copia dejaría una colección con más de %1$s cartas o un juego con más de %2$s, así que no se restauró nada</string>
 </resources>

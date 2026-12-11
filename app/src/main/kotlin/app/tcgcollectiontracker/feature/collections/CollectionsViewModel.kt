@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.collections
 
+import app.tcgcollectiontracker.domain.limits.TextInput
+import app.tcgcollectiontracker.domain.limits.Limits
 import app.tcgcollectiontracker.domain.usecase.DeleteCollection
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.lifecycle.ViewModel
@@ -50,8 +52,9 @@ class CollectionsViewModel @Inject constructor(
         if (games.isSupported(game)) games[game].displayName else DISPLAY_NAMES.getValue(game)
 
     fun create(name: String, game: GameId) {
-        if (name.isBlank() || !games.isSupported(game)) return
-        viewModelScope.launch { repository.createCollection(name, game) }
+        val clean = TextInput.clean(name, Limits.COLLECTION_NAME)
+        if (clean.isBlank() || !games.isSupported(game)) return
+        viewModelScope.launch { repository.createCollection(clean, game) }
     }
 
     /** Asks to delete [collection]; [confirmDelete] does it. */

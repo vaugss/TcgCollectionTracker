@@ -72,7 +72,7 @@ fun RegisterScreen(onBack: () -> Unit, onDone: () -> Unit, vm: RegisterViewModel
                 CountryField(f.country, { v -> vm.edit(AccountField.COUNTRY) { it.copy(country = v) } }, p[AccountField.COUNTRY])
                 AccountTextField(
                     f.email, { v -> vm.edit(AccountField.EMAIL) { it.copy(email = v) } }, stringResource(R.string.email),
-                    p[AccountField.EMAIL], keyboardType = KeyboardType.Email,
+                    p[AccountField.EMAIL], keyboardType = KeyboardType.Email, maxLength = app.tcgcollectiontracker.domain.limits.Limits.EMAIL,
                 )
                 PasswordField(
                     f.password, { v -> vm.edit(AccountField.PASSWORD) { it.copy(password = v) } }, stringResource(R.string.password),

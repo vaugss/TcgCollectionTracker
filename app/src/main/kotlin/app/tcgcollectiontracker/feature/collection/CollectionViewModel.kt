@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.collection
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.tcgcollectiontracker.domain.limits.LimitExceededException
 import app.tcgcollectiontracker.domain.pricing.PricePreferences
 import app.tcgcollectiontracker.domain.collection.SortPreferences
 import app.tcgcollectiontracker.domain.game.GameTraits
@@ -163,12 +165,16 @@ class CollectionViewModel @Inject constructor(
 
     fun consumeRefreshMessage() { refreshState.value = refreshState.value.first to null }
 
+    /** Cards that didn't fit, to explain in a dialog; null when there is nothing to say. */
+    val limit = MutableStateFlow<LimitExceededException?>(null)
+
     /** Quick quantity change from the detail sheet; going to zero is a removal and goes through [remove]. */
     fun setQuantity(entry: CollectionEntry, quantity: Int) {
         if (quantity < 1) return
         val o = entry.owned
         viewModelScope.launch {
             runCatching { editCard(EditOwnedCard.Request(o.id, o.language, o.condition, o.finish, quantity)) }
+                .onFailure { if (it is LimitExceededException) limit.value = it }
         }
     }
 

@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.backup
 
+import app.tcgcollectiontracker.domain.limits.Limits
+import app.tcgcollectiontracker.feature.formatCount
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -67,8 +69,10 @@ fun rememberBackupActions(snackbar: SnackbarHostState, vm: BackupViewModel = hil
                 s.reason == BackupException.Reason.NOT_A_BACKUP -> R.string.restore_not_a_backup
                 s.reason == BackupException.Reason.TOO_NEW -> R.string.restore_too_new
                 s.reason == BackupException.Reason.DAMAGED -> R.string.restore_damaged
+                s.reason == BackupException.Reason.OVER_LIMIT -> R.string.restore_over_limit
                 else -> R.string.restore_failed
-            }
+            },
+            formatCount(Limits.COLLECTION_COPIES), formatCount(Limits.GAME_COPIES),
         )
         else -> null
     }

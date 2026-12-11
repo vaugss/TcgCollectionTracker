@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.scan
 
+import app.tcgcollectiontracker.feature.CardSearchField
 import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.lookupErrorText
 import android.graphics.Bitmap
@@ -55,14 +56,7 @@ fun ChangeMatchSheet(
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     SectionLabel(R.string.wrong_card)
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = onQuery,
-                        placeholder = { Text(stringResource(R.string.search_hint)) },
-                        leadingIcon = { Icon(Icons.Default.Search, null) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    CardSearchField(query, onQuery)
                 }
             }
             when (val r = searchResults) {

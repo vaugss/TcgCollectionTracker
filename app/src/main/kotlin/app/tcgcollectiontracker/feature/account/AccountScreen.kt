@@ -118,7 +118,7 @@ private fun SignIn(state: AccountViewModel.UiState, vm: AccountViewModel, onRegi
         Spacer(Modifier.height(8.dp))
         AccountTextField(
             value = state.email, onValueChange = vm::setEmail, label = stringResource(R.string.email),
-            problem = state.problems[AccountField.EMAIL], keyboardType = KeyboardType.Email,
+            problem = state.problems[AccountField.EMAIL], keyboardType = KeyboardType.Email, maxLength = app.tcgcollectiontracker.domain.limits.Limits.EMAIL,
         )
         PasswordField(
             value = state.password, onValueChange = vm::setPassword, label = stringResource(R.string.password),
@@ -299,7 +299,7 @@ private fun ResetPasswordDialog(state: AccountViewModel.UiState, vm: AccountView
                 Text(stringResource(R.string.reset_text))
                 AccountTextField(
                     email, vm::setResetEmail, stringResource(R.string.email), state.resetProblem,
-                    keyboardType = KeyboardType.Email, imeAction = ImeAction.Send,
+                    keyboardType = KeyboardType.Email, maxLength = app.tcgcollectiontracker.domain.limits.Limits.EMAIL, imeAction = ImeAction.Send,
                 )
                 AuthErrorText(state.error)
             }

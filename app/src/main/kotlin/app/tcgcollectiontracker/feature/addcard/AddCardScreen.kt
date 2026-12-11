@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.addcard
 
+import app.tcgcollectiontracker.feature.LimitDialog
+import app.tcgcollectiontracker.feature.CardSearchField
 import app.tcgcollectiontracker.feature.finishLabel
 import app.tcgcollectiontracker.lookupErrorText
 import androidx.compose.foundation.layout.*
@@ -33,6 +35,8 @@ import app.tcgcollectiontracker.ui.components.FlipCard
 @Composable
 fun AddCardScreen(onDone: () -> Unit, vm: AddCardViewModel = hiltViewModel()) {
     val query by vm.query.collectAsStateWithLifecycle()
+    val limit by vm.limit.collectAsStateWithLifecycle()
+    LimitDialog(limit) { vm.limit.value = null }
     val results by vm.results.collectAsStateWithLifecycle()
     var picked by remember { mutableStateOf<Card?>(null) }
 
@@ -45,14 +49,7 @@ fun AddCardScreen(onDone: () -> Unit, vm: AddCardViewModel = hiltViewModel()) {
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { vm.query.value = it },
-                placeholder = { Text(stringResource(R.string.search_hint)) },
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-            )
+            CardSearchField(query, { vm.query.value = it }, Modifier.padding(16.dp))
             when (val r = results) {
                 AddCardViewModel.Results.Idle -> Unit
                 AddCardViewModel.Results.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
