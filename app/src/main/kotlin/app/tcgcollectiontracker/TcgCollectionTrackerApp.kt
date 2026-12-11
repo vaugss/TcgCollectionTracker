@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker
 
+import app.tcgcollectiontracker.NetworkSafety.safeTimeouts
 import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -29,11 +30,14 @@ class TcgCollectionTrackerApp : Application(), SingletonImageLoader.Factory {
      */
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         val client = OkHttpClient.Builder()
+            .safeTimeouts()
+            .addInterceptor(NetworkSafety.responseSize)
             .addInterceptor { chain ->
                 val url = chain.request().url.toString()
                 val usable = ImageCompat.decodable(url)
                 chain.proceed(if (usable == url) chain.request() else chain.request().newBuilder().url(usable).build())
             }
+            .addInterceptor(NetworkSafety.imageHosts)
             .addNetworkInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()

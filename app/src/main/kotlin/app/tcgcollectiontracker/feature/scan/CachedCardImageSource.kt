@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.scan
 
+import app.tcgcollectiontracker.NetworkSafety
 import android.content.Context
 import app.tcgcollectiontracker.ImageCompat
 import android.graphics.BitmapFactory
@@ -24,6 +25,7 @@ class CachedCardImageSource(context: Context, private val http: HttpClient) : Ca
     override suspend fun load(url: String): ScanImage? = withContext(Dispatchers.IO) {
         val file = File(dir, sha1(url) + ".jpg")
         if (!file.exists()) {
+            if (!NetworkSafety.isAllowedImage(url)) return@withContext null
             val response = http.get(ImageCompat.decodable(url)) { header(HttpHeaders.UserAgent, "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)") }
             if (!response.status.isSuccess()) return@withContext null
             // Android empties cache folders when storage runs low, even while the app runs.
