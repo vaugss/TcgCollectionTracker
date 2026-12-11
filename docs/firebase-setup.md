@@ -56,12 +56,12 @@ signing key, once there is one, needs its fingerprints added too.
    [backend/firebase/firestore.rules](../backend/firebase/firestore.rules), and choose **Publish**.
    They let each user reach only `users/{uid}` and what is under it, and check every write: only
    the fields the app writes, their types and sizes (collection name up to 60 characters, card
-   name up to 200, card data up to 64 KB), known games, languages, conditions and finishes, and 1
-   to 9 999 copies per stack. Document ids must look like the app's own (letters, digits, `-`,
+   name up to 200, card data up to 64 KB), known games, languages, conditions and finishes, and at
+   least 1 copy per card (no upper limit beyond what the app's number type holds). Document ids must look like the app's own (letters, digits, `-`,
    `_`). Publish them again whenever that file changes.
 
-   The rules can't add up quantities, so the limits of 10 000 cards per collection and 200 000 per
-   card game are enforced by the app (every way in: adding, scanning, editing, restoring).
+   The rules can't count documents, so the limits of 10 000 different cards per collection and
+   200 000 per card game are enforced by the app (every way in: adding, scanning, restoring).
 
 The app stores the profile as the document `users/{uid}`, with these fields: `name`, `surname`,
 `birthdate` (`yyyy-MM-dd`), `country` (ISO code such as `BR`), `email`, `createdAt` and `updatedAt`.

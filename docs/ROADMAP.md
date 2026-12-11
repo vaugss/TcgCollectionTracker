@@ -86,7 +86,7 @@ is, and each game's own breakdowns. The architecture document with PlantUML diag
   Integrity in release builds, a debug token in debug builds); rules tests for the Firestore
   emulator in `backend/firebase/rules-test`.
 
-**Proposed: no database encryption.** The database holds collections and card data, no
+**Decided (2026-12-11): no database encryption.** The database holds collections and card data, no
 passwords, payment data or tokens; it sits in the app's private storage, which other apps can't read
 and which Android encrypts on nearly every phone (required for phones launched with Android 10 or
 later; the app supports 8 and up), and it is left out of Android's cloud backup. Encrypting it again (SQLCipher) would add a key to manage and slow the app
@@ -108,15 +108,16 @@ them; the fields stop at the same lengths, and going over shows a clear message)
 | --- | --- |
 | Search text and card name | 100 characters |
 | Password | 8–32 characters |
-| Cards in one collection | 10 000 copies |
-| Cards in one card game (all its collections together) | 200 000 copies |
+| Different cards in one collection | 10 000 (copies of a card count once) |
+| Different cards in one card game (all its collections together) | 200 000 |
+| Copies of one card | No limit (decided 2026-12-11) |
 
 - Search: trimmed, control characters dropped, empty queries ignored, typing debounced.
 - Other typed text gets a length limit and a check too: collection name, profile name and
-  surname, email; quantity per stack 1–9 999.
+  surname, email.
 - Adding, scanning, restoring a backup or receiving a sync that would go over a collection or game
-  limit is refused with a message saying how many cards fit; a restore checks the totals before it
-  changes anything.
+  limit is refused with a message; more copies of a card already in the collection always fit. A
+  restore checks the totals before it changes anything.
 - Text read by the scanner is untrusted: set code and collector number must match the game's
   pattern before they are used in a lookup.
 
@@ -164,8 +165,7 @@ them; the fields stop at the same lengths, and going over shows a clear message)
   lookup log debug-only).
 - Keep `allowBackup="false"`; check that no activity, service or provider is exported without
   need; only the CAMERA and INTERNET permissions; the photo picker instead of storage access.
-- Decide whether the local database needs encryption (it holds collections and the profile, no
-  passwords or payment data).
+- Local database encryption: decided against (see above).
 
 **Process**
 - Android lint security checks as errors in CI; CodeQL (Kotlin) on GitHub; Dependabot for
