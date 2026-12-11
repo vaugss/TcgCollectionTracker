@@ -1,0 +1,48 @@
+@startuml modules
+!include style.iuml
+title Gradle modules and their dependencies
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 70
+
+component ":app" as app #DCEBFC
+package "core" {
+  component ":core:domain\n(pure Kotlin)" as domain #FFF3E8
+  component ":core:data\n(Room)" as data
+  component ":core:ui\n(Compose components)" as ui
+}
+package "game" {
+  component ":game:common\n(paced HTTP, cache)" as common
+  component ":game:mtg" as mtg
+  component ":game:pokemon" as pokemon
+  component ":game:lorcana" as lorcana
+  component ":game:fab" as fab
+}
+package "backend" {
+  component ":backend:firebase\n(Auth, Firestore)" as firebase
+}
+
+app --> data
+app --> ui
+app --> mtg
+app --> pokemon
+app --> lorcana
+app --> fab
+app --> firebase
+app ..> domain
+
+data --> domain
+ui --> domain
+firebase --> domain
+mtg --> domain
+pokemon --> common
+lorcana --> common
+fab --> common
+common --> domain
+
+note bottom of domain
+  No Android dependency: models, interfaces,
+  use cases, scan logic, sync and backup.
+  Unit-tested on the JVM.
+end note
+@enduml

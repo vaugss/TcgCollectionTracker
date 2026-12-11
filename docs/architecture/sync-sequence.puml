@@ -1,0 +1,44 @@
+@startuml sync-sequence
+!include style.iuml
+title Cloud sync (signed in, Firebase build)
+autonumber "<b>0."
+skinparam maxMessageSize 220
+
+participant "ViewModel /\nuse case" as UC
+participant "RoomCollectionRepository" as Repo
+database "Room\n(dirty, updated_at,\nsync_tombstones)" as DB
+participant "SyncEngine" as Engine
+participant "RoomSyncStore" as Store
+participant "FirestoreSyncBackend" as FS
+database "Firestore\nusers/{uid}/..." as Cloud
+
+== Local change → push ==
+UC -> Repo : add / update / delete
+Repo -> DB : write row (dirty = 1, updated_at = now);\ndelete → row removed + tombstone
+DB --> Store : observePendingCount(uid) changes
+Store --> Engine : count > 0 (debounced 1.5 s)
+Engine -> Engine : lock (Mutex)
+Engine -> Store : pending(uid)
+Store --> Engine : PendingChanges (collections,\nentries, tombstones)
+Engine -> FS : push(uid, changes)
+FS -> Cloud : batched set() ≤ 500 writes;\ntombstone → {deleted: true, updatedAt}
+Engine -> Store : markPushed(changes) → dirty = 0
+
+== Remote change → merge ==
+Cloud --> FS : snapshot listener\n(collections, then entries of each live one)
+FS --> Engine : RemoteSnapshot
+Engine -> Engine : lock (Mutex)
+loop each remote collection / entry
+  Engine -> Store : local updatedAt, tombstone
+  Engine -> Engine : SyncMerge.decide()\nlater updatedAt wins (last write wins)
+  alt SAVE
+    Engine -> Store : saveRemoteCollection / Entry
+  else DELETE
+    Engine -> Store : delete → photo paths to drop
+  else KEEP_LOCAL
+    Engine -> Engine : skip (local is newer;\nit will be pushed)
+  end
+end
+Engine -> Engine : delete unused photos;\nMergeDuplicateCopies on changed collections
+Engine --> UC : status: Synced / Syncing / Offline
+@enduml

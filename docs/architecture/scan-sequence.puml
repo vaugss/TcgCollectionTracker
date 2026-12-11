@@ -1,0 +1,66 @@
+@startuml scan-sequence
+!include style.iuml
+title Continuous scan: one card, from the shutter to the collection
+autonumber "<b>0."
+skinparam maxMessageSize 220
+
+actor User
+participant "ScanScreen\n(CameraX)" as Screen
+participant "ScanViewModel" as VM
+participant "CardRecognizer" as Rec
+participant "CardTextReader\n(ML Kit OCR)" as OCR
+participant "CardDataSource\n(game's)" as Src
+participant "HTTP client\n(paced + cache)" as Http
+participant "HashArtMatcher" as Art
+participant "ScanSession" as Session
+participant "AddCardToCollection" as Add
+database "Room + ImageStore" as Store
+
+User -> Screen : press shutter
+Screen -> Screen : crop to the guide (+ margin);\nCardDetector finds the card's outline;\nstraighten (homography), limit size
+Screen -> VM : onCaptured(bitmap)
+VM -> Rec : recognize(image)
+Rec -> OCR : read text (whole card)
+Rec -> OCR : read name band / info line\n(regions from CardRecognizerHints)
+Rec -> Rec : parseInfoLine → set code, number, language
+alt set code and number read
+  Rec -> Src : byPrinting(set, number, lang)
+else
+  Rec -> Src : fuzzyNamed(name)
+end
+Rec -> Src : printingsOf(name)
+Src -> Http : GET (queued, minimum gap between requests)
+alt answer in the 24 h cache
+  Http --> Src : cached body
+else
+  Http -> Http : send; on HTTP 429 wait\n(Retry-After / cool-down), retry once
+  Http --> Src : body
+end
+Src --> Rec : candidate printings
+Rec -> Rec : rank by text similarity
+Rec -> Art : rerank(image, candidates)
+Art -> Art : load candidate images (disk cache),\ncompare art hashes + whole-card look
+Art --> Rec : candidates reordered, confidence
+Rec --> VM : RecognitionResult (best, alternatives, needsReview)
+VM -> Screen : confirm popup with the best match
+User -> Screen : keep (or change printing,\ncondition, finish, language)
+Screen -> VM : keep(options)
+VM -> Session : add(photo, card, options)
+Session -> Session : same printing + language +\ncondition + finish → quantity + 1
+VM --> Screen : back to the camera for the next card
+
+... more cards ...
+
+User -> Screen : finish → review list
+User -> Screen : add all
+loop each row of the session
+  VM -> Store : ImageStore.save(photo as WebP)
+  VM -> Add : invoke(Request)
+  Add -> Store : findStack(StackKey)
+  alt stack exists
+    Add -> Store : updateCard(quantity + n)
+  else
+    Add -> Store : addCard(new OwnedCard + card JSON)
+  end
+end
+@enduml

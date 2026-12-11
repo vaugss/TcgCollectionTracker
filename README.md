@@ -18,6 +18,9 @@ All implementation choices are made in `app/src/main/kotlin/app/tcgcollectiontra
 Adding a game means a new `game:*` module implementing `CardGame`; adding a price source means a
 new `PriceBroker`.
 
+Diagrams of the modules, layers, domain model, scanning, sync, backup and storage are in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Build
 
 Requires JDK 17+ and the Android SDK (API 37).

@@ -1,0 +1,43 @@
+' Shared look for every architecture diagram.
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI, Helvetica, Arial"
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam ArrowColor #4B5563
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #374151
+skinparam roundCorner 8
+skinparam packageStyle rectangle
+skinparam package {
+  BorderColor #9CA3AF
+  FontColor #111827
+}
+skinparam component {
+  BackgroundColor #EEF4FD
+  BorderColor #338CED
+}
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  HeaderBackgroundColor #EEF4FD
+}
+skinparam interface {
+  BackgroundColor #FFF7ED
+  BorderColor #E76624
+}
+skinparam database {
+  BackgroundColor #ECFDF5
+  BorderColor #00A888
+}
+skinparam sequence {
+  LifeLineBorderColor #9CA3AF
+  ParticipantBackgroundColor #EEF4FD
+  ParticipantBorderColor #338CED
+  GroupBorderColor #9CA3AF
+  GroupBackgroundColor #F9FAFB
+}
+skinparam note {
+  BackgroundColor #FEFCE8
+  BorderColor #D28E05
+}
+hide stereotype
