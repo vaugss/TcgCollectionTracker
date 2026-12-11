@@ -1,0 +1,41 @@
+@startuml backup-sequence
+!include style.iuml
+title Backup and restore (zip file chosen by the user)
+autonumber "<b>0."
+skinparam maxMessageSize 220
+
+actor User
+participant "BackupViewModel" as VM
+participant "BackupService" as Svc
+participant "SyncEngine" as Engine
+participant "CollectionRepository" as Repo
+participant "ImageStore" as Img
+
+== Backup ==
+User -> VM : back up (system file picker)
+VM -> Svc : backup(out)
+Svc -> Repo : collections + entries
+Svc -> Img : read photos
+Svc --> VM : zip: manifest.json, data.json,\nphotos/<entry>-front|back.webp
+
+== Restore ==
+User -> VM : choose a file
+VM -> Svc : read(open)
+Svc -> Svc : check manifest (format, schemaVersion),\nvalidate data (times, prices, quantities, ids)
+Svc --> VM : BackupContents (counts) or\nBackupException (NOT_A_BACKUP, TOO_NEW, DAMAGED)
+User -> VM : Replace or Merge
+VM -> Svc : restore(contents, mode)
+Svc -> Engine : pauseWhile { … }\n(sync on hold, holds the push lock)
+activate Engine
+Svc -> Img : save the zip's photos first\n(a broken file changes nothing)
+alt REPLACE
+  Svc -> Repo : delete every collection and its photos\n(cards one by one, so the cloud deletes them too)
+  Svc -> Svc : restore currency setting
+end
+loop each collection and entry not on the phone
+  Svc -> Repo : restoreCollection
+  Svc -> Repo : addCard, or add to an equal stack\n(findStack) + keep the newer prices
+end
+deactivate Engine
+Engine -> Engine : lock released; restored rows are dirty,\nso the next push uploads them
+@enduml

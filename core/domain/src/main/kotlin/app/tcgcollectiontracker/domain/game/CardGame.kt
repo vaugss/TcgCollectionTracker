@@ -34,6 +34,9 @@ interface CardGame {
      * when it has none. Never the database the app reads them from: the app does not show that.
      */
     val priceSource: String? get() = null
+
+    /** Color, cost, rarity order and breakdowns, for sorting and the dashboard. */
+    val traits: GameTraits get() = GameTraits.NONE
 }
 
 /** [label] on a disc of [color] (0xAARRGGBB), in [textColor]. */

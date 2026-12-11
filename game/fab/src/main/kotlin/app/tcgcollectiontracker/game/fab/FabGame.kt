@@ -46,6 +46,7 @@ class FabGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(FabAttributes.PRINT_RUN, "attr_print_run", "Print run"),
     )
     override val recognizerHints: CardRecognizerHints = FabRecognizerHints
+    override val traits = FabTraits
 
     /** Resource, power, defense, life, intellect, tap and untap, as small discs. */
     override fun symbolBadge(token: String): SymbolBadge? = SYMBOLS[token]

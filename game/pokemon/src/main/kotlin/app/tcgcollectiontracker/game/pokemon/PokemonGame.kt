@@ -57,6 +57,7 @@ class PokemonGame(override val cardDataSource: CardDataSource) : CardGame {
         AttributeDef(PokemonAttributes.TYPES, "attr_energy_type", "Type"),
     )
     override val recognizerHints: CardRecognizerHints = PokemonRecognizerHints
+    override val traits = PokemonTraits
     override val priceSource = "TCGplayer, Cardmarket"
 
     /** Energy as the colored discs the cards print, with the type's initial. */

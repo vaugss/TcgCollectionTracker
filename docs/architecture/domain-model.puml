@@ -1,0 +1,117 @@
+@startuml domain-model
+!include style.iuml
+title Domain model (:core:domain, package model)
+skinparam nodesep 40
+skinparam ranksep 50
+hide empty members
+
+class CardCollection {
+  id: String
+  name: String
+  game: GameId
+  createdAt: Instant
+}
+class OwnedCard {
+  id: String
+  collectionId: String
+  printingId: String
+  language: Lang
+  condition: Condition
+  finish: Finish
+  quantity: Int  (> 0)
+  frontImagePath: String?
+  backImagePath: String?
+  addedAt: Instant
+  --
+  stackKey: StackKey
+}
+class StackKey <<data>> {
+  collectionId
+  printingId
+  language
+  condition
+  finish
+}
+interface Card {
+  game: GameId
+  printingId: String
+  name / printedName
+  lang: Lang
+  setCode / setName
+  collectorNumber
+  rarity: String?
+  images: CardImages
+  finishes: Set<Finish>
+  attributes: Map<String, AttrValue>
+}
+class CardSnapshot <<serializable>>
+class CardImages {
+  small / normal / large
+  artCrop / artId
+  backNormal
+  turn: Int
+}
+interface AttrValue <<sealed>>
+class "Text" as AText
+class "Number" as ANumber
+class "TextList" as AList
+class CollectionEntry {
+  owned: OwnedCard
+  card: Card
+  prices: Map<String, PriceQuote>
+  --
+  priceIn(currency): PriceQuote?
+}
+class PriceQuote {
+  brokerId: String
+  price: Money
+  conditionSpecific: Boolean
+  fetchedAt: Instant
+  url: String?
+}
+class Money {
+  amountMinor: Long
+  currency: String
+}
+enum GameId {
+  MTG
+  POKEMON
+  FAB
+  LORCANA
+}
+enum Condition {
+  MINT, NEAR_MINT, EXCELLENT,
+  GOOD, LIGHT_PLAYED, PLAYED, POOR
+}
+enum Finish {
+  NONFOIL, FOIL, ETCHED,
+  REVERSE_HOLO, COLD_FOIL, GOLD_FOIL
+}
+enum Lang {
+  EN, PT, ES, DE, FR, IT,
+  JA, KO, RU, ZHS, ZHT, OTHER
+}
+
+CardCollection "1" *-- "0..*" OwnedCard : holds >
+OwnedCard ..> StackKey : identical key = same stack
+CollectionEntry o-- OwnedCard
+CollectionEntry o-- Card
+CollectionEntry o-- "0..*" PriceQuote : one per market
+PriceQuote *-- Money
+Card <|.. CardSnapshot
+Card *-- CardImages
+Card *-- "0..*" AttrValue
+AttrValue <|-- AText
+AttrValue <|-- ANumber
+AttrValue <|-- AList
+CardCollection --> GameId
+OwnedCard --> Condition
+OwnedCard --> Finish
+OwnedCard --> Lang
+
+note right of CardSnapshot
+  A card's catalog data is stored as JSON
+  with each owned stack, so collections
+  show offline and survive source changes.
+end note
+@enduml

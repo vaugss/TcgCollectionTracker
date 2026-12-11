@@ -41,6 +41,7 @@ class MtgGame(override val cardDataSource: CardDataSource) : CardGame {
     /** Exports carry the full type line ("Legendary Creature — Elf Druid"). */
     override val exportAttributes = listOf(AttributeDef(MtgAttributes.TYPE_LINE, "attr_type_line", "Type"))
     override val recognizerHints: CardRecognizerHints = MtgRecognizerHints
+    override val traits = MtgTraits
 
     /** Cards saved before the type line was split only have type_line; derive the parts from it. */
     override fun symbolImageUrl(token: String): String? = MtgSymbols.imageUrl(token)

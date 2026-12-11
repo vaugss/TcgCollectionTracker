@@ -95,4 +95,14 @@ class LorcanaTest {
         assertEquals("12", h.parseInfoLine("Aisha D. 12/204")!!.collectorNumber)
         assertNull(h.parseInfoLine("Disney Lorcana"))
     }
+
+    @Test fun `sorts and charts by ink, cost, rarity and type`() = runTest {
+        val (src, _) = source { _, _ -> HttpStatusCode.OK to fixture("search_stitch.json") }
+        val cards = src.search("stitch").cards
+        assertEquals(setOf("amber", "multicolor"), cards.mapNotNull { LorcanaTraits.colorGroup(it) }.toSet())
+        assertEquals("character", LorcanaTraits.type(cards.first()))
+        assert(LorcanaTraits.rarityRank("Iconic") > LorcanaTraits.rarityRank("Super_rare"))
+        val (one, _) = source { _, _ -> HttpStatusCode.OK to fixture("elsa.json") }
+        assertEquals(8.0, LorcanaTraits.cost(one.byPrinting("1", "0207")!!))
+    }
 }

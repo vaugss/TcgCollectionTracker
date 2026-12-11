@@ -1,5 +1,7 @@
 package app.tcgcollectiontracker.feature.collections
 
+import androidx.compose.material.icons.filled.BarChart
+
 import androidx.compose.material.icons.filled.AccountCircle
 import app.tcgcollectiontracker.feature.account.SyncStatusIcon
 import app.tcgcollectiontracker.feature.ExportMenuItems
@@ -35,7 +37,12 @@ import app.tcgcollectiontracker.domain.model.GameId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CollectionsScreen(onOpen: (String) -> Unit, onAccount: (() -> Unit)?, vm: CollectionsViewModel = hiltViewModel()) {
+fun CollectionsScreen(
+    onOpen: (String) -> Unit,
+    onAccount: (() -> Unit)?,
+    onGameDashboard: (GameId) -> Unit,
+    vm: CollectionsViewModel = hiltViewModel(),
+) {
     val groups by vm.groups.collectAsStateWithLifecycle()
     val pendingDelete by vm.pendingDelete.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
@@ -98,12 +105,27 @@ fun CollectionsScreen(onOpen: (String) -> Unit, onAccount: (() -> Unit)?, vm: Co
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                 data.forEach { (game, collections) ->
                     item(key = "header-$game") {
-                        Text(
-                            vm.gameName(game).uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 6.dp),
-                        )
+                        // The game's name, with its dashboard across all its collections.
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                vm.gameName(game).uppercase(),
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (vm.isSupported(game)) {
+                                IconButton(onClick = { onGameDashboard(game) }) {
+                                    Icon(
+                                        Icons.Default.BarChart,
+                                        stringResource(R.string.dashboard_for, vm.gameName(game)),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
                     }
                     items(collections, key = { it.id }) { c ->
                         ListItem(

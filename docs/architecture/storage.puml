@@ -1,0 +1,70 @@
+@startuml storage
+allowmixing
+!include style.iuml
+title Where data is kept
+skinparam nodesep 25
+skinparam ranksep 50
+hide empty members
+hide circle
+
+package "On the phone — app files (filesDir)" {
+  package "Room database (TcgCollectionTrackerDatabase, schema v3)" as room {
+    entity collections {
+      * id : TEXT <<PK>>
+      name, game, created_at
+      updated_at, owner_uid
+      local_only, dirty
+    }
+    entity owned_cards {
+      * id : TEXT <<PK>>
+      collection_id <<FK, cascade>>
+      printing_id, language, condition, finish
+      quantity, added_at
+      front_image, back_image
+      card_json, card_name
+      updated_at, dirty
+    }
+    entity prices {
+      * owned_card_id <<FK, cascade>>
+      * broker_id
+      amount_minor, currency
+      condition_specific, fetched_at, url
+    }
+    entity sync_tombstones {
+      * id : TEXT <<PK>>
+      kind, collection_id
+      owner_uid, deleted_at
+    }
+  }
+  folder "scans/\n(ImageStore: card photos, WebP)" as photos
+  file "DataStore 'settings'\nprice_currency\nsort_<collectionId>" as ds
+}
+package "On the phone — rebuildable" {
+  folder "cacheDir/scryfall, /tcgdex, /lorcast\n(API answers, 24 h)" as apicache
+  folder "cacheDir/art\n(candidate card images for art matching)" as artcache
+  folder "noBackupFilesDir/fab\n(Flesh and Blood card list, downloaded once)" as fabdata
+  apicache -[hidden]down- artcache
+  artcache -[hidden]down- fabdata
+}
+cloud "Firestore (signed in)" {
+  rectangle "users/{uid}/collections/{collectionId}\nname, game, createdAt, updatedAt, deleted" as fcol
+  rectangle "users/{uid}/collections/{collectionId}/entries/{entryId}\nprintingId, language, condition, finish, quantity,\naddedAt, cardJson, cardName, updatedAt, deleted" as fent
+}
+file "Backup zip (user's choice of place)\nmanifest.json, data.json, photos/" as zip
+
+collections ||--o{ owned_cards
+owned_cards ||--o{ prices
+owned_cards ..> photos : front_image /\nback_image paths
+fcol ||--o{ fent
+collections ..> fcol : synced\n(owner_uid set,\nnot local_only)
+owned_cards ..> fent
+sync_tombstones ..> fcol : pushed as\ndeleted = true
+room ..> zip : BackupService
+photos ..> zip
+
+note bottom of fent
+  Prices and photos are not synced:
+  prices are fetched again on each phone,
+  photos stay on the phone that took them.
+end note
+@enduml

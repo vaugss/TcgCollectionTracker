@@ -1,0 +1,74 @@
+@startuml layers
+!include style.iuml
+title Layers: screens, view models, use cases, domain interfaces, implementations
+skinparam nodesep 20
+skinparam ranksep 45
+
+package "UI — Compose screens (:app feature/*)" as L1 {
+  rectangle "CollectionsScreen\nCollectionScreen\nDashboardScreen" as s1
+  rectangle "ScanScreen\nScanReview / Result" as s2
+  rectangle "AddCard / EditCard\nAccount / Register\nBackup views" as s3
+}
+package "ViewModels (Hilt @HiltViewModel)" as L2 {
+  rectangle "CollectionsVM\nCollectionVM\nDashboardVM" as v1
+  rectangle "ScanViewModel\n(+ ScanSession)" as v2
+  rectangle "AddCardVM / EditCardVM\nAccountVM / RegisterVM\nBackupVM" as v3
+}
+package "Use cases & services (:core:domain)" as L3 {
+  rectangle "AddCardToCollection\nEditOwnedCard\nDeleteCollection\nMergeDuplicateCopies" as u1
+  rectangle "RefreshPrices\nCollectionValue\nCollectionStats\nCardSorter" as u2
+  rectangle "CardRecognizer\nHashArtMatcher\nCardDetector" as u3
+  rectangle "SyncEngine\nBackupService\nExporters (CSV/XLSX/JSON)" as u4
+}
+package "Domain interfaces (:core:domain)" as L4 {
+  interface CollectionRepository
+  interface ImageStore
+  interface "CardGame /\nCardGameRegistry" as CardGame
+  interface CardDataSource
+  interface PriceBroker
+  interface CardTextReader
+  interface AuthService
+  interface SyncBackend
+  interface SyncStore
+  interface "PricePreferences\nSortPreferences" as Prefs
+}
+package "Implementations" as L5 {
+  rectangle "RoomCollectionRepository\nRoomSyncStore\nFileImageStore\n(:core:data)" as i1
+  rectangle "MtgGame, PokemonGame,\nLorcanaGame, FabGame\n+ data sources, price brokers\n(:game:*)" as i2
+  rectangle "FirebaseAuthService\nFirestoreSyncBackend\n(:backend:firebase)" as i3
+  rectangle "MlKitCardTextReader\nDataStore*Preferences\n(:app)" as i4
+}
+
+s1 -down-> v1
+s2 -down-> v2
+s3 -down-> v3
+v1 -down-> u1
+v1 -down-> u2
+v2 -down-> u3
+v2 -down-> u1
+v3 -down-> u4
+u1 -down-> CollectionRepository
+u1 -down-> ImageStore
+u2 -down-> PriceBroker
+u3 -down-> CardDataSource
+u3 -down-> CardTextReader
+u4 -down-> SyncBackend
+u4 -down-> SyncStore
+i1 -up-|> CollectionRepository
+i1 -up-|> SyncStore
+i1 -up-|> ImageStore
+i2 -up-|> CardGame
+i2 -up-|> CardDataSource
+i2 -up-|> PriceBroker
+i3 -up-|> AuthService
+i3 -up-|> SyncBackend
+i4 -up-|> CardTextReader
+i4 -up-|> Prefs
+
+note right of L5
+  <b>Hilt wiring</b>: di/AppModule (SingletonComponent)
+  provides every implementation for its interface.
+  Without app/google-services.json (BuildConfig.FIREBASE = false)
+  it binds InMemoryAuthService and SyncBackend.None instead.
+end note
+@enduml

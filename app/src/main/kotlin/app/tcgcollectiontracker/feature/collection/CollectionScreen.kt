@@ -6,6 +6,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.platform.LocalContext
 import app.tcgcollectiontracker.feature.collections.DeleteCollectionDialog
@@ -58,11 +61,12 @@ fun CollectionScreen(
     onAddCard: () -> Unit,
     onScan: () -> Unit,
     onEditCard: (ownedId: String) -> Unit,
+    onDashboard: () -> Unit,
     vm: CollectionViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     // Track the open card by id so the sheet shows live values (e.g. after a quantity change).
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    var selectedId by rememberSaveable { mutableStateOf(vm.initialCard) }
     val selected = selectedId?.let { id -> state.entries?.firstOrNull { it.owned.id == id } }
     val snackbar = remember { SnackbarHostState() }
     val updatedText = state.lastRefreshCount?.let { stringResource(R.string.prices_updated, it) }
@@ -72,6 +76,7 @@ fun CollectionScreen(
     }
 
     var menu by remember { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -97,6 +102,19 @@ fun CollectionScreen(
                     } else if (vm.availableBrokers.isNotEmpty()) {
                         IconButton(onClick = vm::refresh) {
                             Icon(Icons.Default.Refresh, stringResource(R.string.refresh_prices))
+                        }
+                    }
+                    IconButton(onClick = onDashboard, enabled = state.collection != null) {
+                        Icon(Icons.Default.BarChart, stringResource(R.string.dashboard))
+                    }
+                    Box {
+                        val sortName = sortLabel(state.sort.key, vm.colorLabelKey, vm.costLabelKey)
+                        val direction = stringResource(if (state.sort.descending) R.string.sort_descending else R.string.sort_ascending)
+                        IconButton(onClick = { sortMenu = true }) {
+                            Icon(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.sorted_by, sortName, direction))
+                        }
+                        SortMenu(sortMenu, state.sort, vm.sortKeys, vm.colorLabelKey, vm.costLabelKey, onDismiss = { sortMenu = false }) {
+                            vm.sortBy(it); sortMenu = false
                         }
                     }
                     Box {
@@ -325,7 +343,7 @@ private fun DetailLine(label: String, value: String) {
 /** Switches the list, the total and exports between the currencies there are prices in. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CurrencyChoice(currencies: List<String>, selected: String, onSelect: (String) -> Unit) {
+internal fun CurrencyChoice(currencies: List<String>, selected: String, onSelect: (String) -> Unit) {
     val label = stringResource(R.string.price_currency)
     SingleChoiceSegmentedButtonRow(Modifier.semantics { contentDescription = label }) {
         currencies.forEachIndexed { i, code ->

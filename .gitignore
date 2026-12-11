@@ -9,3 +9,6 @@ captures/
 google-services.json
 *.keystore
 *.jks
+
+# PlantUML jar, see tools/render-diagrams.ps1
+tools/plantuml/*.jar

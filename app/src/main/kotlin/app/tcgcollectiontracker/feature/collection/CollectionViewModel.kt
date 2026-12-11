@@ -1,6 +1,11 @@
 package app.tcgcollectiontracker.feature.collection
 
 import app.tcgcollectiontracker.domain.pricing.PricePreferences
+import app.tcgcollectiontracker.domain.collection.SortPreferences
+import app.tcgcollectiontracker.domain.game.GameTraits
+import app.tcgcollectiontracker.domain.usecase.CardSort
+import app.tcgcollectiontracker.domain.usecase.CardSorter
+import app.tcgcollectiontracker.domain.usecase.SortKey
 import android.util.Log
 import app.tcgcollectiontracker.domain.export.ExportFormat
 import app.tcgcollectiontracker.domain.export.Exporter
@@ -45,8 +50,12 @@ class CollectionViewModel @Inject constructor(
     private val deleteCollection: DeleteCollection,
     private val exporters: List<@JvmSuppressWildcards Exporter>,
     private val pricePreferences: PricePreferences,
+    private val sortPreferences: SortPreferences,
 ) : ViewModel() {
     private val collectionId: String = checkNotNull(savedState[Routes.ARG_COLLECTION_ID])
+
+    /** A card to open when the screen first shows (from the dashboard's most expensive cards). */
+    val initialCard: String? = savedState[Routes.ARG_CARD]
 
     data class UiState(
         val collection: CardCollection? = null,
@@ -56,6 +65,8 @@ class CollectionViewModel @Inject constructor(
         val lastRefreshCount: Int? = null,
         /** The currency the list and the total are in. */
         val currency: String = "USD",
+        /** The order [entries] are in. */
+        val sort: CardSort = CardSort(),
     )
 
     private val collection = flow { emit(repository.collection(collectionId)) }
@@ -63,12 +74,35 @@ class CollectionViewModel @Inject constructor(
 
     val state: StateFlow<UiState> = combine(
         collection, repository.observeEntries(collectionId), refreshState, pricePreferences.currency,
-    ) { c, entries, (refreshing, count), currency ->
-        UiState(c, entries, CollectionValue.of(entries, currency), refreshing, count, currency)
+        sortPreferences.sort(collectionId).map { it ?: CardSort() },
+    ) { c, entries, (refreshing, count), preferred, sort ->
+        // A game priced in one currency only (Lorcana: dollars) is shown in it whatever the preference.
+        val currency = currenciesOf(c).let { if (it.isEmpty() || preferred in it) preferred else it.first() }
+        val sorted = CardSorter.sort(entries, sort, currency, traits(c))
+        UiState(c, sorted, CollectionValue.of(entries, currency), refreshing, count, currency, sort)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
+    private fun traits(c: CardCollection?): GameTraits =
+        c?.game?.takeIf(games::isSupported)?.let { games[it].traits } ?: GameTraits.NONE
+
+    /** What this collection's game can be sorted by. */
+    val sortKeys: List<SortKey> get() = SortKey.available(traits(state.value.collection))
+
+    /** String resource names for the game's color and cost sorts ("sort_mana_value"), when it has them. */
+    val colorLabelKey: String? get() = traits(state.value.collection).colorLabelKey
+    val costLabelKey: String? get() = traits(state.value.collection).costLabelKey
+
+    /** Sorts by [key]; picking the current key again turns the order around. Remembered for this collection. */
+    fun sortBy(key: SortKey) {
+        val next = state.value.sort.select(key)
+        viewModelScope.launch { sortPreferences.setSort(collectionId, next) }
+    }
+
     /** Currencies this collection's game has prices in (for Magic: USD and EUR), to choose from. */
-    val currencies: List<String> get() = availableBrokers.map { it.currency }.distinct()
+    val currencies: List<String> get() = currenciesOf(state.value.collection)
+
+    private fun currenciesOf(c: CardCollection?): List<String> =
+        c?.let { brokers.filter { b -> c.game in b.supportedGames } }.orEmpty().map { it.currency }.distinct()
 
     fun setCurrency(currency: String) {
         viewModelScope.launch { pricePreferences.setCurrency(currency) }

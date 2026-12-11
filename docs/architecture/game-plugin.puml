@@ -1,0 +1,85 @@
+@startuml game-plugin
+allowmixing
+!include style.iuml
+title Per-game plug-in: what a game module provides
+skinparam nodesep 30
+skinparam ranksep 50
+hide empty members
+
+package ":core:domain" {
+  interface CardGame {
+    id: GameId
+    displayName
+    attributeSchema / exportAttributes
+    cardDataSource: CardDataSource
+    recognizerHints: CardRecognizerHints
+    traits: GameTraits
+    symbolImageUrl() / symbolBadge()
+  }
+  interface CardDataSource {
+    search(query, page)
+    byPrinting(set, number, lang)
+    byId(printingId)
+    printingsOf(name)
+    fuzzyNamed(name)
+  }
+  interface CardRecognizerHints {
+    nameRegion / infoLineRegion
+    artRegion / setSymbolRegion
+    parseInfoLine(text)
+  }
+  interface GameTraits {
+    colorGroup() / colorOrder
+    cost() / rarityOrder
+    breakdowns
+  }
+  interface PriceBroker {
+    id / currency
+    supportedGames
+    quote(card, lang, condition, finish)
+  }
+  class CardGameRegistry {
+    available: List<CardGame>
+    get(id) / isSupported(id)
+  }
+}
+
+package ":game:<name> (e.g. :game:lorcana)" as mod {
+  class "LorcanaGame" as G
+  class "LorcastCardDataSource" as DS
+  class "LorcanaRecognizerHints" as H
+  class "LorcanaTraits" as T
+  class "LorcastPriceBroker" as P
+}
+package ":game:common" {
+  class PacedHttpClient
+  class ResponseCache
+}
+package ":app di/AppModule" as di {
+  rectangle "games()\n→ CardGameRegistry" as reg
+  rectangle "priceBrokers()\n→ list of PriceBroker" as brokers
+}
+
+CardGameRegistry o-- "*" CardGame
+CardGame --> CardDataSource
+CardGame --> CardRecognizerHints
+CardGame --> GameTraits
+G ..|> CardGame
+DS ..|> CardDataSource
+H ..|> CardRecognizerHints
+T ..|> GameTraits
+P ..|> PriceBroker
+DS --> PacedHttpClient
+PacedHttpClient --> ResponseCache
+reg ..> G : adds the game
+brokers ..> P : adds its markets
+
+note bottom of di
+  <b>Adding a game</b>
+  1. GameId value in :core:domain.
+  2. New :game:<name> module (settings.gradle.kts), depending on :game:common.
+  3. CardGame + CardDataSource + CardRecognizerHints (+ GameTraits; PriceBroker if prices exist).
+  4. Register both in AppModule; add the module to :app's dependencies.
+  5. Labels/strings for its attributes, rarities and breakdowns (6 locales).
+end note
+@enduml
