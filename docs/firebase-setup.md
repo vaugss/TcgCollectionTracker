@@ -90,6 +90,24 @@ has no web client, and Google sign-in then reports that it isn't available.
    **Upload**, Firestore shows them under **users → (uid) → collections**, each with its cards in
    **entries**.
 
+## 7. Protect the project (before publishing)
+
+1. **Authentication → Settings → User actions:** turn on **Email enumeration protection**, so
+   sign-in and password reset don't reveal whether an email has an account.
+2. **Authentication → Settings → Password policy:** require at least 8 characters, as the app does
+   (the app also stops at 32).
+3. **App Check → Apps → app.tcgcollectiontracker:** register **Play Integrity** (it needs the app's
+   SHA-256 signing fingerprints, including Play's app signing key once the app is on Play). For
+   debug builds, run the app once, copy the debug token from Logcat (tag
+   `DebugAppCheckProvider`) and add it under **Manage debug tokens**. Watch the App Check metrics
+   for a few days, then **Enforce** it for Cloud Firestore and Authentication.
+4. **Google Cloud console → APIs & Services → Credentials:** restrict the Android API key from
+   `google-services.json` to Android apps with the package `app.tcgcollectiontracker` and its
+   SHA-1 fingerprints, and to the Firebase APIs it uses.
+
+The rules have tests that run against the Firestore emulator: see
+[backend/firebase/rules-test](../backend/firebase/rules-test/README.md).
+
 ## How sync stores collections
 
 The rules above already cover sync: everything lives under the user's own document.

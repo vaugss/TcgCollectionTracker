@@ -80,10 +80,20 @@ is, and each game's own breakdowns. The architecture document with PlantUML diag
 - A test fails the build if raw or string-built SQL appears; lint security checks are errors;
   CodeQL and Dependabot configured; `SECURITY.md`.
 
-**Left for later in this phase:** rules tests with the Firebase emulator, App Check, the Firebase
-Auth settings and API key restrictions (console work), the database encryption decision, a MobSF
-scan of the release APK, and checking scanner set codes and numbers against each game's pattern
-(they are encoded today, not pattern-checked).
+- Scanned set codes and numbers must look printed before a lookup; App Check in the app (Play
+  Integrity in release builds, a debug token in debug builds); rules tests for the Firestore
+  emulator in `backend/firebase/rules-test`.
+
+**Proposed: no database encryption.** The database holds collections and card data, no
+passwords, payment data or tokens; it sits in the app's private storage, which other apps can't read
+and which Android encrypts on nearly every phone (required for phones launched with Android 10 or
+later; the app supports 8 and up), and it is left out of Android's cloud backup. Encrypting it again (SQLCipher) would add a key to manage and slow the app
+down for little gain. To be revisited if the app ever stores something sensitive.
+
+**Left for later in this phase:** the console steps in
+[firebase-setup.md](firebase-setup.md#7-protect-the-project-before-publishing) (App Check
+enforcement, email enumeration protection, password policy, API key restrictions), running the
+rules tests (they download the Firestore emulator), and a MobSF scan of the release APK.
 
 
 Goal: make the app harder to attack or misuse, following the OWASP Mobile Application Security
