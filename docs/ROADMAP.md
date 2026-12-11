@@ -89,7 +89,7 @@ is, and each game's own breakdowns. The architecture document with PlantUML diag
 **Decided (2026-12-11): no database encryption.** The database holds collections and card data, no
 passwords, payment data or tokens; it sits in the app's private storage, which other apps can't read
 and which Android encrypts on nearly every phone (required for phones launched with Android 10 or
-later; the app supports 8 and up), and it is left out of Android's cloud backup. Encrypting it again (SQLCipher) would add a key to manage and slow the app
+later; the app supports 9 and up), and it is left out of Android's cloud backup. Encrypting it again (SQLCipher) would add a key to manage and slow the app
 down for little gain. To be revisited if the app ever stores something sensitive.
 
 **Left for later in this phase:** the console steps in

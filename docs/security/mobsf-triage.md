@@ -19,7 +19,7 @@ Class names in the report are R8's short names; they were mapped back with
 | Finding | Verdict |
 | --- | --- |
 | Base config trusts system certificates | **Intended.** The network security config trusts only the system's certificate authorities (not user-added ones) and forbids clear text. Certificate pinning is not used: the card sources are third-party APIs whose certificates change without notice, and pinning them would break the app. |
-| Can be installed on Android 8.0 (minSdk 26) | **Open decision for phase 6.** Android 8 and 9 no longer get security updates. Raising minSdk to 29 (Android 10) would drop those phones; the app's own data is low-risk, so it stays at 26 for now. |
+| Can be installed on Android 8.0 (minSdk 26) | **Partly addressed (2026-12-11):** minSdk raised to 28 (Android 9), which MediaPipe 1.3.0 needs. Android 9 no longer gets security updates either; raising to 29 (Android 10) stays a phase 6 decision. |
 | `GenericIdpActivity`, `RecaptchaActivity` exported | **Library, needed.** Firebase Auth declares them to receive the browser redirect of Google and reCAPTCHA sign-in. |
 | `RevocationBoundService` exported | **Library, protected.** Google Sign-In's service, guarded by a signature-level permission held only by Google Play services. |
 | `ProfileInstallReceiver` exported | **Library, protected.** AndroidX Profile Installer, guarded by `android.permission.DUMP`, which only the system and adb hold. |
