@@ -23,7 +23,7 @@ class CachedCardImageSource(context: Context, private val http: HttpClient) : Ca
     private val dir = File(context.cacheDir, "art")
 
     override suspend fun load(url: String): ScanImage? = withContext(Dispatchers.IO) {
-        val file = File(dir, sha1(url) + ".jpg")
+        val file = File(dir, digest(url) + ".jpg")
         if (!file.exists()) {
             if (!NetworkSafety.isAllowedImage(url)) return@withContext null
             val response = http.get(ImageCompat.decodable(url)) { header(HttpHeaders.UserAgent, "TcgCollectionTracker/${BuildConfig.VERSION_NAME} (Android)") }
@@ -37,5 +37,5 @@ class CachedCardImageSource(context: Context, private val http: HttpClient) : Ca
         BitmapFactory.decodeFile(file.path)?.let(::BitmapScanImage)
     }
 
-    private fun sha1(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+    private fun digest(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 }
