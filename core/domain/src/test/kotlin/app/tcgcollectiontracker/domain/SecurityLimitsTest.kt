@@ -122,5 +122,17 @@ class SecurityLimitsTest {
         assertFalse(StoredData.isValid(SyncCollection("c1", "x".repeat(61), "MTG", 0, 0)))
         assertFalse(StoredData.isValid(SyncCollection("c1", "Binder", "YUGIOH", 0, 0)))
     }
+
+    @Test fun `set codes and numbers read by the scanner must look printed`() {
+        val read = app.tcgcollectiontracker.domain.game.CardRecognizerHints.InfoLine("../sets", "12?x=1", "en")
+        val kept = app.tcgcollectiontracker.domain.scan.CardRecognizer.plausible(read)
+        assertNull(kept.setCode)
+        assertNull(kept.collectorNumber)
+        assertEquals("en", kept.langCode)
+        val ok = app.tcgcollectiontracker.domain.scan.CardRecognizer.plausible(
+            app.tcgcollectiontracker.domain.game.CardRecognizerHints.InfoLine("NEO", "226★", null))
+        assertEquals("NEO", ok.setCode)
+        assertEquals("226★", ok.collectorNumber)
+    }
 }
 
