@@ -16,3 +16,6 @@ tools/plantuml/*.jar
 # Rules tests
 node_modules/
 firestore-debug.log
+
+# Local security scan reports (they quote the Firebase API key)
+security-reports/
