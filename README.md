@@ -33,8 +33,8 @@ Requires JDK 17+ and the Android SDK (API 37).
 
 ## Roadmap
 
-Phases 1–5 are built: foundation, scanning, accounts and data, more card games, sorting and
-dashboards. Next come **secure coding** and then **Play Store publication**. The full plan, with
+Phases 1–4 are built: foundation, scanning, accounts and data, and more card games with sorting
+and dashboards. Next come **secure coding** and then **Play Store publication**. The full plan, with
 the decisions taken so far, is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Card data and prices from [Scryfall](https://scryfall.com/docs/api). Card images are © Wizards of the Coast.

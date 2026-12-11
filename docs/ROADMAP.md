@@ -1,17 +1,16 @@
 # Roadmap
 
-The plan in phases, what each one delivered, and the decisions taken on the way. Phases 1–5 are
-built; 6 and 7 are next. Diagrams of how the app is built are in [ARCHITECTURE.md](ARCHITECTURE.md).
+The plan in phases, what each one delivered, and the decisions taken on the way. Phases 1–4 are
+built; 5 and 6 are next. Diagrams of how the app is built are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | # | Phase | Status |
 | --- | --- | --- |
 | 1 | Foundation | Done (PR #1, #2) |
 | 2 | Scanning | Done (PR #3, #5) |
 | 3 | Accounts and data | Done (PR #4, #6, #7) |
-| 4 | More card games | Done (PR #8) |
-| 5 | Sorting, dashboards and architecture docs | Done, on `feat/sorting-and-dashboards` (not merged yet) |
-| 6 | Secure coding | Next |
-| 7 | Play Store publication | Last |
+| 4 | More card games, sorting and dashboards | Games done (PR #8); sorting, dashboards and the architecture document done on `feat/sorting-and-dashboards`, waiting to merge |
+| 5 | Secure coding | Next |
+| 6 | Play Store publication | Last |
 
 ## 1. Foundation — done
 
@@ -30,14 +29,12 @@ on-device image model), a confirm popup that asks only on close calls.
 Google and email sign-in with a profile, cloud sync through Firestore, CSV / Excel / JSON export
 of one or all collections, backup to a zip and restore (replace or merge), euro or dollar prices.
 
-## 4. More card games — done
+## 4. More card games, sorting and dashboards — games done; the rest waiting to merge
 
 Pokémon TCG, Disney Lorcana and Flesh and Blood next to Magic: collections, search, scanning,
-prices where the source has them, export columns per game.
+prices where the source has them, export columns per game (merged, PR #8).
 
-## 5. Sorting, dashboards and architecture docs — done, waiting to merge
-
-Sort a collection by date added, name, set and number, price, rarity, the game's colour and its
+Then, on `feat/sorting-and-dashboards`: sort a collection by date added, name, set and number, price, rarity, the game's colour and its
 cost, either way, remembered per collection. Dashboards per collection and per game: copies,
 unique cards, value, cards per rarity, the five most expensive cards, how concentrated the value
 is, and each game's own breakdowns. The architecture document with PlantUML diagrams.
@@ -64,7 +61,7 @@ is, and each game's own breakdowns. The architecture document with PlantUML diag
 - **Documentation**: diagrams are PlantUML sources rendered to SVG with a local jar
   (`tools/render-diagrams.ps1`).
 
-## 6. Secure coding — next
+## 5. Secure coding — next
 
 Goal: make the app harder to attack or misuse, following the OWASP Mobile Application Security
 Verification Standard (MASVS) as the checklist. Each item ends with tests where it can.
@@ -115,7 +112,7 @@ Verification Standard (MASVS) as the checklist. Each item ends with tests where 
   dependency updates; a MobSF scan of the release APK before each release.
 - A short `SECURITY.md`: how to report a problem, what data the app keeps.
 
-## 7. Play Store publication — last
+## 6. Play Store publication — last
 
 - **Account**: Google Play Console developer account (one-time fee, identity verification). A new
   personal account must run a **closed test with at least 12 testers for 14 days** before it can
