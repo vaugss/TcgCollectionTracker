@@ -1,6 +1,7 @@
 # TCG Collection Tracker
 
-Android app for tracking trading card collections, starting with Magic: The Gathering.
+Android app for tracking trading card collections: Magic: The Gathering, Pokémon TCG, Disney
+Lorcana and Flesh and Blood.
 Kotlin, Jetpack Compose, MVVM.
 
 ## Modules
@@ -32,9 +33,8 @@ Requires JDK 17+ and the Android SDK (API 37).
 
 ## Roadmap
 
-1. **Foundation** (this): collections per game, add by search, list with prices, card detail with flip, 6 languages.
-2. **Scanning**: CameraX single and binder modes, ML Kit text, art/set-symbol matching, confirm popup.
-3. **Accounts and data**: Google and email sign-in, cloud sync, JSON/Excel export, backup and restore.
-4. **More games and release**: Pokémon, Flesh and Blood, Lorcana; Play Store.
+Phases 1–5 are built: foundation, scanning, accounts and data, more card games, sorting and
+dashboards. Next come **secure coding** and then **Play Store publication**. The full plan, with
+the decisions taken so far, is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Card data and prices from [Scryfall](https://scryfall.com/docs/api). Card images are © Wizards of the Coast.
