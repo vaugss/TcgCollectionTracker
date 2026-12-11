@@ -13,7 +13,7 @@ android {
         }
     }
     defaultConfig {
-        minSdk = 26
+        minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // The exported schemas let MigrationTestHelper build old database versions on a device.
