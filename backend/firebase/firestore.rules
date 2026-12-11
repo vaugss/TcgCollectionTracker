@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// Security rules for TCG Collection Tracker. Publish them in the Firebase console
+// (Firestore Database → Rules) or with `firebase deploy --only firestore:rules`.
+//
+// Each user reaches only users/{uid} and what is under it. Every write is checked for the
+// fields the app writes, their types and sizes, and the app's limits. The app makes every
+// document id itself (UUIDs), so ids must look like one.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function isId(id) {
+      return id.matches('^[A-Za-z0-9_-]{1,64}$');
+    }
+    function text(v, max) {
+      return v is string && v.size() <= max;
+    }
+    function count(v, low, high) {
+      return v is int && v >= low && v <= high;
+    }
+    function oneOf(v, values) {
+      return v is string && v in values;
+    }
+    // A deletion mark: the record is kept with deleted = true so every phone learns of it.
+    function deletion(d) {
+      return d.deleted == true && d.updatedAt is int;
+    }
+
+    // users/{uid}: the profile.
+    function validProfile(d) {
+      return d.keys().hasOnly(['name', 'surname', 'birthdate', 'country', 'email', 'createdAt', 'updatedAt'])
+        && text(d.name, 50) && text(d.surname, 50)
+        && (d.birthdate == null || (d.birthdate is string && d.birthdate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (d.country == null || (d.country is string && d.country.matches('^[A-Z]{2}$')))
+        && text(d.email, 254)
+        && d.updatedAt is timestamp
+        && (!('createdAt' in d) || d.createdAt is timestamp);
+    }
+
+    // users/{uid}/collections/{id}
+    function validCollection(d) {
+      return d.keys().hasOnly(['name', 'game', 'createdAt', 'updatedAt', 'deleted'])
+        && (deletion(d) || (
+          d.deleted == false
+          && text(d.name, 60) && d.name.size() > 0
+          && oneOf(d.game, ['MTG', 'POKEMON', 'FAB', 'LORCANA'])
+          && d.createdAt is int && d.updatedAt is int));
+    }
+
+    // users/{uid}/collections/{id}/entries/{id}: one stack, up to 9 999 copies.
+    function validEntry(d) {
+      return d.keys().hasOnly(['printingId', 'language', 'condition', 'finish', 'quantity',
+                               'addedAt', 'updatedAt', 'cardJson', 'cardName', 'deleted'])
+        && (deletion(d) || (
+          d.deleted == false
+          && text(d.printingId, 128) && d.printingId.size() > 0
+          && oneOf(d.language, ['EN', 'PT', 'ES', 'DE', 'FR', 'IT', 'JA', 'KO', 'RU', 'ZHS', 'ZHT', 'OTHER'])
+          && oneOf(d.condition, ['MINT', 'NEAR_MINT', 'EXCELLENT', 'GOOD', 'LIGHT_PLAYED', 'PLAYED', 'POOR'])
+          && oneOf(d.finish, ['NONFOIL', 'FOIL', 'ETCHED', 'REVERSE_HOLO', 'COLD_FOIL', 'GOLD_FOIL'])
+          && count(d.quantity, 1, 9999)
+          && d.addedAt is int && d.updatedAt is int
+          && text(d.cardJson, 65536)
+          && text(d.cardName, 200)));
+    }
+
+    match /users/{uid} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid) && validProfile(request.resource.data);
+
+      match /collections/{collectionId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && isId(collectionId) && validCollection(request.resource.data);
+
+        match /entries/{entryId} {
+          allow read, delete: if owner(uid);
+          allow create, update: if owner(uid) && isId(entryId) && validEntry(request.resource.data);
+        }
+      }
+    }
+    // Nothing else is reachable.
+  }
+}
