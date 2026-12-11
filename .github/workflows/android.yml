@@ -24,7 +24,7 @@ jobs:
         run: ./gradlew :app:lintDebug
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tcgcollectiontracker-debug-apk
           path: app/build/outputs/apk/debug/*.apk
