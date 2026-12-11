@@ -50,7 +50,8 @@ service cloud.firestore {
           && d.createdAt is int && d.updatedAt is int));
     }
 
-    // users/{uid}/collections/{id}/entries/{id}: one stack, up to 9 999 copies.
+    // users/{uid}/collections/{id}/entries/{id}: one card with its number of copies (no limit
+    // beyond what a 32-bit number holds).
     function validEntry(d) {
       return d.keys().hasOnly(['printingId', 'language', 'condition', 'finish', 'quantity',
                                'addedAt', 'updatedAt', 'cardJson', 'cardName', 'deleted'])
@@ -60,7 +61,7 @@ service cloud.firestore {
           && oneOf(d.language, ['EN', 'PT', 'ES', 'DE', 'FR', 'IT', 'JA', 'KO', 'RU', 'ZHS', 'ZHT', 'OTHER'])
           && oneOf(d.condition, ['MINT', 'NEAR_MINT', 'EXCELLENT', 'GOOD', 'LIGHT_PLAYED', 'PLAYED', 'POOR'])
           && oneOf(d.finish, ['NONFOIL', 'FOIL', 'ETCHED', 'REVERSE_HOLO', 'COLD_FOIL', 'GOLD_FOIL'])
-          && count(d.quantity, 1, 9999)
+          && count(d.quantity, 1, 2147483647)
           && d.addedAt is int && d.updatedAt is int
           && text(d.cardJson, 65536)
           && text(d.cardName, 200)));

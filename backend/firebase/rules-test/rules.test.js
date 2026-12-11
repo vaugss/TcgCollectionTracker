@@ -53,9 +53,10 @@ test("collections: name up to 60, known games, app-style ids", async () => {
   await assertFails(setDoc(doc(alice(), "users/alice/collections/bad id!"), collection()));
 });
 
-test("entries: 1 to 9 999 copies, known values, sizes", async () => {
-  await assertSucceeds(setDoc(doc(alice(), E), entry({ quantity: 9999 })));
-  await assertFails(setDoc(doc(alice(), E), entry({ quantity: 10000 })));
+test("entries: any number of copies from 1, known values, sizes", async () => {
+  await assertSucceeds(setDoc(doc(alice(), E), entry({ quantity: 50000 })));
+  await assertSucceeds(setDoc(doc(alice(), E), entry({ quantity: 2147483647 })));
+  await assertFails(setDoc(doc(alice(), E), entry({ quantity: 2147483648 })));
   await assertFails(setDoc(doc(alice(), E), entry({ quantity: 0 })));
   await assertFails(setDoc(doc(alice(), E), entry({ quantity: 1.5 })));
   await assertFails(setDoc(doc(alice(), E), entry({ finish: "SHINY" })));

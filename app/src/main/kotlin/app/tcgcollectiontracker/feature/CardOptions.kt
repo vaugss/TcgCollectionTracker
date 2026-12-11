@@ -52,7 +52,7 @@ fun CopyOptionsEditor(
 
 /** − n + control. [onChange] receives the new value; values below [min] are not offered. */
 @Composable
-fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit, min: Int = 1, max: Int = Limits.STACK_QUANTITY) {
+fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit, min: Int = 1, max: Int = Limits.MAX_QUANTITY) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { if (quantity > min) onChange(quantity - 1) }, enabled = quantity > min) { Text("−") }
         Text("$quantity", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)

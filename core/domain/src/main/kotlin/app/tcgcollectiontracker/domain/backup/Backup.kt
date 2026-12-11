@@ -4,7 +4,7 @@ import app.tcgcollectiontracker.domain.model.GameId
 import app.tcgcollectiontracker.domain.limits.StoredData
 import app.tcgcollectiontracker.domain.limits.Limits
 import app.tcgcollectiontracker.domain.limits.LimitExceededException
-import app.tcgcollectiontracker.domain.limits.CopyLimits
+import app.tcgcollectiontracker.domain.limits.EntryLimits
 import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.export.CollectionJson
 import app.tcgcollectiontracker.domain.export.CollectionsJson
@@ -33,7 +33,7 @@ data class BackupManifest(
     val appVersion: String,
     val createdAt: String,
     val collections: Int,
-    val cards: Int,
+    val cards: Long,
     val photos: Int,
 ) {
     companion object {
@@ -69,7 +69,7 @@ class BackupException(val reason: Reason, cause: Throwable? = null) : Exception(
 /** A backup that was read and checked, ready to restore. [open] reads the file again for its photos. */
 class BackupContents(val manifest: BackupManifest, val data: BackupData, internal val open: () -> InputStream) {
     val collections: Int get() = data.collections.size
-    val cards: Int get() = data.collections.sumOf { c -> c.entries.sumOf { it.quantity } }
+    val cards: Long get() = data.collections.sumOf { c -> c.entries.sumOf { it.quantity.toLong() } }
 }
 
 /** How restoring treats what is already on the phone. */
@@ -85,7 +85,7 @@ enum class RestoreMode {
     MERGE,
 }
 
-data class RestoreResult(val collections: Int, val cards: Int)
+data class RestoreResult(val collections: Int, val cards: Long)
 
 /**
  * Backs up everything to a zip and restores it: manifest.json, data.json and photos/ with the
@@ -126,7 +126,7 @@ class BackupService(
             appVersion = appVersion,
             createdAt = clock().toString(),
             collections = docs.size,
-            cards = docs.sumOf { c -> c.entries.sumOf { it.quantity } },
+            cards = docs.sumOf { c -> c.entries.sumOf { it.quantity.toLong() } },
             photos = photos.size,
         )
         val zip = ZipOutputStream(out)
@@ -242,20 +242,18 @@ class BackupService(
         for (c in data.collections) {
             require(c.name.length <= Limits.COLLECTION_NAME) { "collection name too long" }
             c.toCollection()
-            var copies = 0L
             for (e in c.entries) {
-                require(e.quantity in 1..Limits.STACK_QUANTITY) { "quantity out of range" }
+                require(e.quantity in 1..Limits.MAX_QUANTITY) { "quantity out of range" }
                 require(e.card.game == c.game) { "card of another game" }
                 StoredData.checkCard(e.card)
                 listOfNotNull(e.frontImage, e.backImage).forEach { require(PHOTO_NAME.matches(it)) { "unexpected photo name" } }
                 e.toOwned(c.id)
                 e.prices.forEach { it.toQuote(e.card.game) }
-                copies += e.quantity
             }
-            if (copies > Limits.COLLECTION_COPIES) throw LimitExceededException(LimitExceededException.Limit.COLLECTION_COPIES, 0)
-            perGame[c.game] = (perGame[c.game] ?: 0L) + copies
+            if (c.entries.size > Limits.COLLECTION_ENTRIES) throw LimitExceededException(LimitExceededException.Limit.COLLECTION_ENTRIES, 0)
+            perGame[c.game] = (perGame[c.game] ?: 0L) + c.entries.size
         }
-        if (perGame.values.any { it > Limits.GAME_COPIES }) throw LimitExceededException(LimitExceededException.Limit.GAME_COPIES, 0)
+        if (perGame.values.any { it > Limits.GAME_ENTRIES }) throw LimitExceededException(LimitExceededException.Limit.GAME_ENTRIES, 0)
     }
 
     /**
@@ -267,27 +265,28 @@ class BackupService(
         val perGame = mutableMapOf<GameId, Long>()
         if (mode == RestoreMode.MERGE) {
             for (c in repository.observeCollections().first()) {
-                val copies = repository.copiesInCollection(c.id).toLong()
-                perCollection[c.id] = copies
-                perGame[c.game] = (perGame[c.game] ?: 0L) + copies
+                val entries = repository.entriesInCollection(c.id).toLong()
+                perCollection[c.id] = entries
+                perGame[c.game] = (perGame[c.game] ?: 0L) + entries
             }
         }
         for (c in contents.data.collections) {
             for (e in c.entries) {
                 if (mode == RestoreMode.MERGE && repository.entry(e.id) != null) continue
                 if (mode == RestoreMode.MERGE) {
+                    // Copies of a card already on the phone join its entry: no new entry.
                     val stack = repository.findStack(e.toOwned(c.id, front = null, back = null).stackKey)
-                    if (stack != null) CopyLimits.checkStack(stack.quantity, e.quantity)
+                    if (stack != null) { EntryLimits.checkQuantity(stack.quantity, e.quantity); continue }
                 }
-                perCollection[c.id] = (perCollection[c.id] ?: 0L) + e.quantity
-                perGame[c.game] = (perGame[c.game] ?: 0L) + e.quantity
+                perCollection[c.id] = (perCollection[c.id] ?: 0L) + 1
+                perGame[c.game] = (perGame[c.game] ?: 0L) + 1
             }
         }
-        perCollection.values.maxOrNull()?.takeIf { it > Limits.COLLECTION_COPIES }?.let {
-            throw LimitExceededException(LimitExceededException.Limit.COLLECTION_COPIES, 0)
+        perCollection.values.maxOrNull()?.takeIf { it > Limits.COLLECTION_ENTRIES }?.let {
+            throw LimitExceededException(LimitExceededException.Limit.COLLECTION_ENTRIES, 0)
         }
-        perGame.values.maxOrNull()?.takeIf { it > Limits.GAME_COPIES }?.let {
-            throw LimitExceededException(LimitExceededException.Limit.GAME_COPIES, 0)
+        perGame.values.maxOrNull()?.takeIf { it > Limits.GAME_ENTRIES }?.let {
+            throw LimitExceededException(LimitExceededException.Limit.GAME_ENTRIES, 0)
         }
     }
 
@@ -319,7 +318,7 @@ class BackupService(
             contents.data.settings.currency?.let { preferences.setCurrency(it) }
         }
         val used = mutableSetOf<String>()
-        var cards = 0
+        var cards = 0L
         try {
             for (c in contents.data.collections) {
                 if (repository.collection(c.id) == null) repository.restoreCollection(c.toCollection())

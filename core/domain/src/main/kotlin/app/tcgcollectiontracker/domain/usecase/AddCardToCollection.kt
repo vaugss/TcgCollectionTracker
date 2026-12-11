@@ -1,7 +1,7 @@
 package app.tcgcollectiontracker.domain.usecase
 
 import app.tcgcollectiontracker.domain.limits.LimitExceededException
-import app.tcgcollectiontracker.domain.limits.CopyLimits
+import app.tcgcollectiontracker.domain.limits.EntryLimits
 import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.model.Card
 import app.tcgcollectiontracker.domain.model.Condition
@@ -55,11 +55,10 @@ class AddCardToCollection(
             "${request.card.name} (${request.card.setCode}) has no ${request.finish} printing"
         }
 
-        val limits = CopyLimits(repository)
         val key = StackKey(request.collectionId, request.card.printingId, request.language, request.condition, request.finish)
         repository.findStack(key)?.let { existing ->
-            CopyLimits.checkStack(existing.quantity, request.quantity)
-            limits.check(request.collectionId, collection.game, request.quantity)
+            // More copies of a card already in the collection: no new entry, no entry limit.
+            EntryLimits.checkQuantity(existing.quantity, request.quantity)
             val takePhotos = existing.frontImagePath == null && existing.backImagePath == null
             val updated = existing.copy(
                 quantity = existing.quantity + request.quantity,
@@ -71,8 +70,7 @@ class AddCardToCollection(
             return updated
         }
 
-        CopyLimits.checkStack(0, request.quantity)
-        limits.check(request.collectionId, collection.game, request.quantity)
+        EntryLimits(repository).checkNewEntry(request.collectionId, collection.game)
         val owned = OwnedCard(
             id = newId(),
             collectionId = request.collectionId,

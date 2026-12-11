@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.domain.export
 
+import app.tcgcollectiontracker.domain.net.PriceLinks
 import app.tcgcollectiontracker.domain.collection.CollectionRepository
 import app.tcgcollectiontracker.domain.model.CardCollection
 import app.tcgcollectiontracker.domain.model.CardSnapshot
@@ -98,7 +99,7 @@ object CollectionsJson {
         card = e.card.toSnapshot(),
         prices = e.prices.values.sortedBy { it.brokerId }.map { p ->
             PriceJson(market(p.brokerId), BigDecimal.valueOf(p.price.amountMinor, 2).toPlainString(), p.price.currency,
-                p.conditionSpecific, p.fetchedAt.toString(), p.url)
+                p.conditionSpecific, p.fetchedAt.toString(), PriceLinks.clean(p.url))
         },
         frontImage = e.owned.frontImagePath.takeIf { withPhotos },
         backImage = e.owned.backImagePath.takeIf { withPhotos },

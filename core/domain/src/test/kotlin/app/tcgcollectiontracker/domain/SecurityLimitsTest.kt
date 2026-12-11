@@ -44,51 +44,61 @@ class SecurityLimitsTest {
     private suspend fun FakeCollectionRepository.stack(collection: String, qty: Int, id: String) =
         addCard(OwnedCard(id, collection, "p$id", Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, qty, null, null, Instant.EPOCH), testCard("p$id"))
 
-    @Test fun `a collection holds up to 10 000 copies`() = runTest {
+    @Test fun `a collection holds up to 10 000 different cards, copies of one count once`() = runTest {
         val repo = FakeCollectionRepository()
         val discarded = mutableListOf<String>()
         val add = AddCardToCollection(repo, discardImage = { discarded += it })
         val c = repo.createCollection("Binder", GameId.MTG)
-        repo.stack(c.id, 9_999, "a")
+        repeat(9_999) { repo.stack(c.id, 1, "a$it") }
         add(AddCardToCollection.Request(c.id, testCard("p1"), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 1))
         val e = assertFailsWith<LimitExceededException> {
             add(AddCardToCollection.Request(c.id, testCard("p2"), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 1, frontImagePath = "scan.webp"))
         }
-        assertEquals(Limit.COLLECTION_COPIES, e.limit)
-        assertEquals(0, e.room)
+        assertEquals(Limit.COLLECTION_ENTRIES, e.limit)
         assertEquals(listOf("scan.webp"), discarded, "the photo of a card that didn't fit is deleted")
-        assertEquals(10_000, repo.copiesInCollection(c.id))
+        // More copies of a card already there: no new entry, no limit.
+        add(AddCardToCollection.Request(c.id, testCard("p1"), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 50_000))
+        assertEquals(10_000, repo.entriesInCollection(c.id))
+        assertEquals(60_000L, repo.copiesIn(c.id))
     }
 
-    @Test fun `a card game holds up to 200 000 copies across its collections`() = runTest {
+    @Test fun `a card game holds up to 200 000 different cards across its collections`() = runTest {
         val repo = FakeCollectionRepository()
         val add = AddCardToCollection(repo)
-        repeat(20) { i -> repo.stack(repo.createCollection("B$i", GameId.MTG).id, 9_990, "s$i") }
-        val last = repo.createCollection("Empty", GameId.MTG)
+        val c = repo.createCollection("Binder", GameId.MTG)
+        repo.otherEntries[GameId.MTG] = 199_999
+        add(AddCardToCollection.Request(c.id, testCard("x1"), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 1))
         val e = assertFailsWith<LimitExceededException> {
-            add(AddCardToCollection.Request(last.id, testCard("x"), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 201))
+            add(AddCardToCollection.Request(c.id, testCard("x2"), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 1))
         }
-        assertEquals(Limit.GAME_COPIES, e.limit)
-        assertEquals(200, e.room)
+        assertEquals(Limit.GAME_ENTRIES, e.limit)
         // Another game is not affected.
         val poke = repo.createCollection("Poke", GameId.POKEMON)
         add(AddCardToCollection.Request(poke.id, testCard("y", GameId.POKEMON), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 500))
     }
 
-    @Test fun `one stack holds up to 9 999 copies, also when edited`() = runTest {
+    @Test fun `copies of one card have no limit beyond what the number can hold`() = runTest {
         val repo = FakeCollectionRepository()
         val c = repo.createCollection("Binder", GameId.MTG)
         repo.stack(c.id, 9_000, "a")
-        val add = AddCardToCollection(repo)
-        val e = assertFailsWith<LimitExceededException> {
-            add(AddCardToCollection.Request(c.id, testCard("pa"), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 1_000))
-        }
-        assertEquals(Limit.STACK_QUANTITY, e.limit)
-        assertEquals(999, e.room)
         val edit = EditOwnedCard(repo)
-        assertFailsWith<LimitExceededException> { edit(EditOwnedCard.Request("a", Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 10_000)) }
-        edit(EditOwnedCard.Request("a", Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 9_999))
-        assertEquals(9_999, repo.copiesInCollection(c.id))
+        edit(EditOwnedCard.Request("a", Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 25_000))
+        assertEquals(25_000L, repo.copiesIn(c.id))
+        edit(EditOwnedCard.Request("a", Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, Int.MAX_VALUE - 1))
+        val e = assertFailsWith<LimitExceededException> {
+            AddCardToCollection(repo)(AddCardToCollection.Request(c.id, testCard("pa"), Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, 2))
+        }
+        assertEquals(Limit.QUANTITY, e.limit)
+        assertEquals(1L, e.room)
+    }
+
+    @Test fun `dashboard totals don't overflow`() {
+        val many = (1..3).map { i ->
+            CollectionEntry(OwnedCard("o$i", "c", "p$i", Lang.EN, Condition.NEAR_MINT, Finish.NONFOIL, Int.MAX_VALUE, null, null, Instant.EPOCH), testCard("p$i"), emptyMap())
+        }
+        val stats = app.tcgcollectiontracker.domain.usecase.CollectionStats.of(many, "EUR", app.tcgcollectiontracker.domain.game.GameTraits.NONE)
+        assertEquals(3L * Int.MAX_VALUE, stats.copies)
+        assertEquals(3L * Int.MAX_VALUE, stats.byRarity.sumOf { it.copies })
     }
 
     @Test fun `values in a URL path are one encoded segment`() {
@@ -112,7 +122,7 @@ class SecurityLimitsTest {
             SyncEntry(id, "c1", "p1", "EN", "NEAR_MINT", finish, qty, 0, 0, json, "Sol Ring")
         assertTrue(StoredData.isValid(entry()))
         assertFalse(StoredData.isValid(entry(id = "../x")))
-        assertFalse(StoredData.isValid(entry(qty = 10_000)))
+        assertFalse(StoredData.isValid(entry(qty = 0)))
         assertFalse(StoredData.isValid(entry(finish = "SHINY")))
         assertFalse(StoredData.isValid(entry(json = "{not json")))
         val badImage = Json.encodeToString(CardSnapshot.serializer(), testCard().copy(images = CardImages(small = "http://example.test/a.jpg")))

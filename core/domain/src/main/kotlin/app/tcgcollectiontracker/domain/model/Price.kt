@@ -4,7 +4,7 @@ import java.time.Instant
 
 /** Money in minor units (cents) to avoid floating-point drift in totals. */
 data class Money(val amountMinor: Long, val currency: String) {
-    operator fun times(n: Int) = Money(amountMinor * n, currency)
+    operator fun times(n: Int) = Money(Math.multiplyExact(amountMinor, n.toLong()), currency)
     operator fun plus(other: Money): Money {
         require(currency == other.currency) { "Cannot add $currency and ${other.currency}" }
         return Money(amountMinor + other.amountMinor, currency)
