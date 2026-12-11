@@ -20,6 +20,8 @@ class TcgCollectionTrackerApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        // Only this app, unmodified, may reach the cloud (enforced in the Firebase console).
+        if (BuildConfig.FIREBASE) AppCheck.install(this)
         // Syncs whenever someone is signed in; does nothing otherwise.
         sync.start(appScope)
     }
