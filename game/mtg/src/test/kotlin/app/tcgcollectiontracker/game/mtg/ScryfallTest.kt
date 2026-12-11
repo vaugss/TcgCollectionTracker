@@ -157,6 +157,20 @@ class ScryfallTest {
         assertEquals("(!\"Lightning Bolt\") game:paper", q)
     }
 
+    @Test fun `a search can't step out of the paper-only filter`() = runTest {
+        val (c, seen) = client { HttpStatusCode.OK to """{"object":"list","total_cards":0,"has_more":false,"data":[]}""" }
+        ScryfallCardDataSource(c).search("bolt) or (game:arena")
+        val q = java.net.URLDecoder.decode(seen.single().substringAfter("q=").substringBefore('&'), "UTF-8")
+        assertEquals("(bolt or game:arena) game:paper", q)
+        assertEquals("(a (b) c)", "(" + ScryfallClient.balanced("a (b) c") + ")")
+    }
+
+    @Test fun `set and number from a scan stay path segments`() = runTest {
+        val (c, seen) = client { HttpStatusCode.NotFound to """{"object":"error","code":"not_found","status":404}""" }
+        ScryfallCardDataSource(c).byPrinting("cmm/../sets", "410?x", null)
+        assertEquals(listOf("/cards/cmm%2F..%2Fsets/410%3Fx"), seen)
+    }
+
     @Test fun `leaves out digital-only printings`() = runTest {
         val sol = ScryfallClient.JSON.decodeFromString<ScryfallCard>(fixture("sol_ring.json"))
         val paper = sol.copy(id = "paper", games = listOf("paper", "mtgo"))

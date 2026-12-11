@@ -1,5 +1,9 @@
 package app.tcgcollectiontracker.game.lorcana
 
+import app.tcgcollectiontracker.domain.limits.StoredData
+import app.tcgcollectiontracker.domain.limits.TextInput
+import app.tcgcollectiontracker.domain.limits.Limits
+import app.tcgcollectiontracker.domain.net.UrlPath
 import app.tcgcollectiontracker.domain.card.CardDataSource
 import app.tcgcollectiontracker.domain.card.CardPage
 import app.tcgcollectiontracker.domain.model.AttrValue
@@ -129,6 +133,7 @@ class LorcastCardDataSource(private val http: PacedHttpClient) : CardDataSource 
 
     /** Lorcast doesn't page: every match comes at once, so page 2 on is empty. */
     override suspend fun search(query: String, page: Int): CardPage {
+        val query = TextInput.clean(query, Limits.SEARCH)
         if (query.isBlank() || page > 1) return CardPage(emptyList(), 0, false)
         val cards = searchCards(query.trim())
         return CardPage(cards, cards.size, false)
@@ -142,18 +147,18 @@ class LorcastCardDataSource(private val http: PacedHttpClient) : CardDataSource 
     }
 
     override suspend fun byPrinting(setCode: String, collectorNumber: String, lang: Lang?): Card? =
-        card("cards/${setCode.trim()}/${collectorNumber.trim().trimStart('0').ifEmpty { "0" }}")
+        UrlPath.of("cards", setCode, collectorNumber.trim().trimStart('0').ifEmpty { "0" })?.let { card(it) }
 
-    override suspend fun byId(printingId: String): Card? = card("cards/$printingId")
+    override suspend fun byId(printingId: String): Card? = UrlPath.of("cards", printingId)?.let { card(it) }
 
     internal suspend fun raw(printingId: String): LorcastCard? =
-        http.get("cards/$printingId")?.let { Lorcast.JSON.decodeFromString<LorcastCard>(it) }
+        UrlPath.of("cards", printingId)?.let { http.get(it) }?.let { Lorcast.JSON.decodeFromString<LorcastCard>(it) }
 
     private suspend fun card(path: String): Card? =
         http.get(path)?.let { LorcastMapper.toCard(Lorcast.JSON.decodeFromString<LorcastCard>(it)) }
 
     override suspend fun printingsOf(name: String): List<Card> {
-        val parts = name.split(" - ", limit = 2)
+        val parts = TextInput.clean(name, StoredData.CARD_NAME).split(" - ", limit = 2)
         val q = buildString {
             append("n:\"").append(parts[0].replace("\"", "")).append('"')
             parts.getOrNull(1)?.let { append(" v:\"").append(it.replace("\"", "")).append('"') }

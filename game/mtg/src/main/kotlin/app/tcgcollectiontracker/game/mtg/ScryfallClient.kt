@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.game.mtg
 
+import app.tcgcollectiontracker.domain.net.UrlPath
 import app.tcgcollectiontracker.domain.card.CardSourceException
 import app.tcgcollectiontracker.domain.card.CardSourceRateLimitedException
 import io.ktor.client.HttpClient
@@ -74,17 +75,14 @@ class ScryfallClient(
         params = listOf("q" to paperOnly(query), "unique" to "prints", "order" to "released", "page" to page.toString()),
     )
 
-    internal suspend fun card(id: String): ScryfallCard? = call("cards/$id")
+    internal suspend fun card(id: String): ScryfallCard? = UrlPath.of("cards", id)?.let { call(it) }
 
     /** Scryfall's forgiving name lookup; null when the name is ambiguous or unknown. */
     internal suspend fun named(fuzzy: String): ScryfallCard? = call("cards/named", slow = true, params = listOf("fuzzy" to fuzzy))
 
     internal suspend fun cardBySetNumber(set: String, number: String, lang: String?): ScryfallCard? {
-        val path = buildString {
-            append("cards/").append(set.lowercase()).append('/').append(number)
-            if (lang != null) append('/').append(lang)
-        }
-        return call(path)
+        val path = if (lang != null) UrlPath.of("cards", set.lowercase(), number, lang) else UrlPath.of("cards", set.lowercase(), number)
+        return path?.let { call(it) }
     }
 
     private suspend inline fun <reified T> call(
@@ -139,7 +137,19 @@ class ScryfallClient(
         /** How far below Scryfall's limits we stay: every gap and the cool-down are this much longer. */
         const val SCRYFALL_SAFETY_FACTOR = 1.5
         /** [query] limited to printings that exist on paper. */
-        internal fun paperOnly(query: String) = "($query) game:paper"
+        internal fun paperOnly(query: String) = "(${balanced(query)}) game:paper"
+
+        /**
+         * The query with its brackets balanced, so it can't close the bracket around it and
+         * escape the "game:paper" filter; unbalanced brackets are dropped.
+         */
+        internal fun balanced(query: String): String {
+            var depth = 0
+            for (c in query) {
+                if (c == '(') depth++ else if (c == ')' && --depth < 0) break
+            }
+            return if (depth == 0) query else query.replace("(", "").replace(")", "")
+        }
         const val BASE_URL = "https://api.scryfall.com/"
         /** The form Scryfall's docs give for a generic preference. */
         const val ACCEPT = "application/json;q=0.9,*/*;q=0.8"
