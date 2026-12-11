@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.game.lorcana
 
+import app.tcgcollectiontracker.domain.net.PriceLinks
 import app.tcgcollectiontracker.domain.card.CardDataSource
 import app.tcgcollectiontracker.domain.game.AttributeDef
 import app.tcgcollectiontracker.domain.game.CardGame
@@ -119,6 +120,6 @@ class LorcastPriceBroker(
             else -> null
         } ?: return null
         val money = Money.parse("%.2f".format(java.util.Locale.ROOT, value), currency) ?: return null
-        return PriceQuote(id, money, conditionSpecific = false, fetchedAt = Instant.now(clock), url = c.purchaseUris?.get("tcgplayer"))
+        return PriceQuote(id, money, conditionSpecific = false, fetchedAt = Instant.now(clock), url = PriceLinks.clean(c.purchaseUris?.get("tcgplayer")))
     }
 }

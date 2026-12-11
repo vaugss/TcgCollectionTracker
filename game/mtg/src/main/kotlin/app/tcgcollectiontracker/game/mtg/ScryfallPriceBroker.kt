@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.game.mtg
 
+import app.tcgcollectiontracker.domain.net.PriceLinks
 import app.tcgcollectiontracker.domain.model.Card
 import app.tcgcollectiontracker.domain.model.Condition
 import app.tcgcollectiontracker.domain.model.Finish
@@ -54,7 +55,7 @@ class ScryfallPriceBroker(
             price = money,
             conditionSpecific = false,
             fetchedAt = Instant.now(clock),
-            url = sc.purchaseUris?.get(market.purchaseKey),
+            url = PriceLinks.clean(sc.purchaseUris?.get(market.purchaseKey)),
         )
     }
 }
