@@ -26,8 +26,8 @@ class BackupViewModel @Inject constructor(private val service: BackupService) : 
         data object Working : State
         /** A checked backup, waiting for the user to choose replace or merge. */
         data class Confirm(val contents: BackupContents) : State
-        data class BackedUp(val collections: Int, val cards: Int) : State
-        data class Restored(val cards: Int) : State
+        data class BackedUp(val collections: Int, val cards: Long) : State
+        data class Restored(val cards: Long) : State
         /** [reason] is null when the file couldn't be written or read at all. */
         data class Failed(val restoring: Boolean, val reason: BackupException.Reason?) : State
     }

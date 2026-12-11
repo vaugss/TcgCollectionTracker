@@ -9,7 +9,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * are left behind. Returns how many cards (copies) were removed.
  */
 class DeleteCollection(private val repository: CollectionRepository, private val images: ImageStore) {
-    suspend operator fun invoke(collectionId: String): Int {
+    suspend operator fun invoke(collectionId: String): Long {
         val entries = repository.entries(collectionId)
         val photos = entries.flatMap { listOfNotNull(it.owned.frontImagePath, it.owned.backImagePath) }.distinct()
         repository.deleteCollection(collectionId)
@@ -17,6 +17,6 @@ class DeleteCollection(private val repository: CollectionRepository, private val
             // A photo that cannot be removed only wastes space: carry on with the rest.
             try { images.delete(path) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         }
-        return entries.sumOf { it.owned.quantity }
+        return entries.sumOf { it.owned.quantity.toLong() }
     }
 }

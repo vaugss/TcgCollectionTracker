@@ -186,7 +186,7 @@ fun CollectionScreen(
     if (confirmDelete && collection != null) {
         DeleteCollectionDialog(
             collection.name,
-            state.summary?.cardCount ?: 0,
+            state.summary?.cardCount ?: 0L,
             onConfirm = { confirmDelete = false; vm.delete(onDone = onBack) },
             onDismiss = { confirmDelete = false },
         )

@@ -363,13 +363,11 @@
         <item quantity="other">Le tue %1$d carte migliori valgono il %2$s del totale</item>
     </plurals>
     <string name="limit_title">Limite raggiunto</string>
-    <string name="limit_collection">Una collezione contiene fino a %1$s carte. In questa ne entrano ancora %2$s.</string>
-    <string name="limit_collection_full">Una collezione contiene fino a %1$s carte e questa è piena.</string>
-    <string name="limit_game">Puoi tenere fino a %1$s carte di un gioco in tutte le sue collezioni. Ne entrano ancora %2$s.</string>
-    <string name="limit_game_full">Puoi tenere fino a %1$s carte di un gioco in tutte le sue collezioni, e il limite è raggiunto.</string>
+    <string name="limit_collection_full">Una collezione contiene fino a %1$s carte diverse (le copie di una carta contano una volta) e questa è piena.</string>
+    <string name="limit_game_full">Puoi tenere fino a %1$s carte diverse di un gioco in tutte le sue collezioni (le copie di una carta contano una volta), e il limite è raggiunto.</string>
     <string name="limit_stack">Una voce contiene fino a %1$s copie. Ne entrano ancora %2$s.</string>
     <string name="text_limit">Fino a %d caratteri</string>
     <string name="error_too_long">Troppo lungo</string>
     <string name="error_password_long">Al massimo %d caratteri</string>
-    <string name="restore_over_limit">Questo backup porterebbe una collezione oltre %1$s carte o un gioco oltre %2$s, quindi non è stato ripristinato nulla</string>
+    <string name="restore_over_limit">Questo backup porterebbe una collezione oltre %1$s carte diverse o un gioco oltre %2$s, quindi non è stato ripristinato nulla</string>
 </resources>

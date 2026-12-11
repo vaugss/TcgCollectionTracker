@@ -69,7 +69,7 @@ object StoredData {
     fun isValid(e: SyncEntry): Boolean {
         if (!isId(e.id) || !isId(e.collectionId)) return false
         if (e.deleted) return true
-        if (e.quantity !in 1..Limits.STACK_QUANTITY) return false
+        if (e.quantity !in 1..Limits.MAX_QUANTITY) return false
         if (Lang.entries.none { it.name == e.language } || Condition.entries.none { it.name == e.condition } ||
             Finish.entries.none { it.name == e.finish }) return false
         if (e.cardJson.length > MAX_CARD_JSON || e.cardName.length > CARD_NAME) return false

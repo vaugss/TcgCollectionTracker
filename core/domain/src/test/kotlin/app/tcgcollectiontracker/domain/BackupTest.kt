@@ -197,14 +197,16 @@ class BackupTest {
         assertEquals(Reason.DAMAGED, reasonFor(with(data.replace(photo, "../../evil.webp"), "../../evil.webp")))
         assertEquals(Reason.DAMAGED, reasonFor(with(data.replace(photo, photo.replace(".webp", ".exe")), photo.replace(".webp", ".exe"))))
         assertEquals(Reason.DAMAGED, reasonFor(with(data.replace("\"Binder\"", "\"" + "B".repeat(61) + "\""))))
-        assertEquals(Reason.DAMAGED, reasonFor(with(data.replace("\"quantity\": 3", "\"quantity\": 10000"))))
+        assertEquals(Reason.DAMAGED, reasonFor(with(data.replace("\"quantity\": 3", "\"quantity\": 0"))))
     }
 
     @Test fun `a backup over the card limits is refused before anything changes`() = runTest {
-        val p = parts(filledPhone().backupBytes())
-        val photo = p.keys.first { it.startsWith("photos/") }
-        val big = p.getValue("data.json").replace("\"quantity\": 3", "\"quantity\": 9999").replace("\"quantity\": 1,", "\"quantity\": 9999,")
-        assertEquals(Reason.OVER_LIMIT, reasonFor(zip("manifest.json" to p.getValue("manifest.json"), "data.json" to big, photo to "x")))
+        // 10 001 different cards in one collection.
+        val big = Phone().apply {
+            val c = repo.createCollection("Big", GameId.MTG)
+            repeat(10_001) { add(c.id, card = testCard("b$it")) }
+        }
+        assertEquals(Reason.OVER_LIMIT, reasonFor(big.backupBytes()))
 
         // Fits on its own, but not merged into a phone whose Binder is nearly full.
         val bytes = filledPhone().backupBytes()
@@ -212,13 +214,29 @@ class BackupTest {
         val contents = phone.backup.read { ByteArrayInputStream(bytes) }
         val binder = contents.data.collections.first { it.name == "Binder" }
         phone.repo.restoreCollection(CardCollection(binder.id, "Binder", GameId.MTG, Instant.EPOCH))
-        phone.add(binder.id, card = testCard("big"), qty = 9_999)
+        repeat(9_999) { phone.add(binder.id, card = testCard("big$it")) }
         val e = assertFailsWith<BackupException> { phone.backup.restore(contents, RestoreMode.MERGE) }
         assertEquals(Reason.OVER_LIMIT, e.reason)
-        assertEquals(9_999, phone.repo.copiesInCollection(binder.id), "nothing was added")
+        assertEquals(9_999, phone.repo.entriesInCollection(binder.id), "nothing was added")
         assertTrue(phone.images.files.size == 0, "no photo was copied")
         // Replacing instead fits.
         phone.backup.restore(contents, RestoreMode.REPLACE)
+    }
+
+    @Test fun `copies merged into cards already on the phone don't count as new cards`() = runTest {
+        val bytes = filledPhone().backupBytes()
+        val phone = Phone()
+        val contents = phone.backup.read { ByteArrayInputStream(bytes) }
+        phone.backup.restore(contents, RestoreMode.REPLACE)
+        val binder = contents.data.collections.first { it.name == "Binder" }
+        val have = phone.repo.entriesInCollection(binder.id)
+        repeat(10_000 - have) { phone.add(binder.id, card = testCard("fill$it")) }
+        // The same backup again, with new ids: every card joins an entry that exists.
+        val again = app.tcgcollectiontracker.domain.backup.BackupContents(contents.manifest, contents.data.copy(collections = contents.data.collections.map { c ->
+            c.copy(entries = c.entries.map { it.copy(id = it.id + "x") })
+        }), contents.open)
+        phone.backup.restore(again, RestoreMode.MERGE)
+        assertEquals(10_000, phone.repo.entriesInCollection(binder.id))
     }
 
     @Test fun `too many zip entries are refused`() = runTest {

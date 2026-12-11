@@ -113,9 +113,9 @@ class RoomCollectionRepository(
         dao.deleteOwned(ownedId)
     }
 
-    override suspend fun copiesInCollection(collectionId: String) = dao.copiesInCollection(collectionId)
+    override suspend fun entriesInCollection(collectionId: String) = dao.entriesInCollection(collectionId)
 
-    override suspend fun copiesInGame(game: GameId) = dao.copiesInGame(game.name)
+    override suspend fun entriesInGame(game: GameId) = dao.entriesInGame(game.name)
 
     override suspend fun savePrice(ownedId: String, quote: PriceQuote) = dao.savePrice(
         PriceEntity(

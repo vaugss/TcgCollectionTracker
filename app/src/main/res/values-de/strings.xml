@@ -363,13 +363,11 @@
         <item quantity="other">Deine %1$d teuersten Karten machen %2$s des Werts aus</item>
     </plurals>
     <string name="limit_title">Grenze erreicht</string>
-    <string name="limit_collection">Eine Sammlung fasst bis zu %1$s Karten. In diese passen noch %2$s.</string>
-    <string name="limit_collection_full">Eine Sammlung fasst bis zu %1$s Karten, und diese ist voll.</string>
-    <string name="limit_game">Pro Spiel sind bis zu %1$s Karten in allen Sammlungen möglich. Es passen noch %2$s.</string>
-    <string name="limit_game_full">Pro Spiel sind bis zu %1$s Karten in allen Sammlungen möglich, und das ist erreicht.</string>
+    <string name="limit_collection_full">Eine Sammlung fasst bis zu %1$s verschiedene Karten (Exemplare derselben Karte zählen einmal), und diese ist voll.</string>
+    <string name="limit_game_full">Pro Spiel sind bis zu %1$s verschiedene Karten in allen Sammlungen möglich (Exemplare derselben Karte zählen einmal), und das ist erreicht.</string>
     <string name="limit_stack">Ein Eintrag fasst bis zu %1$s Exemplare. Es passen noch %2$s.</string>
     <string name="text_limit">Höchstens %d Zeichen</string>
     <string name="error_too_long">Zu lang</string>
     <string name="error_password_long">Höchstens %d Zeichen</string>
-    <string name="restore_over_limit">Mit dieser Sicherung hätte eine Sammlung mehr als %1$s Karten oder ein Spiel mehr als %2$s, daher wurde nichts wiederhergestellt</string>
+    <string name="restore_over_limit">Mit dieser Sicherung hätte eine Sammlung mehr als %1$s verschiedene Karten oder ein Spiel mehr als %2$s, daher wurde nichts wiederhergestellt</string>
 </resources>

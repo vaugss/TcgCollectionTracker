@@ -16,18 +16,21 @@ object Limits {
     const val EMAIL = 254
     const val PASSWORD_MIN = 8
     const val PASSWORD_MAX = 32
-    /** Copies in one stack (one kind of copy). */
-    const val STACK_QUANTITY = 9_999
-    /** Copies in one collection (all its stacks). */
-    const val COLLECTION_COPIES = 10_000
-    /** Copies of one card game across all its collections. */
-    const val GAME_COPIES = 200_000
+    /**
+     * Copies in one entry. Not a product limit (copies of a card are unlimited): only a guard so
+     * the number fits where it is stored. Totals over many entries are added up as Long.
+     */
+    const val MAX_QUANTITY = Int.MAX_VALUE
+    /** Entries (different cards) in one collection; copies of the same card count once. */
+    const val COLLECTION_ENTRIES = 10_000
+    /** Entries of one card game across all its collections. */
+    const val GAME_ENTRIES = 200_000
 }
 
-/** Adding cards would go over a limit; [room] copies still fit (0 when none). */
-class LimitExceededException(val limit: Limit, val room: Int) :
-    IllegalStateException("${limit.name}: only $room more copies fit") {
-    enum class Limit { STACK_QUANTITY, COLLECTION_COPIES, GAME_COPIES }
+/** Adding cards would go over a limit; [room] more still fit (0 when none). */
+class LimitExceededException(val limit: Limit, val room: Long) :
+    IllegalStateException("${limit.name}: only $room more fit") {
+    enum class Limit { QUANTITY, COLLECTION_ENTRIES, GAME_ENTRIES }
 }
 
 /** Cleans text before it is used or stored. */
@@ -77,29 +80,29 @@ object TextInput {
     }
 }
 
-/** Checks the copy limits before cards are added. */
-class CopyLimits(private val repository: CollectionRepository) {
+/** Checks the entry limits before cards are added. */
+class EntryLimits(private val repository: CollectionRepository) {
     /**
-     * Throws [LimitExceededException] when [adding] more copies would take the collection past
-     * [Limits.COLLECTION_COPIES] or its game past [Limits.GAME_COPIES]. Removing (negative) always fits.
+     * Throws [LimitExceededException] when a new entry would take the collection past
+     * [Limits.COLLECTION_ENTRIES] or its game past [Limits.GAME_ENTRIES]. Copies added to an
+     * entry that exists don't need this check.
      */
-    suspend fun check(collectionId: String, game: GameId, adding: Int) {
-        if (adding <= 0) return
-        val inCollection = repository.copiesInCollection(collectionId)
-        if (inCollection + adding > Limits.COLLECTION_COPIES) {
-            throw LimitExceededException(LimitExceededException.Limit.COLLECTION_COPIES, (Limits.COLLECTION_COPIES - inCollection).coerceAtLeast(0))
+    suspend fun checkNewEntry(collectionId: String, game: GameId) {
+        val inCollection = repository.entriesInCollection(collectionId)
+        if (inCollection >= Limits.COLLECTION_ENTRIES) {
+            throw LimitExceededException(LimitExceededException.Limit.COLLECTION_ENTRIES, 0)
         }
-        val inGame = repository.copiesInGame(game)
-        if (inGame + adding > Limits.GAME_COPIES) {
-            throw LimitExceededException(LimitExceededException.Limit.GAME_COPIES, (Limits.GAME_COPIES - inGame).coerceAtLeast(0))
+        val inGame = repository.entriesInGame(game)
+        if (inGame >= Limits.GAME_ENTRIES) {
+            throw LimitExceededException(LimitExceededException.Limit.GAME_ENTRIES, 0)
         }
     }
 
     companion object {
-        /** Throws when a stack would hold more than [Limits.STACK_QUANTITY] copies. */
-        fun checkStack(current: Int, adding: Int) {
-            if (current + adding > Limits.STACK_QUANTITY) {
-                throw LimitExceededException(LimitExceededException.Limit.STACK_QUANTITY, (Limits.STACK_QUANTITY - current).coerceAtLeast(0))
+        /** Throws when an entry would hold more copies than its number can store ([Limits.MAX_QUANTITY]). */
+        fun checkQuantity(current: Int, adding: Int) {
+            if (current.toLong() + adding > Limits.MAX_QUANTITY) {
+                throw LimitExceededException(LimitExceededException.Limit.QUANTITY, (Limits.MAX_QUANTITY.toLong() - current).coerceAtLeast(0))
             }
         }
     }

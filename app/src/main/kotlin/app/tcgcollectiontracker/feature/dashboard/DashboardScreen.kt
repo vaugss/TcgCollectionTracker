@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.dashboard
 
+import app.tcgcollectiontracker.feature.plural
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -71,7 +72,7 @@ fun DashboardScreen(
         val stats = state.stats
         when {
             stats == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
-            stats.copies == 0 -> Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), Alignment.Center) {
+            stats.copies == 0L -> Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), Alignment.Center) {
                 Text(stringResource(R.string.dashboard_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             else -> LazyColumn(
@@ -84,7 +85,7 @@ fun DashboardScreen(
                 item("tiles") { Tiles(stats, priced = currencies.isNotEmpty()) }
                 if (stats.unpricedCopies > 0 && currencies.isNotEmpty()) item("unpriced") {
                     Text(
-                        pluralStringResource(R.plurals.unpriced_note, stats.unpricedCopies, stats.unpricedCopies, stats.currency),
+                        pluralStringResource(R.plurals.unpriced_note, stats.unpricedCopies.plural(), stats.unpricedCopies, stats.currency),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -157,7 +158,7 @@ private fun ChartSection(title: String, chart: @Composable () -> Unit, table: @C
 private fun BarsSection(title: String, bars: List<BarItem>, labelWidth: androidx.compose.ui.unit.Dp = 120.dp) {
     if (bars.isEmpty()) return
     val total = bars.sumOf { it.value }.coerceAtLeast(1)
-    val copies: @Composable (Int) -> String = { pluralStringResource(R.plurals.copies_count, it, it) }
+    val copies: @Composable (Long) -> String = { pluralStringResource(R.plurals.copies_count, it.plural(), it) }
     ChartSection(
         title,
         chart = { BarChart(bars, copies, labelWidth = labelWidth) },

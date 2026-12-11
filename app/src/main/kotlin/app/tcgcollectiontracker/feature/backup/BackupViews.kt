@@ -1,5 +1,6 @@
 package app.tcgcollectiontracker.feature.backup
 
+import app.tcgcollectiontracker.feature.plural
 import app.tcgcollectiontracker.domain.limits.Limits
 import app.tcgcollectiontracker.feature.formatCount
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,8 +62,8 @@ fun rememberBackupActions(snackbar: SnackbarHostState, vm: BackupViewModel = hil
     }
 
     val message = when (val s = state) {
-        is BackupViewModel.State.BackedUp -> pluralStringResource(R.plurals.backup_done, s.cards, s.cards)
-        is BackupViewModel.State.Restored -> pluralStringResource(R.plurals.restore_done, s.cards, s.cards)
+        is BackupViewModel.State.BackedUp -> pluralStringResource(R.plurals.backup_done, s.cards.plural(), s.cards)
+        is BackupViewModel.State.Restored -> pluralStringResource(R.plurals.restore_done, s.cards.plural(), s.cards)
         is BackupViewModel.State.Failed -> stringResource(
             when {
                 !s.restoring -> R.string.backup_failed
@@ -72,7 +73,7 @@ fun rememberBackupActions(snackbar: SnackbarHostState, vm: BackupViewModel = hil
                 s.reason == BackupException.Reason.OVER_LIMIT -> R.string.restore_over_limit
                 else -> R.string.restore_failed
             },
-            formatCount(Limits.COLLECTION_COPIES), formatCount(Limits.GAME_COPIES),
+            formatCount(Limits.COLLECTION_ENTRIES), formatCount(Limits.GAME_ENTRIES),
         )
         else -> null
     }
@@ -135,7 +136,7 @@ private fun WorkingDialog() {
 }
 
 @Composable
-private fun RestoreDialog(createdAt: String, collections: Int, cards: Int, onRestore: (RestoreMode) -> Unit, onCancel: () -> Unit) {
+private fun RestoreDialog(createdAt: String, collections: Int, cards: Long, onRestore: (RestoreMode) -> Unit, onCancel: () -> Unit) {
     val date = runCatching {
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .format(Instant.parse(createdAt).atZone(ZoneId.systemDefault()))
@@ -149,7 +150,7 @@ private fun RestoreDialog(createdAt: String, collections: Int, cards: Int, onRes
                     R.string.restore_text,
                     date,
                     pluralStringResource(R.plurals.backup_collections_count, collections, collections),
-                    pluralStringResource(R.plurals.backup_cards_count, cards, cards),
+                    pluralStringResource(R.plurals.backup_cards_count, cards.plural(), cards),
                 )
             )
         },

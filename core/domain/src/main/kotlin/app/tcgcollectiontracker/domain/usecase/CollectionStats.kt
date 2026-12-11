@@ -13,7 +13,7 @@ import kotlin.math.ceil
  */
 object CollectionStats {
     /** One bar: a group (or [OTHER], or [NONE] for cards without one) and how many copies are in it. */
-    data class Bar(val key: String, val copies: Int)
+    data class Bar(val key: String, val copies: Long)
 
     data class Chart(val id: String, val labelKey: String, val bars: List<Bar>, val symbols: Map<String, String> = emptyMap())
 
@@ -22,12 +22,12 @@ object CollectionStats {
 
     data class Stats(
         val currency: String,
-        val copies: Int,
+        val copies: Long,
         val uniqueCards: Int,
         val total: Money?,
         /** Total over priced copies; null with no priced copy. */
         val averagePerCopy: Money?,
-        val unpricedCopies: Int,
+        val unpricedCopies: Long,
         val byRarity: List<Bar>,
         /** The priciest stacks by price of one copy, priciest first. */
         val mostExpensive: List<CollectionEntry>,
@@ -52,7 +52,7 @@ object CollectionStats {
 
     fun of(entries: List<CollectionEntry>, currency: String, traits: GameTraits): Stats {
         val priced = entries.mapNotNull { e -> e.priceIn(currency)?.price?.let { e to it } }
-        val pricedCopies = priced.sumOf { it.first.owned.quantity }
+        val pricedCopies = priced.sumOf { it.first.owned.quantity.toLong() }
         val total = priced.map { (e, p) -> p * e.owned.quantity }.reduceOrNull(Money::plus)
         val lines = priced.map { (e, p) -> e to p * e.owned.quantity }.sortedByDescending { it.second.amountMinor }
 
@@ -64,11 +64,11 @@ object CollectionStats {
 
         return Stats(
             currency = currency,
-            copies = entries.sumOf { it.owned.quantity },
+            copies = entries.sumOf { it.owned.quantity.toLong() },
             uniqueCards = entries.map { it.card.printingId }.distinct().size,
             total = total,
             averagePerCopy = total?.takeIf { pricedCopies > 0 }?.let { Money(Math.round(it.amountMinor.toDouble() / pricedCopies), currency) },
-            unpricedCopies = entries.sumOf { it.owned.quantity } - pricedCopies,
+            unpricedCopies = entries.sumOf { it.owned.quantity.toLong() } - pricedCopies,
             byRarity = rarityBars(entries, traits),
             mostExpensive = priced.sortedByDescending { it.second.amountMinor }.take(TOP_EXPENSIVE).map { it.first },
             concentration = concentration,
@@ -83,9 +83,9 @@ object CollectionStats {
     /** Copies per rarity, from most common to rarest as the game orders them; unknown rarities after, then none. */
     fun rarityBars(entries: List<CollectionEntry>, traits: GameTraits): List<Bar> {
         val counts = entries.groupingBy { it.card.rarity?.trim()?.lowercase()?.replace('_', ' ') ?: NONE }
-            .fold(0) { n, e -> n + e.owned.quantity }
+            .fold(0L) { n, e -> n + e.owned.quantity }
         return counts.entries
-            .sortedWith(compareBy<Map.Entry<String, Int>> { (k, _) ->
+            .sortedWith(compareBy<Map.Entry<String, Long>> { (k, _) ->
                 traits.rarityOrder.indexOf(k).let { if (k == NONE) Int.MAX_VALUE else if (it < 0) traits.rarityOrder.size else it }
             }.thenBy { it.key })
             .map { Bar(it.key, it.value) }
@@ -102,10 +102,10 @@ object CollectionStats {
 
     /** Groups by copies, most first, the smallest folded into [OTHER] past [MAX_BARS]. */
     fun ranked(entries: List<CollectionEntry>, groupOf: (CollectionEntry) -> String?): List<Bar> =
-        fold(count(entries, groupOf).entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).map { Bar(it.key, it.value) })
+        fold(count(entries, groupOf).entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key }).map { Bar(it.key, it.value) })
 
     private fun count(entries: List<CollectionEntry>, groupOf: (CollectionEntry) -> String?) =
-        entries.groupingBy { groupOf(it) ?: NONE }.fold(0) { n, e -> n + e.owned.quantity }
+        entries.groupingBy { groupOf(it) ?: NONE }.fold(0L) { n, e -> n + e.owned.quantity }
 
     /** Keeps the first [MAX_BARS] bars (or all, if only one more), the others summed as [OTHER]. */
     fun fold(bars: List<Bar>, max: Int = MAX_BARS): List<Bar> {
@@ -120,12 +120,12 @@ object CollectionStats {
 
     /** Share of [total] held by the priciest tenth (rounded up) of the copies, given (unit price, copies) pairs. */
     fun topTenthShare(prices: List<Pair<Long, Int>>, total: Long): Double {
-        val copies = prices.sumOf { it.second }
-        var left = ceil(copies / 10.0).toInt()
+        val copies = prices.sumOf { it.second.toLong() }
+        var left = ceil(copies / 10.0).toLong()
         var sum = 0L
         for ((price, n) in prices.sortedByDescending { it.first }) {
             if (left <= 0) break
-            val take = minOf(n, left)
+            val take = minOf(n.toLong(), left)
             sum += price * take
             left -= take
         }

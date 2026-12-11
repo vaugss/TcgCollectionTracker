@@ -36,7 +36,7 @@ class CollectionsViewModel @Inject constructor(
     val syncStatus: StateFlow<SyncStatus> = sync.status
 
     /** A collection waiting for the user to confirm its deletion, with how many cards it holds. */
-    data class PendingDelete(val collection: CardCollection, val cardCount: Int)
+    data class PendingDelete(val collection: CardCollection, val cardCount: Long)
 
     private val _pendingDelete = MutableStateFlow<PendingDelete?>(null)
     val pendingDelete: StateFlow<PendingDelete?> = _pendingDelete
@@ -60,7 +60,7 @@ class CollectionsViewModel @Inject constructor(
     /** Asks to delete [collection]; [confirmDelete] does it. */
     fun askDelete(collection: CardCollection) {
         viewModelScope.launch {
-            _pendingDelete.value = PendingDelete(collection, repository.entries(collection.id).sumOf { it.owned.quantity })
+            _pendingDelete.value = PendingDelete(collection, repository.entries(collection.id).sumOf { it.owned.quantity.toLong() })
         }
     }
 

@@ -18,18 +18,18 @@ import app.tcgcollectiontracker.domain.limits.Limits
 import app.tcgcollectiontracker.domain.limits.TextInput
 import java.text.NumberFormat
 
-fun formatCount(n: Int): String = NumberFormat.getIntegerInstance().format(n)
+fun formatCount(n: Long): String = NumberFormat.getIntegerInstance().format(n)
+fun formatCount(n: Int): String = formatCount(n.toLong())
+
+/** A count as the quantity that picks a plural form (counts are Long; plural rules take Int). */
+fun Long.plural(): Int = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
 /** What to tell the user when cards don't fit. */
 @Composable
 fun limitText(e: LimitExceededException): String = when (e.limit) {
-    Limit.COLLECTION_COPIES ->
-        if (e.room > 0) stringResource(R.string.limit_collection, formatCount(Limits.COLLECTION_COPIES), formatCount(e.room))
-        else stringResource(R.string.limit_collection_full, formatCount(Limits.COLLECTION_COPIES))
-    Limit.GAME_COPIES ->
-        if (e.room > 0) stringResource(R.string.limit_game, formatCount(Limits.GAME_COPIES), formatCount(e.room))
-        else stringResource(R.string.limit_game_full, formatCount(Limits.GAME_COPIES))
-    Limit.STACK_QUANTITY -> stringResource(R.string.limit_stack, formatCount(Limits.STACK_QUANTITY), formatCount(e.room))
+    Limit.COLLECTION_ENTRIES -> stringResource(R.string.limit_collection_full, formatCount(Limits.COLLECTION_ENTRIES))
+    Limit.GAME_ENTRIES -> stringResource(R.string.limit_game_full, formatCount(Limits.GAME_ENTRIES))
+    Limit.QUANTITY -> stringResource(R.string.limit_stack, formatCount(Limits.MAX_QUANTITY), formatCount(e.room))
 }
 
 /** Explains a limit that was reached; nothing when [error] is null. */

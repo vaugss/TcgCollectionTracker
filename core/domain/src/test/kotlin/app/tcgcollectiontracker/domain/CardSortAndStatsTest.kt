@@ -144,12 +144,12 @@ class CardSortAndStatsTest {
         val cards = listOf(entry("a", color = "black"), entry("b", color = "white", qty = 2), entry("c")) +
             (1..10).map { entry("s$it", set = "S%02d".format(it), qty = if (it == 10) 5 else 1) }
         val charts = CollectionStats.of(cards, "USD", traits).charts.associateBy { it.id }
-        assertEquals(listOf("white" to 2, "black" to 1, CollectionStats.NONE to 15), charts.getValue("colors").bars.map { it.key to it.copies })
+        assertEquals(listOf("white" to 2L, "black" to 1L, CollectionStats.NONE to 15L), charts.getValue("colors").bars.map { it.key to it.copies })
         val sets = charts.getValue("sets").bars
         assertEquals(9, sets.size)
-        assertEquals("Set S10" to 5, sets.first().let { it.key to it.copies })
-        assertEquals("Set AAA" to 4, sets[1].let { it.key to it.copies })
-        assertEquals(CollectionStats.Bar(CollectionStats.OTHER, 3), sets.last())
-        assertEquals(cards.sumOf { it.owned.quantity }, sets.sumOf { it.copies })
+        assertEquals("Set S10" to 5L, sets.first().let { it.key to it.copies })
+        assertEquals("Set AAA" to 4L, sets[1].let { it.key to it.copies })
+        assertEquals(CollectionStats.Bar(CollectionStats.OTHER, 3L), sets.last())
+        assertEquals(cards.sumOf { it.owned.quantity.toLong() }, sets.sumOf { it.copies })
     }
 }

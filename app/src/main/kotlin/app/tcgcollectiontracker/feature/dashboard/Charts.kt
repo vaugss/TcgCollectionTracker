@@ -49,7 +49,7 @@ fun percent(share: Double): String = NumberFormat.getPercentInstance().apply { m
 /** One bar: its label, an optional leading symbol, and its value. */
 data class BarItem(
     val label: String,
-    val value: Int,
+    val value: Long,
     val leading: (@Composable () -> Unit)? = null,
     /** "Other" and "none" bars are grey, so they don't read as one more group. */
     val muted: Boolean = false,
@@ -63,14 +63,14 @@ data class BarItem(
 @Composable
 fun BarChart(
     bars: List<BarItem>,
-    countText: @Composable (Int) -> String,
+    countText: @Composable (Long) -> String,
     modifier: Modifier = Modifier,
     color: Color = ChartColors.Single,
     labelWidth: Dp = 120.dp,
 ) {
     if (bars.isEmpty()) return
-    val max = bars.maxOf { it.value }.coerceAtLeast(1)
-    val total = bars.sumOf { it.value }.coerceAtLeast(1)
+    val max = bars.maxOf { it.value }.coerceAtLeast(1L)
+    val total = bars.sumOf { it.value }.coerceAtLeast(1L)
     var selected by remember(bars) { mutableStateOf<Int?>(null) }
     // When some bars have a symbol, the others keep its room so the labels line up.
     val anyLeading = bars.any { it.leading != null }
